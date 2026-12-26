@@ -116,8 +116,8 @@ export function drawDecathlonArt(c: C, panelColour: string): void {
   for (const [x, y] of [[160, 192], [343, 173], [709, 173], [890, 195], [99, 379], [527, 379], [940, 379]]) disc(c, x, y, 5, '#2b2d31');
   // Recessed rings the dials sit in.
   for (const [x, y, r] of DIAL_SEATS) {
-    disc(c, x, y, r + 5, '#b9bdc2');
-    disc(c, x + 0.8, y + 0.8, r + 3, '#c9cdd1');
+    disc(c, x, y, r + 5, '#a5a9ad');
+    disc(c, x + 0.8, y + 0.8, r + 3, '#b0b4b8');
   }
   radios(c);
   // Lower shelf, with its two switches.

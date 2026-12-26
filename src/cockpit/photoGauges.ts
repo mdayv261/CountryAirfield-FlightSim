@@ -12,9 +12,9 @@ const MPH_PER_KT = 1.15078;
 
 const at = (cx: number, cy: number, r: number, a: number): [number, number] => [cx + r * Math.sin(a * DEG), cy - r * Math.cos(a * DEG)];
 
-function text(c: C, s: string, x: number, y: number, size: number, colour = WHITE): void {
+function text(c: C, s: string, x: number, y: number, size: number, colour = WHITE, weight = 'bold'): void {
   c.fillStyle = colour;
-  c.font = `bold ${Math.max(5, Math.round(size))}px Arial, Helvetica, sans-serif`;
+  c.font = `${weight} ${Math.max(5, Math.round(size))}px Arial, Helvetica, sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillText(s, x, y);
@@ -257,7 +257,7 @@ function compass(c: C, hdg: number, cx: number, cy: number, R: number): void {
     line(c, [x, cy + h / 2], [x, cy + h / 2 - h * (d % 10 === 0 ? 0.26 : 0.15)], R * (d % 10 === 0 ? 0.035 : 0.02));
     if (major) {
       const n = ((d % 360) + 360) % 360;
-      text(c, ({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' } as Record<number, string>)[n] ?? `${n / 10}`, x, cy - h * 0.1, R * 0.42);
+      text(c, ({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' } as Record<number, string>)[n] ?? `${n / 10}`, x, cy - h * 0.1, R * 0.42, WHITE, 'normal');
     }
   }
   c.restore();

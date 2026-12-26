@@ -405,3 +405,4 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Panel enlarged 15% (cockpit view looks down 3 degrees more to fit it); manifold gauge matches the tacho, G meter matches the oil gauge.
 - Centre crosshair now shows only in the free camera (where it aims the measuring tool).
 - Magnetic compass on the glareshield made 15% smaller.
+- Compass numerals drawn thinner; panel face a slightly darker light grey.

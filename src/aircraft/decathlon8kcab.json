@@ -169,7 +169,7 @@
     "position_m": [0, 0.28, -1.08],
     "size_m": [0.8395, 0.4094],
     "tilt_deg": 10,
-    "colour": "#d4d7da",
+    "colour": "#bcbfc2",
     "art": "decathlon",
     "lookDown_deg": 15,
     "gauges": [
