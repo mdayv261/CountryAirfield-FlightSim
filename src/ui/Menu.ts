@@ -98,7 +98,7 @@ export class Menu {
     const turb: TurbulenceLevel[] = ['none', 'light', 'moderate', 'severe'];
     this.el.innerHTML = `
       <div class="card" role="dialog" aria-label="Settings">
-        <h1>Country Airfield Flight Sim</h1>
+        <h1>PAC Tyabb Flight Sim</h1>
         <div class="sub">Settings are saved in this browser. Esc closes the menu.</div>
         <div class="grid">
           <fieldset><legend>Aircraft</legend>

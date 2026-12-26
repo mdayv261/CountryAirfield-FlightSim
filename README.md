@@ -1,4 +1,4 @@
-# Country Airfield Flight Simulator
+# PAC Tyabb Flight Sim
 
 A browser flight simulator set at Tyabb aerodrome on the Mornington Peninsula, Victoria. Three
 aircraft, each with its own 6-degree-of-freedom flight model tuned to published figures:
