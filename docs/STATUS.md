@@ -406,3 +406,7 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Centre crosshair now shows only in the free camera (where it aims the measuring tool).
 - Magnetic compass on the glareshield made 15% smaller.
 - Compass numerals drawn thinner; panel face a slightly darker light grey.
+- Control stick at the bottom centre of the Super-Decathlon cockpit: leans with pitch and roll, twists with rudder (joystick or keys).
+- Stick handle remodelled from a photo: textured pistol grip, one top button (no hat), white trigger, olive cranked tube.
+- Stick handle: trigger removed, handle faces straight ahead.
+- Stick tube is now straight and upright (no sideways crank).

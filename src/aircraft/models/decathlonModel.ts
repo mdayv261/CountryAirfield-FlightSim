@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ColouredMeshBuilder } from '../../world/meshBuilder';
 import type { FixedWingAircraft } from '../../physics/FixedWingAircraft';
 import { AIRCRAFT } from '..';
+import { ControlStick } from './controlStick';
 import { AircraftModel, hingedX, hingedY, loft, slab, tube, v, type Section } from './AircraftModel';
 
 // Procedural low-poly Super Decathlon 8KCAB: tube-and-fabric fuselage with a tandem
@@ -37,10 +38,14 @@ const FUSELAGE: Section[] = [
   { z: 4.35, w: 0.12, yBot: 0.02, yTop: 0.3 }, // tail post
 ];
 
+/** Foot of the control stick, body axes: low enough that the grip shows at the bottom of the cockpit view. */
+const STICK_FOOT = v(0, -0.002, -0.99);
+
 export class DecathlonModel extends AircraftModel {
   /** Front-seat pilot's eye (the Decathlon is flown solo from the front). */
   readonly eye = v(0, 0.52, -0.62);
   readonly chase = { back: 11, up: 3 };
+  readonly stick = new ControlStick();
 
   constructor(aircraft: FixedWingAircraft) {
     super(aircraft);
@@ -80,6 +85,9 @@ export class DecathlonModel extends AircraftModel {
     // Pilot in the front seat.
     b.add(new THREE.SphereGeometry(0.12, 8, 6), C.helmet, new THREE.Matrix4().makeTranslation(0, 0.5, -0.5));
     slab(b, 0, 0.12, -0.45, 0.36, 0.5, 0.26, C.pilot);
+
+    this.stick.object.position.copy(STICK_FOOT);
+    this.object.add(this.stick.object);
 
     // Spinner.
     const spinner = new THREE.ConeGeometry(0.14, 0.32, 10);
@@ -154,5 +162,11 @@ export class DecathlonModel extends AircraftModel {
     }
     blades.traverse((o) => (o.castShadow = true));
     this.addPropeller(blades, 0x8a8f94);
+  }
+
+  /** The stick in the cockpit follows the pilot's stick and twist. */
+  protected override animate(): void {
+    const p = this.aircraft.pilot;
+    this.stick.set(p.elevator, p.aileron, p.rudder);
   }
 }

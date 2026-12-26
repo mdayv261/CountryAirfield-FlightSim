@@ -1,3 +1,4 @@
+import { ControlStick, STICK_LENGTH_M } from '../src/aircraft/models/controlStick';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { decodeHatAxis } from '../src/input/GamepadInput';
@@ -53,3 +54,21 @@ describe('camera views', () => {
     expect(decodeHatAxis(1.2857)).toEqual({ x: 0, y: 0 }); // centred
   });
 });
+
+describe('control stick in the Super-Decathlon cockpit', () => {
+  it('leans with pitch and roll and twists with the rudder', () => {
+    const stick = new ControlStick();
+    stick.object.updateMatrixWorld(true);
+    const top = () => {
+      stick.object.updateMatrixWorld(true);
+      return stick.lean.localToWorld(new THREE.Vector3(0, STICK_LENGTH_M, 0));
+    };
+    stick.set(1, 0, 0);
+    expect(top().z).toBeGreaterThan(0.03); // back stick: towards the pilot
+    stick.set(0, 1, 0);
+    expect(top().x).toBeGreaterThan(0.03); // right
+    stick.set(0, 0, 1);
+    expect(stick.grip.rotation.y).toBeLessThan(0); // clockwise seen from above
+  });
+});
+
