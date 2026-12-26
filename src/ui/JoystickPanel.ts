@@ -1,6 +1,9 @@
 // Joystick panel (J), as in Battle of Britain: every raw axis and button live; choose which axis drives each
 // control, reverse it, set its sensitivity and dead zone, and take its hands-off reading as neutral. Separate
 // pedals or throttle units appear as further devices in the same lists.
+import { ACTIONS } from '../input/bindings';
+import { assignButton, buttonOf, JOY_ACTIONS } from './ControlsScreen';
+import { trimText } from './trimText';
 import { CHANNEL_LABELS, type Channel } from '../input/controls';
 import { decodeHatAxis, shortName, type GamepadInput } from '../input/GamepadInput';
 import type { InputManager } from '../input/InputManager';
@@ -117,6 +120,9 @@ export class JoystickPanel {
       el('div', { id: 'joy-raw', className: 'bar' }),
       el('p', { textContent: 'To set neutral: leave the stick and twist alone (hands off), then press the button.' }),
       table,
+      el('h2', { textContent: 'Stick buttons', style: 'margin-top:10px' }),
+      el('p', {}, 'Trim now: ', el('span', { id: 'joy-trim' })),
+      this.buttonTable(),
       el('p', {},
         button('Set all neutral (hands off)', () => setNeutral(g)),
         ' ',
@@ -148,6 +154,28 @@ export class JoystickPanel {
     );
   }
 
+  /** Which button does what, numbered as printed on the stick. */
+  private buttonTable(): HTMLTableElement {
+    const g = this.input.gamepads;
+    const table = el('table', {});
+    const list: Array<[string, string]> = [['', 'none']];
+    g.devices.forEach((d, n) => d.buttons.forEach((_, i) => list.push([`${n}:${i}`, g.devices.length > 1 ? `${shortName(d.id)} button ${i + 1}` : `button ${i + 1}`])));
+    for (const id of JOY_ACTIONS) {
+      const b = buttonOf(g, id);
+      const n = b ? g.devices.findIndex((d) => d.id === b.deviceId) : -1;
+      const s = el('select', {});
+      for (const [value, text] of list) s.append(el('option', { value, textContent: text }));
+      s.value = b && n >= 0 ? `${n}:${b.index}` : '';
+      s.addEventListener('change', () => {
+        const [dev, index] = s.value.split(':').map(Number);
+        assignButton(g, id, s.value ? { deviceId: g.devices[dev].id, index } : null);
+        s.blur();
+      });
+      table.append(el('tr', {}, el('td', { textContent: ACTIONS.find((a) => a.id === id)!.label }), el('td', {}, s)));
+    }
+    return table;
+  }
+
   private live(): void {
     const g = this.input.gamepads;
     const raw = this.el.querySelector('#joy-raw');
@@ -158,6 +186,8 @@ export class JoystickPanel {
             .join('\n')
         : 'No joystick found: plug it in and press a button.';
     }
+    const trim = this.el.querySelector('#joy-trim');
+    if (trim) trim.textContent = trimText(this.input.controls.trim);
     for (const ch of ROWS) {
       const out = this.el.querySelector(`#out-${ch}`);
       if (out) out.textContent = `${String(Math.round(this.input.controls[ch] * 100)).padStart(4)}%`;

@@ -7,6 +7,8 @@ export const KEYBOARD = {
   centreRate: 3.0,
   /** Throttle and prop lever: travel per second while a key is held. */
   leverRate: 0.5,
+  /** Pitch trim: travel per second while the key or button is held (neutral to full in 5 s). */
+  trimRate: 0.2,
 };
 
 export const MOUSE = {
@@ -27,7 +29,7 @@ export const GAMEPAD = {
    * get any newly defaulted channels added to existing saved bindings (never overwriting).
    */
   defaultsVersionKey: 'cfs.input.defaultsVersion',
-  defaultsVersion: 5,
+  defaultsVersion: 6,
   /** Buttons that work actions (not flight channels), and the hat axis. */
   extrasKey: 'cfs.input.extras.v1',
 };

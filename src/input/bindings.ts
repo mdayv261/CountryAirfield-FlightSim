@@ -12,6 +12,8 @@ const LIST = [
   ['rollRight', 'Roll right', 'Flight', ['ArrowRight']],
   ['yawLeft', 'Rudder left', 'Flight', ['KeyZ']],
   ['yawRight', 'Rudder right', 'Flight', ['KeyX']],
+  ['trimUp', 'Elevator trim nose up (hold)', 'Flight', ['KeyG']],
+  ['trimDown', 'Elevator trim nose down (hold)', 'Flight', ['KeyT']],
   ['brakes', 'Brakes (hold)', 'Flight', ['KeyB']],
   ['autoRudder', 'Auto-coordinated rudder', 'Flight', ['KeyU']],
   ['keyboardFlight', 'Keyboard flight keys on / off', 'Flight', ['KeyK']],
@@ -28,14 +30,14 @@ const LIST = [
   ['labels', 'Place names on / off', 'Views', ['KeyY']],
   ['nextAircraft', 'Next aircraft', 'Game', ['Tab']],
   ['restart', 'Restart here', 'Game', ['Backspace']],
-  ['resetApron', 'Reset to apron', 'Game', ['KeyG']],
+  ['resetApron', 'Reset to apron', 'Game', ['Shift+KeyA']],
   ['resetThreshold', 'Reset to runway threshold', 'Game', ['Shift+KeyG']],
   ['physicsPause', 'Pause', 'Game', ['KeyP']],
   ['help', 'Key list', 'Game', ['KeyH']],
   ['controls', 'Controls screen', 'Game', ['KeyO']],
   ['joystickPanel', 'Joystick panel', 'Game', ['KeyJ']],
   ['measure', 'Measure point', 'Game', ['KeyM']],
-  ['testBlock', 'Throw test block', 'Game', ['KeyT']],
+  ['testBlock', 'Throw test block', 'Game', ['Shift+KeyT']],
   ['axisMarker', 'Axis markers', 'Game', ['Shift+KeyX']],
   ['windPreset', 'Next wind preset', 'Wind', ['KeyN']],
   ['windSlower', 'Wind speed −', 'Wind', ['BracketLeft']],
@@ -86,6 +88,7 @@ export class KeyBindings {
       const saved = JSON.parse(storage?.getItem(KEYS_KEY) ?? 'null') as Record<string, string[]> | null;
       if (saved) {
         for (const a of ACTIONS) if (Array.isArray(saved[a.id])) this.keys[a.id] = saved[a.id];
+        if (!saved.trimUp) this.addTrimKeys();
       } else {
         this.importBattleOfBritain();
       }
@@ -94,12 +97,22 @@ export class KeyBindings {
     }
   }
 
+  /** Keys saved before there was trim: T and G move to it from their old uses. */
+  private addTrimKeys(): void {
+    if (this.keys.testBlock.join() === 'KeyT') this.keys.testBlock = ['Shift+KeyT'];
+    if (this.keys.resetApron.join() === 'KeyG') this.keys.resetApron = ['Shift+KeyA'];
+    // A key the player has given to something else stays there.
+    for (const id of ['trimUp', 'trimDown'] as const) this.keys[id] = this.keys[id].filter((k) => !this.user(k, id));
+  }
+
   /** Take over any key changed in the Battle of Britain sim, for the actions both games have. */
   private importBattleOfBritain(): void {
     const bob = JSON.parse(this.storage?.getItem(BOB_KEYS_KEY) ?? 'null') as { keys?: Record<string, string[]> } | null;
     for (const a of ACTIONS) {
       // autoRudder, help and so on keep their keys unless Battle of Britain has the same action.
       const key = bob?.keys?.[a.id]?.[0];
+      // Trim keys are the other way round here (G up, T down), by choice.
+      if (a.id === 'trimUp' || a.id === 'trimDown') continue;
       if (key && !this.keys[a.id].includes(key)) this.bind(a.id, key, false);
     }
   }

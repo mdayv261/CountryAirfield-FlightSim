@@ -1,3 +1,4 @@
+import { trimText } from './trimText';
 import type { InstrumentReadings } from '../cockpit/instruments';
 import { stallAlphaDeg, stallWarning } from '../cockpit/stallWarning';
 import { DEFAULT_SETTINGS, type UnitSettings } from '../core/settings';
@@ -112,7 +113,7 @@ export class Hud {
         const lowPower = prerotating && ac.prerotatorEngagement() < 0.8 && ac.rotor.rpm < AIRCRAFT_PREROT_HINT_RPM;
         lines.push(`ROTOR${pad(r.rotorRpm ?? 0, 5)} rpm${prerotating ? '  PREROTATING' : ''}`);
         if (lowPower) lines.push('  add power: ~2600 engine rpm');
-        if (ac.pilot.prerotator > 0 && !pp.running) lines.push('  engine off: press E to start');
+        if (ac.pilot.prerotator > 0 && !pp.running) lines.push('  engine off: press L to start');
       }
       if (cs) {
         const map = units.pressure(r.mapInHg, this.units);
@@ -121,6 +122,7 @@ export class Hud {
       }
       const fuel = units.fuel(r.fuelL, this.units);
       lines.push(`THR  ${pad(r.throttle * 100, 4)} %`, `FUEL ${fuel.value.toFixed(1).padStart(5)} ${fuel.unit}`);
+      lines.push(`TRIM ${trimText(ac.pilot.trim)}`);
       if (r.chtC !== null) {
         const cht = units.temperature(r.chtC, this.units);
         const egt = units.temperature(r.egtC ?? 0, this.units);

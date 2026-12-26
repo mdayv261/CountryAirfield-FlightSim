@@ -32,6 +32,11 @@ export class KeyboardControls {
     return (this.held(pos) ? 1 : 0) - (this.held(neg) ? 1 : 0);
   }
 
+  /** +1 while nose-up trim is held, -1 nose down. */
+  trimDirection(): number {
+    return this.dir('trimDown', 'trimUp');
+  }
+
   update(dt: number): void {
     const s = this.state;
     s.pitch = rampAxis(s.pitch, this.dir('pitchDown', 'pitchUp'), dt, KEYBOARD.deflectRate, KEYBOARD.centreRate);

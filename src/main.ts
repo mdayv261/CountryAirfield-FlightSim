@@ -354,6 +354,7 @@ const loop = new GameLoop({
         brakeRight,
         propLever: c.propLever,
         prerotator: c.prerotator,
+        trim: c.trim,
       });
       Object.assign(block.controls, { throttle: 0, pedals: 0, brakeLeft: 0, brakeRight: 0 });
     }
@@ -541,7 +542,7 @@ function showKeys(): void {
   const k = (id: ActionId) => bindings.of(id).map(keyLabel)[0] ?? '-';
   const pair = (a: ActionId, b: ActionId) => `${k(a)}/${k(b)}`;
   inspect.setHelp(
-    `FLY: arrows stick · ${pair('yawLeft', 'yawRight')} rudder · ${pair('throttleUp', 'throttleDown')} throttle · ${pair('rpmUp', 'rpmDown')} prop rpm · ${k('brakes')} brakes · ${k('prerotator')} prerotator (gyro) · ${k('engineStart')} engine · ${k('autoRudder')} auto-rudder\n` +
+    `FLY: arrows stick · ${pair('trimUp', 'trimDown')} trim nose up/down · ${pair('yawLeft', 'yawRight')} rudder · ${pair('throttleUp', 'throttleDown')} throttle · ${pair('rpmUp', 'rpmDown')} prop rpm · ${k('brakes')} brakes · ${k('prerotator')} prerotator (gyro) · ${k('engineStart')} engine · ${k('autoRudder')} auto-rudder\n` +
       `VIEW: ${k('cockpit')} cockpit/outside · ${k('outside')} next · 1-5 views · ${k('instruments')} HUD · ${k('labels')} place names · hat/drag looks\n` +
       `GAME: ${k('nextAircraft')} aircraft · 7 8 9 0 spawn rwy35/grass26/rwy17/grass08 · ${k('restart')} restart · ${k('resetApron')} apron · ${k('resetThreshold')} threshold · ${k('physicsPause')} pause · Esc MENU\n` +
       `FREE CAM: drag look · WASD move · R/F up/down · Shift fast · wheel speed · 1-6 viewpoints · ${k('measure')} measure · ${k('testBlock')} test block\n` +

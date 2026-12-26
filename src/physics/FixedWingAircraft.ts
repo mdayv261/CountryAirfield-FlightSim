@@ -1,3 +1,4 @@
+import { trimmedPitch } from './PoweredAircraft';
 import type { AircraftData } from '../aircraft/schema';
 import { AeroModel, emptyAeroOutput, type AeroOutput } from './aero';
 import { PoweredAircraft, type AeroContext, type AeroSummary } from './PoweredAircraft';
@@ -27,7 +28,7 @@ export class FixedWingAircraft extends PoweredAircraft {
         airVelocityBody: c.airVelocityBody,
         omegaBody: b.angularVelocity,
         density: c.density,
-        controls: { elevator: p.elevator, aileron: p.aileron, rudder: this.rudderApplied },
+        controls: { elevator: trimmedPitch(p.elevator, p.trim), aileron: p.aileron, rudder: this.rudderApplied },
         heightAboveGround: c.heightAgl,
         slipstreamPressure: c.slipstreamPressure,
       },

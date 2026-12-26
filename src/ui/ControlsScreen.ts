@@ -5,7 +5,7 @@ import type { GamepadInput } from '../input/GamepadInput';
 import { el, panel, button } from './dom';
 
 /** Actions a joystick button can do. Brakes and prerotator are held; the rest act once per press. */
-export const JOY_ACTIONS: ActionId[] = ['brakes', 'prerotator', 'autoRudder', 'engineStart', 'cockpit', 'outside', 'instruments', 'labels', 'nextAircraft', 'restart', 'physicsPause'];
+export const JOY_ACTIONS: ActionId[] = ['trimUp', 'trimDown', 'brakes', 'prerotator', 'autoRudder', 'engineStart', 'cockpit', 'outside', 'instruments', 'labels', 'nextAircraft', 'restart', 'physicsPause'];
 
 /** The button now doing `id`, numbered as printed on the stick, or null. */
 export function buttonOf(g: GamepadInput, id: ActionId): { deviceId: string; index: number } | null {

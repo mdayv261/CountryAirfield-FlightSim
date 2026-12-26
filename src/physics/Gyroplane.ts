@@ -1,3 +1,4 @@
+import { trimmedPitch } from './PoweredAircraft';
 import * as THREE from 'three';
 import type { AircraftData } from '../aircraft/schema';
 import { LiftingSurfaces } from './liftingSurfaces';
@@ -71,7 +72,7 @@ export class Gyroplane extends PoweredAircraft {
       airVelocityBody: c.airVelocityBody,
       omegaBody: b.angularVelocity,
       density: c.density,
-      stickPitch: p.elevator,
+      stickPitch: trimmedPitch(p.elevator, p.trim),
       stickRoll: p.aileron + this.stickFreeRoll(c.dt),
       prerotator: p.prerotator * this.prerotatorEngagement(),
       engineRunning: this.powerplant.running,

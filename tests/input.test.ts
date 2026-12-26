@@ -298,3 +298,53 @@ describe('Battle of Britain controls', () => {
     expect(keys.of('physicsPause')).toEqual(['KeyL']);
   });
 });
+
+describe('pitch trim controls', () => {
+  const ID = 'Logitech Extreme 3D Pro (Vendor: 046d Product: c215)';
+  const pad = (down: number[]) => fakePad(ID, [0, 0, 0, 0, 0, 0, 1, 0, 0, 1.286], Array.from({ length: 12 }, (_, i) => (down.includes(i) ? 1 : 0)));
+
+  it('moves with G/T or stick buttons 5/3, stays put, and resets on a new flight', () => {
+    let p = pad([]);
+    const { keyboard, send } = fakeKeys();
+    const input = new InputManager(keyboard, new GamepadInput(() => [p], memoryStorage()), new MouseStick(new EventTarget() as unknown as Window));
+    input.keyboardEnabled = true;
+    send('keydown', 'KeyG');
+    for (let i = 0; i < 120; i++) input.update(1 / 120);
+    send('keyup', 'KeyG');
+    input.update(1 / 120);
+    expect(input.controls.trim).toBeCloseTo(0.2, 6);
+    p = pad([2]); // button 3: nose down
+    for (let i = 0; i < 240; i++) input.update(1 / 120);
+    expect(input.controls.trim).toBeCloseTo(-0.2, 6);
+    input.newFlight();
+    p = pad([]);
+    input.update(1 / 120);
+    expect(input.controls.trim).toBe(0);
+  });
+
+  it('adds the trim buttons to settings saved before there was trim, changing nothing else', () => {
+    const storage = memoryStorage();
+    const first = new GamepadInput(() => [pad([])], storage);
+    first.poll();
+    delete first.extras.actions.trimUp;
+    delete first.extras.actions.trimDown;
+    first.bindings.roll!.cal.curve = 2;
+    first.save();
+    storage.setItem('cfs.input.defaultsVersion', '5');
+    const again = new GamepadInput(() => [pad([])], storage);
+    again.poll();
+    expect(again.extras.actions.trimUp?.index).toBe(4);
+    expect(again.extras.actions.trimDown?.index).toBe(2);
+    expect(again.bindings.roll?.cal.curve).toBe(2);
+  });
+});
+
+describe('trim keys', () => {
+  it('are G up and T down, even with Battle of Britain keys saved', () => {
+    const storage = memoryStorage();
+    storage.setItem('bob1940.keys', JSON.stringify({ version: 1, keys: { trimUp: ['KeyT'], trimDown: ['KeyG'] } }));
+    const keys = new KeyBindings(storage);
+    expect(keys.of('trimUp')).toEqual(['KeyG']);
+    expect(keys.of('trimDown')).toEqual(['KeyT']);
+  });
+});

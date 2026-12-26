@@ -6,9 +6,10 @@
 //   roll   +1 = stick fully right (right wing down)
 //   yaw    +1 = full right pedal (nose right)
 //   throttle 0..1, brakeLeft/brakeRight 0..1, propLever 0 (coarse/low rpm)..1 (fine/high rpm),
+//   trim -1 (nose down)..+1 (nose up), stays where it is set,
 //   prerotator 0 (released)..1 (engaged; gyroplanes)
 
-export const CHANNELS = ['pitch', 'roll', 'yaw', 'throttle', 'brakeLeft', 'brakeRight', 'propLever', 'prerotator'] as const;
+export const CHANNELS = ['pitch', 'roll', 'yaw', 'throttle', 'brakeLeft', 'brakeRight', 'propLever', 'prerotator', 'trim'] as const;
 export type Channel = (typeof CHANNELS)[number];
 export type ControlState = Record<Channel, number>;
 
@@ -22,6 +23,7 @@ export const BIPOLAR: Record<Channel, boolean> = {
   brakeRight: false,
   propLever: false,
   prerotator: false,
+  trim: true,
 };
 
 export const CHANNEL_LABELS: Record<Channel, string> = {
@@ -33,8 +35,9 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   brakeRight: 'Right toe brake',
   propLever: 'Propeller rpm lever',
   prerotator: 'Rotor prerotator (hold)',
+  trim: 'Pitch trim',
 };
 
 export function neutralControls(): ControlState {
-  return { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakeLeft: 0, brakeRight: 0, propLever: 1, prerotator: 0 };
+  return { pitch: 0, roll: 0, yaw: 0, throttle: 0, brakeLeft: 0, brakeRight: 0, propLever: 1, prerotator: 0, trim: 0 };
 }

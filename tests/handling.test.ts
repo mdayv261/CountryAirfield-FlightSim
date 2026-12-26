@@ -3,6 +3,7 @@ import { AIRCRAFT, type AircraftId } from '../src/aircraft';
 import { GRAVITY } from '../src/core/constants';
 import { mpsToKt } from '../src/core/units';
 import type { Gyroplane } from '../src/physics/Gyroplane';
+import { trimmedPitch } from '../src/physics/PoweredAircraft';
 import { WindModel } from '../src/physics/wind';
 import { RUNWAYS } from './helpers/referenceStrips';
 import { FLIGHT_ROTOR, landingGyro, TECHNIQUE } from './flightTest/programme';
@@ -201,5 +202,45 @@ describe('crosswind handling', () => {
         expect(Math.abs(r.stopPoint.z)).toBeLessThan(RUNWAYS.length / 2);
       }, LONG);
     }
+  }
+});
+
+describe('pitch trim', () => {
+  it('moves where the stick rests, and leaves full travel at both ends', () => {
+    expect(trimmedPitch(0, 0)).toBe(0);
+    expect(trimmedPitch(0.4, 0)).toBe(0.4);
+    expect(trimmedPitch(0, 0.5)).toBeCloseTo(0.3, 9);
+    expect(trimmedPitch(1, -1)).toBeCloseTo(1, 9);
+    expect(trimmedPitch(-1, 1)).toBeCloseTo(-1, 9);
+  });
+
+  for (const id of IDS) {
+    /** Mean airspeed and climb, stick released, over the last half of a minute. */
+    const handsOff = (trim: number) => {
+      const gyro = AIRCRAFT[id].type === 'gyroplane';
+      const { world, ac } = trimmedCruise(id, new WindModel());
+      const held = ac.pilot.elevator;
+      const power = ac.pilot.throttle;
+      let speed = 0;
+      let n = 0;
+      let t = 0;
+      const pilot = new TestPilot(ac);
+      fly(world, 60, () => {
+        pilot.bankTo(0);
+        Object.assign(ac.pilot, { elevator: 0, trim, throttle: power });
+        t++;
+        if (t > 30 * 120) {
+          speed += ac.state.tas;
+          n++;
+        }
+      });
+      return { speed: speed / n, held, gyro };
+    };
+
+    it(`${id}: nose-up trim flies slower hands off, nose-down trim faster`, () => {
+      const neutral = handsOff(0).speed;
+      expect(handsOff(0.25).speed).toBeLessThan(neutral - 1);
+      expect(handsOff(-0.15).speed).toBeGreaterThan(neutral + 0.5);
+    }, LONG);
   }
 });

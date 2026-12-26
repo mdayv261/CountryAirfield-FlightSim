@@ -1,4 +1,5 @@
 import { KeyBindings } from './bindings';
+import { KEYBOARD } from './inputConfig';
 import { CHANNELS, neutralControls, type Channel, type ControlState } from './controls';
 import { GamepadInput } from './GamepadInput';
 import { KeyboardControls } from './KeyboardControls';
@@ -52,8 +53,12 @@ export class InputManager {
     }
   }
 
+  /** Pitch trim, -1..+1: moved by keys or stick buttons, and stays put. */
+  private trim = 0;
+
   /** A new flight: a parked slider must not snap the throttle away from the start setting. */
   newFlight(): void {
+    this.trim = 0;
     this.sliderStart = null;
     this.sliderLive = false;
   }
@@ -62,7 +67,15 @@ export class InputManager {
     this.gamepads.poll();
     if (this.keyboardEnabled) this.keyboardControls.update(dt);
     const kb = this.keyboardControls.state;
+    const held = (id: string) => (this.gamepads.held(id) ? 1 : 0);
+    const trimDir = (this.keyboardEnabled ? this.keyboardControls.trimDirection() : 0) + held('trimUp') - held('trimDown');
+    this.trim = Math.max(-1, Math.min(1, this.trim + Math.sign(trimDir) * KEYBOARD.trimRate * dt));
     for (const ch of CHANNELS) {
+      if (ch === 'trim') {
+        this.controls.trim = this.trim;
+        this.source.trim = held('trimUp') || held('trimDown') ? 'joystick' : 'keyboard';
+        continue;
+      }
       let joy = this.gamepads.read(ch);
       if (ch === 'throttle' && joy !== undefined && this.gamepads.bindings.throttle?.kind === 'axis') {
         this.sliderStart ??= joy;

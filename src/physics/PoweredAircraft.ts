@@ -25,6 +25,20 @@ export interface PilotControls {
   propLever: number;
   /** Rotor prerotator clutch, 0 released .. 1 engaged (gyroplanes). */
   prerotator: number;
+  /** Pitch trim, -1 (nose down) .. +1 (nose up): where the controls sit with the stick released. */
+  trim: number;
+}
+
+/** Full trim holds this share of full back (or forward) stick. */
+export const TRIM_AUTHORITY = 0.6;
+
+/**
+ * Elevator (or rotor head) position from the stick and the trim. Trim moves the point the stick rests at,
+ * like a trim spring; full stick still gives full travel either way.
+ */
+export function trimmedPitch(stick: number, trim: number): number {
+  const rest = Math.max(-1, Math.min(1, trim)) * TRIM_AUTHORITY;
+  return rest + stick * (stick >= 0 ? 1 - rest : 1 + rest);
 }
 
 /** What the airframe's own aerodynamics (wing, or rotor and tail) get to work with each step. */
@@ -104,7 +118,7 @@ export abstract class PoweredAircraft extends Airframe {
   readonly powerplant: Powerplant;
   /** Cylinder-head and exhaust temperatures, if the data file models them. */
   readonly temps: EngineTemps | null;
-  readonly pilot: PilotControls = { elevator: 0, aileron: 0, rudder: 0, throttle: 0, brakeLeft: 0, brakeRight: 0, propLever: 1, prerotator: 0 };
+  readonly pilot: PilotControls = { elevator: 0, aileron: 0, rudder: 0, throttle: 0, brakeLeft: 0, brakeRight: 0, propLever: 1, prerotator: 0, trim: 0 };
   readonly state: FlightState = { tas: 0, ias: 0, alpha: 0, beta: 0, loadFactor: 1, lateralG: 0, heightAgl: 0, verticalSpeed: 0 };
   readonly gMonitor: GMonitor = { g: 1, max: 1, min: 1, warning: false, overstressed: false, overspeed: false, overspeedLatched: false };
   /** Fuel on board, litres. */
@@ -315,7 +329,7 @@ export abstract class PoweredAircraft extends Airframe {
     this.fuelL = this.data.mass.fuelCapacityL;
     this.body.mass = this.massAtLastUpdate = this.data.mass.emptyKg + this.data.mass.pilotKg + this.fuelL * this.data.mass.fuelDensityKgPerL;
     this.body.setInertia(aircraftInertia(this.data, this.body.mass));
-    Object.assign(this.pilot, { elevator: 0, aileron: 0, rudder: 0, throttle: 0, brakeLeft: 0, brakeRight: 0, propLever: 1, prerotator: 0 });
+    Object.assign(this.pilot, { elevator: 0, aileron: 0, rudder: 0, throttle: 0, brakeLeft: 0, brakeRight: 0, propLever: 1, prerotator: 0, trim: 0 });
     this.powerplant.omega = 0;
     this.powerplant.throttleOpening = 0;
     this.powerplant.start();

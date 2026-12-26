@@ -387,3 +387,8 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Changed keys: rudder right X (was C), engine L (was E), throttle also W/S, rpm also E/D, mouse stick Shift+J, reset to threshold Shift+G, axis markers Shift+X.
 - Removed: the old calibration screen's "move to bind" and full-sweep "Calibrate" steps.
 - Known: not yet tried with the real joystick; clouds have no shadows and do not drift with the wind.
+
+## Elevator trim (all three aircraft)
+- Works: G (nose up) / T (nose down), or stick buttons 5/3, move the trim; it stays where set and resets to neutral on a new start. Shown on the readout, Controls screen and joystick panel. The joystick panel now lists the stick buttons.
+- How it works: trim moves where the elevator (gyro: rotor head) rests with the stick released, up to 60 % of travel; full stick still gives full travel.
+- Changed keys: throw test block Shift+T, reset to apron Shift+A.

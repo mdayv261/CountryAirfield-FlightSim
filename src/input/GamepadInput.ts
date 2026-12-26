@@ -76,10 +76,15 @@ export class GamepadInput {
     }
   }
 
+  /** True while the button that works `action` is down. */
+  held(action: string): boolean {
+    const ref = this.extras.actions[action];
+    return !!ref && (this.device(ref.deviceId)?.buttons[ref.index] ?? 0) > 0.5;
+  }
+
   /** True once for each press of the button that works `action`. */
   pressed(action: string): boolean {
-    const ref = this.extras.actions[action];
-    const now = !!ref && (this.device(ref.deviceId)?.buttons[ref.index] ?? 0) > 0.5;
+    const now = this.held(action);
     const was = this.wasHeld[action];
     this.wasHeld[action] = now;
     return now && !was;
@@ -118,6 +123,10 @@ export class GamepadInput {
     if (brake >= 0) this.bindings.brakeLeft = this.bindings.brakeRight = buttonBinding(d, brake);
     const view = m.buttons?.view ?? -1;
     if (view >= 0) this.extras.actions.cockpit = { deviceId: d.id, index: view };
+    for (const id of ['trimUp', 'trimDown']) {
+      const index = m.buttons?.[id] ?? -1;
+      if (index >= 0) this.extras.actions[id] = { deviceId: d.id, index };
+    }
     this.save();
     return true;
   }
@@ -154,15 +163,32 @@ export class GamepadInput {
       const profile = profileFor(d);
       if (!profile) continue;
       found = true;
-      if (this.importBattleOfBritain(d)) continue;
-      this.extras.actions = { ...profile.actions?.(d), ...this.extras.actions };
-      for (const [ch, b] of Object.entries(profile.bindings(d)) as [Channel, Binding][]) {
-        if (!this.bindings[ch]) this.bindings[ch] = b;
+      // Before version 5: take the Battle of Britain layout if there is one, else fill in missing channels.
+      if (this.defaultsVersion < 5) {
+        if (this.importBattleOfBritain(d)) continue;
+        for (const [ch, b] of Object.entries(profile.bindings(d)) as [Channel, Binding][]) {
+          if (!this.bindings[ch]) this.bindings[ch] = b;
+        }
+        this.extras.actions = { ...profile.actions?.(d), ...this.extras.actions };
       }
+      this.addTrimButtons(d, profile);
     }
     if (found) {
       this.defaultsVersion = GAMEPAD.defaultsVersion;
       this.save();
+    }
+  }
+
+  /** Trim buttons (new in version 6): as set in Battle of Britain, else the profile's, if the button is free. */
+  private addTrimButtons(d: DeviceSnapshot, profile: DeviceProfile): void {
+    const bob = this.battleOfBritain()?.buttons;
+    const used = new Set([
+      ...Object.values(this.extras.actions).map((r) => r.index),
+      ...Object.values(this.bindings).filter((b) => b.kind === 'button').map((b) => b.index),
+    ]);
+    for (const id of ['trimUp', 'trimDown']) {
+      const index = bob?.[id] ?? profile.actions?.(d)[id]?.index ?? -1;
+      if (index >= 0 && !this.extras.actions[id] && !used.has(index)) this.extras.actions[id] = { deviceId: d.id, index };
     }
   }
 
@@ -344,7 +370,7 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
   {
     // Logitech Extreme 3D Pro, set up as in the Battle of Britain sim: X, Y, then axis 5 = twist (rudder),
     // axis 6 = throttle slider (reads −1 pushed fully forward, so inverted), axis 9 = hat switch.
-    // Button 12 = brakes, button 10 = cockpit / outside view, thumb button 2 = gyro prerotator (hold).
+    // Button 5 = trim nose up, button 3 = trim nose down, button 12 = brakes, button 10 = cockpit / outside view, thumb button 2 = gyro prerotator (hold).
     match: /extreme 3d/i,
     hatAxis: 9,
     bindings: (d) => ({
@@ -356,7 +382,11 @@ export const DEVICE_PROFILES: DeviceProfile[] = [
       brakeRight: buttonBinding(d, 11),
       prerotator: buttonBinding(d, 1),
     }),
-    actions: (d) => ({ cockpit: { deviceId: d.id, index: 9 } }),
+    actions: (d) => ({
+      cockpit: { deviceId: d.id, index: 9 },
+      trimUp: { deviceId: d.id, index: 4 },
+      trimDown: { deviceId: d.id, index: 2 },
+    }),
   },
 ];
 
