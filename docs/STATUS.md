@@ -5,7 +5,8 @@
 
 ## Tyabb airfield (2026-12-26)
 - The fictional field is replaced by Tyabb (YTYA); see CLAUDE.md "Airfield". The Stage 2 world notes below are history.
-- Estimated, not sourced: 08/26 and taxiway widths, taxiway/apron surface, building heights, roofs and colours,
+- Sealed width 20 m and the western grass runway are from Mike (the Shire plan gives 10 m).
+- Estimated, not sourced: grass strip length, 08/26 and taxiway widths, taxiway/apron surface, building heights, roofs and colours,
   exact fuel bowser spot, township houses, terrain hills. 08/26 length (617 m) is from the Shire's 2017 precinct plan.
 - The control tower was removed (Tyabb has none); view 3 is now from upstairs in the clubhouse.
 - Flight-performance tests moved to reference strips (tests/helpers/referenceStrips.ts).

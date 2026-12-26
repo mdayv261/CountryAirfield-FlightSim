@@ -66,7 +66,7 @@ export const HANGAR_PLOTS: ReadonlyArray<readonly [number, number, number, numbe
 
 export const CLUBHOUSE_PLOT: readonly [number, number, number, number] = [124, -270, 16, 26];
 
-export const WINDSOCK_POINTS: Point[] = [[-77, -200], [-7, -500], [-24, 515]];
+export const WINDSOCK_POINTS: Point[] = [[-77, -200], [-17, -500], [-34, 515]];
 
 /** Fuel bowsers: placed by Mike, who flew from Tyabb (40 m west of the parking area's eastern edge). */
 export const FUEL_POINT: Point = [151, -345];

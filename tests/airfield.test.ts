@@ -10,10 +10,10 @@ const airfield = createAirfield();
 const box = (name: string) => new THREE.Box3().setFromObject(airfield.getObjectByName(name)!);
 
 describe('Tyabb runways', () => {
-  it('17/35 is 1000 m between thresholds, 10 m wide, along Z', () => {
+  it('17/35 is 1000 m between thresholds, 20 m wide, along Z', () => {
     expect(RUNWAYS.length).toBe(1000);
     const b = box('runway-sealed');
-    expect(b.max.x - b.min.x).toBeCloseTo(10, 3);
+    expect(b.max.x - b.min.x).toBeCloseTo(20, 3);
     expect(b.min.z).toBeLessThan(-500);
     expect(b.max.z).toBeGreaterThan(500);
   });
@@ -25,13 +25,31 @@ describe('Tyabb runways', () => {
   it('08/26 is a 617 m grass strip running west from 17/35, north of mid-field', () => {
     const b = box('runway-grass');
     expect(b.max.x - b.min.x).toBeCloseTo(617, 3);
-    expect(b.max.x).toBeCloseTo(-5, 3);
+    expect(b.max.x).toBeCloseTo(-10, 3);
     expect(RUNWAYS.cross.cz).toBeLessThan(0);
+  });
+
+  it('has a 15 m grass runway along the western edge of the sealed one', () => {
+    const b = box('runway-grass-west');
+    expect(b.max.x).toBeCloseTo(box('runway-sealed').min.x, 3);
+    expect(b.max.x - b.min.x).toBeCloseTo(15, 3);
+    expect(surfaceAt(RUNWAYS.side.cx, 0)).toBe('grass');
+    expect(surfaceAt(RUNWAYS.side.cx + 9, 0)).toBe('asphalt');
   });
 
   it('has cones and threshold markers', () => {
     expect(conePositions().length).toBeGreaterThan(60);
     expect(gablePositions()).toHaveLength(12);
+  });
+
+  it('keeps every cone 5 m clear of all runway edges', () => {
+    for (const p of conePositions()) {
+      for (const r of [RUNWAYS.main, RUNWAYS.side, RUNWAYS.cross]) {
+        const dx = Math.max(0, Math.abs(p.x - r.cx) - r.sizeX / 2);
+        const dz = Math.max(0, Math.abs(p.z - r.cz) - r.sizeZ / 2);
+        expect(Math.hypot(dx, dz)).toBeGreaterThanOrEqual(5 - 1e-6);
+      }
+    }
   });
 
   it('the apron start is on the main apron', () => {

@@ -19,7 +19,8 @@ export function simRect([x, z, sx, sz]: readonly [number, number, number, number
   return rect(cx, cz, sx, sz);
 }
 
-const MAIN_WIDTH = 10;
+const MAIN_WIDTH = 20;
+const SIDE_WIDTH = 15;
 const MAIN_LENGTH = 1000;
 const PAVEMENT_NORTH_Z = -590;
 const PAVEMENT_SOUTH_Z = 537;
@@ -33,6 +34,8 @@ export const RUNWAYS = {
   main: rect(0, 0, MAIN_WIDTH, MAIN_LENGTH),
   /** All the sealed pavement, including the turning areas beyond each threshold. */
   pavement: rect(0, (PAVEMENT_NORTH_Z + PAVEMENT_SOUTH_Z) / 2, MAIN_WIDTH, PAVEMENT_SOUTH_Z - PAVEMENT_NORTH_Z),
+  /** Grass runway alongside the western edge of 17/35 (from Mike). Same length assumed. */
+  side: rect(-MAIN_WIDTH / 2 - SIDE_WIDTH / 2, 0, SIDE_WIDTH, MAIN_LENGTH),
   /** Grass runway 08/26, running west from the west edge of 17/35. Width assumed. */
   cross: rect(-MAIN_WIDTH / 2 - CROSS_LENGTH / 2, CROSS_Z, CROSS_LENGTH, CROSS_WIDTH),
   /** Height of runway surfaces above the terrain, m (stops depth fighting). */
@@ -80,9 +83,9 @@ export const QUARRY = rect(-245, -400, 110, 270);
 export const MARKERS = {
   coneSpacing: 50,
   /** CASA-style white edge cone. */
-  cone: { height: 0.5, baseRadius: 0.22, radialSegments: 8 },
+  cone: { height: 0.75, baseRadius: 0.33, radialSegments: 8 },
   /** Cones sit this far outside the runway edge so wheels running on the edge miss them. */
-  coneOffset: 0.5,
+  coneOffset: 5,
   /** White gable (triangular prism) threshold markers laid across each runway end. */
   gable: { length: 3, width: 0.9, height: 0.5 },
   gablesPerThreshold: 6,
@@ -136,11 +139,11 @@ export const TOWN = {
 };
 
 export const WINDSOCK = {
-  mastHeight: 6,
-  mastRadius: 0.05,
-  length: 3.6,
-  mouthRadius: 0.45,
-  tailRadius: 0.22,
+  mastHeight: 9,
+  mastRadius: 0.075,
+  length: 5.4,
+  mouthRadius: 0.675,
+  tailRadius: 0.33,
   segments: 5,
   colours: [0xff6a13, 0xf6f6f2],
   mastColour: 0xd8d8d8,

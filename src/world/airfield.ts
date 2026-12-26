@@ -110,7 +110,8 @@ function createMarkings(): THREE.Mesh {
   for (const [end, name] of [[1, '35'], [-1, '17']] as const) {
     // u is metres to the landing pilot's right, v is metres in from the threshold.
     const box = (u0: number, v0: number, u1: number, v1: number) => {
-      const [xa, xb] = [u0 * end, u1 * end].sort((p, q) => p - q);
+      const wide = RUNWAYS.main.sizeX / 10; // paint was laid out for a 10 m runway
+      const [xa, xb] = [u0 * end * wide, u1 * end * wide].sort((p, q) => p - q);
       const [za, zb] = [end * (half - v0), end * (half - v1)].sort((p, q) => p - q);
       quad(xa, za, xb, zb);
     };
@@ -143,11 +144,15 @@ export function conePositions(): THREE.Vector3[] {
     for (const side of [-1, 1]) {
       // Leave the gap where 08/26 joins on the west side.
       if (side < 0 && Math.abs(z - cross.cz) <= cross.sizeZ / 2 + MARKERS.coneSpacing / 4) continue;
-      out.push(new THREE.Vector3(side * (main.sizeX / 2 + MARKERS.coneOffset), 0, z));
+      // West cones stand outside the grass strip, not between it and the sealed runway.
+      const edge = main.sizeX / 2 + (side < 0 ? RUNWAYS.side.sizeX : 0);
+      out.push(new THREE.Vector3(side * (edge + MARKERS.coneOffset), 0, z));
     }
   }
   const west = cross.cx - cross.sizeX / 2;
-  for (let x = west; x < cross.cx + cross.sizeX / 2 - 5; x += MARKERS.coneSpacing) {
+  // Stop short of 17/35 and its grass strip, so no cone stands on or close to them.
+  const east = RUNWAYS.side.cx - RUNWAYS.side.sizeX / 2 - MARKERS.coneOffset;
+  for (let x = west; x <= east; x += MARKERS.coneSpacing) {
     for (const side of [-1, 1]) {
       out.push(new THREE.Vector3(x, 0, cross.cz + side * (cross.sizeZ / 2 + MARKERS.coneOffset)));
     }
@@ -181,6 +186,12 @@ export function createAirfield(): THREE.Group {
   group.add(
     createSurface(RUNWAYS.cross, 'runway-grass', (_i, j) =>
       (j % 2 === 0 ? light : dark).clone().multiplyScalar(1 + (rng() * 2 - 1) * SURFACES.jitter * 0.5),
+    ),
+  );
+  group.add(
+    createSurface(RUNWAYS.side, 'runway-grass-west', (i) =>
+      (i % 2 === 0 ? light : dark).clone().multiplyScalar(1 + (rng() * 2 - 1) * SURFACES.jitter * 0.5),
+      RUNWAYS.surfaceLift - 0.005, // just under 08/26 where the two cross
     ),
   );
   group.add(createMarkings());
