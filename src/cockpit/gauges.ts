@@ -1,3 +1,4 @@
+import { trimText } from '../ui/trimText';
 import type { GaugeData, GaugeKind } from '../aircraft/schema';
 import type { InstrumentReadings } from './instruments';
 
@@ -74,6 +75,7 @@ export function gaugeValue(kind: GaugeKind, r: InstrumentReadings): number {
     case 'dg': return r.headingDeg;
     case 'map': return r.mapInHg;
     case 'gmeter': return r.g;
+    case 'trim': return r.trimDeg;
   }
 }
 
@@ -412,6 +414,35 @@ function dg(ctx: CanvasRenderingContext2D, hdg: number, cx: number, cy: number, 
   ctx.stroke();
 }
 
+/**
+ * Upright trim indicator: a narrow strip 2R high with a pointer that rides up for nose-up trim
+ * and down for nose-down, and the angle in degrees underneath.
+ */
+function trimStrip(ctx: CanvasRenderingContext2D, deg: number, max: number, cx: number, cy: number, w: number, R: number): void {
+  ctx.fillStyle = '#0d0d0d';
+  ctx.fillRect(cx - w / 2, cy - R, w, 2 * R);
+  const travel = R * 0.56;
+  const mid = cy - R * 0.06;
+  ctx.strokeStyle = COLOURS.marks;
+  for (const f of [-1, -0.5, 0, 0.5, 1]) {
+    ctx.lineWidth = f === 0 ? R * 0.035 : R * 0.018;
+    ctx.beginPath();
+    ctx.moveTo(cx - w * (f === 0 ? 0.34 : 0.2), mid - f * travel);
+    ctx.lineTo(cx, mid - f * travel);
+    ctx.stroke();
+  }
+  text(ctx, 'UP', cx, cy - R * 0.86, R * 0.14);
+  text(ctx, 'DN', cx, cy + R * 0.65, R * 0.14);
+  text(ctx, trimText(deg), cx, cy + R * 0.86, R * 0.15);
+  const y = mid - Math.max(-1, Math.min(1, deg / max)) * travel;
+  ctx.fillStyle = COLOURS.symbol;
+  ctx.beginPath();
+  ctx.moveTo(cx + w * 0.04, y);
+  ctx.lineTo(cx + w * 0.4, y - R * 0.09);
+  ctx.lineTo(cx + w * 0.4, y + R * 0.09);
+  ctx.fill();
+}
+
 /** What an LCD readout shows: the value rounded to a whole number. */
 export function lcdText(value: number): string {
   return Math.max(0, Math.round(value)).toString();
@@ -445,6 +476,8 @@ function lcd(ctx: CanvasRenderingContext2D, g: GaugeData, value: number, cx: num
 export function drawGauge(ctx: CanvasRenderingContext2D, g: GaugeData, r: InstrumentReadings, cx: number, cy: number, R: number): void {
   if (g.style === 'lcd') return lcd(ctx, g, gaugeValue(g.kind, r), cx, cy, R);
   switch (g.kind) {
+    case 'trim':
+      return trimStrip(ctx, r.trimDeg, g.max ?? 15, cx, cy, (R * 2 * (g.width_m ?? g.diameter_m)) / g.diameter_m, R);
     case 'altimeter':
       return altimeter(ctx, r.altitudeFt, cx, cy, R);
     case 'vsi':

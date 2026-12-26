@@ -392,3 +392,6 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Works: G (nose up) / T (nose down), or stick buttons 5/3, move the trim; it stays where set and resets to neutral on a new start. Shown on the readout, Controls screen and joystick panel. The joystick panel now lists the stick buttons.
 - How it works: trim moves where the elevator (gyro: rotor head) rests with the stick released, up to 60 % of travel; full stick still gives full travel.
 - Changed keys: throw test block Shift+T, reset to apron Shift+A.
+- Readout shows trim in degrees (+ nose up, - nose down): 60 % of the elevator's travel (gyro: rotor head tilt) at full trim.
+- Super-Decathlon panel: upright trim indicator left of the DG, the same height as the DG (scale +/-15 degrees, UP at the top).
+

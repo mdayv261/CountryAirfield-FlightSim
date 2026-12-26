@@ -206,6 +206,7 @@
         "diameter_m": 0.075,
         "max": 2000
       },
+      { "kind": "trim", "at_m": [-0.057, -0.05], "diameter_m": 0.075, "width_m": 0.024, "max": 15 },
       {
         "kind": "dg",
         "at_m": [0, -0.05],

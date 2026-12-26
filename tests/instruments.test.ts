@@ -128,7 +128,7 @@ describe('gauges agree with the HUD', () => {
       airbike103: ['compass', 'egt', 'cht'],
       bensenB8M: ['compass', 'rotorTacho', 'cht', 'egt'],
       // The Decathlon's DG takes the wet compass's place (user, 2026-10-20).
-      decathlon8kcab: ['attitude', 'dg', 'map', 'gmeter'],
+      decathlon8kcab: ['attitude', 'dg', 'map', 'gmeter', 'trim'],
     };
     for (const [id, more] of Object.entries(extra)) {
       const kinds = AIRCRAFT[id as keyof typeof extra].panel!.gauges.map((g) => g.kind);
@@ -167,12 +167,17 @@ describe('gauges agree with the HUD', () => {
         expect(at(k)[0], `${ac.id} ${k}`).toBeGreaterThan(at('asi')[0]);
       }
       for (const g of gs)
-        if (![...flight, ...leftColumn, ...topRight, 'slip', heading].includes(g.kind)) {
+        if (![...flight, ...leftColumn, ...topRight, 'slip', 'trim', heading].includes(g.kind)) {
           expect(g.at_m[0], `${ac.id} ${g.kind}`).toBeGreaterThan(slip[0]);
           expect(g.at_m[1], `${ac.id} ${g.kind}`).toBeLessThan(top);
         }
     }
     const deca = AIRCRAFT.decathlon8kcab.panel!;
+    // Upright trim indicator (user, 2026-12-26): left of the DG, as tall as the DG's diameter.
+    const [trim, dgGauge] = ['trim', 'dg'].map((k) => deca.gauges.find((g) => g.kind === k)!);
+    expect(trim.at_m[0]).toBeLessThan(dgGauge.at_m[0]);
+    expect(trim.at_m[1]).toBe(dgGauge.at_m[1]);
+    expect(trim.diameter_m).toBe(dgGauge.diameter_m);
     expect(deca.gauges.map((g) => g.kind)).not.toContain('compass');
     expect(deca.size_m[0]).toBeLessThan(0.74);
     const bike = (k: string) => AIRCRAFT.airbike103.panel!.gauges.find((g) => g.kind === k)!;
@@ -196,12 +201,21 @@ describe('gauges agree with the HUD', () => {
       const p = ac.panel!;
       const gs = p.gauges;
       for (const g of gs) {
-        expect(Math.abs(g.at_m[0]) + g.diameter_m / 2, `${ac.id} ${g.kind}`).toBeLessThanOrEqual(p.size_m[0] / 2 + 1e-9);
+        expect(Math.abs(g.at_m[0]) + (g.width_m ?? g.diameter_m) / 2, `${ac.id} ${g.kind}`).toBeLessThanOrEqual(p.size_m[0] / 2 + 1e-9);
         expect(Math.abs(g.at_m[1]) + g.diameter_m / 2, `${ac.id} ${g.kind}`).toBeLessThanOrEqual(p.size_m[1] / 2 + 1e-9);
       }
       for (let i = 0; i < gs.length; i++)
         for (let j = i + 1; j < gs.length; j++) {
           const d = Math.hypot(gs[i].at_m[0] - gs[j].at_m[0], gs[i].at_m[1] - gs[j].at_m[1]);
+          const narrow = gs[i].width_m ?? gs[j].width_m;
+          if (narrow) {
+            // A narrow upright instrument only has to clear its neighbour sideways or up and down.
+            const [a, b] = [gs[i], gs[j]];
+            const side = Math.abs(a.at_m[0] - b.at_m[0]) >= ((a.width_m ?? a.diameter_m) + (b.width_m ?? b.diameter_m)) / 2;
+            const upDown = Math.abs(a.at_m[1] - b.at_m[1]) >= (a.diameter_m + b.diameter_m) / 2;
+            expect(side || upDown, `${ac.id} ${a.kind}/${b.kind}`).toBe(true);
+            continue;
+          }
           expect(d, `${ac.id} ${gs[i].kind}/${gs[j].kind}`).toBeGreaterThanOrEqual((gs[i].diameter_m + gs[j].diameter_m) / 2);
         }
     }

@@ -1,3 +1,4 @@
+import { trimDegrees, trimText } from '../src/ui/trimText';
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT, type AircraftId } from '../src/aircraft';
 import { GRAVITY } from '../src/core/constants';
@@ -243,4 +244,14 @@ describe('pitch trim', () => {
       expect(handsOff(-0.15).speed).toBeGreaterThan(neutral + 0.5);
     }, LONG);
   }
+});
+
+describe('trim in degrees', () => {
+  it('is signed: nose up positive, nose down negative, from each aircraft\'s control travel', () => {
+    expect(trimDegrees(AIRCRAFT.decathlon8kcab, 1)).toBeCloseTo(15, 6);
+    expect(trimDegrees(AIRCRAFT.decathlon8kcab, -0.5)).toBeCloseTo(-7.5, 6);
+    expect(trimDegrees(AIRCRAFT.bensenB8M, 1)).toBeCloseTo(12, 6);
+    expect(trimDegrees(AIRCRAFT.bensenB8M, -1)).toBeCloseTo(-7.2, 6);
+    expect([trimText(12), trimText(-7.2), trimText(-0.01)]).toEqual(['+12.0°', '-7.2°', '0.0°']);
+  });
 });

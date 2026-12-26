@@ -81,7 +81,7 @@ export class Panel {
       const R = (g.diameter_m / 2) * PIXELS_PER_M;
       // Screw holes at the corners of each instrument's mounting square.
       c.fillStyle = 'rgba(0, 0, 0, 0.35)';
-      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      for (const [sx, sy] of g.width_m ? [] : [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         c.beginPath();
         c.arc(cx + sx * R * 0.95, cy + sy * R * 0.95, R * 0.05, 0, 2 * Math.PI);
         c.fill();

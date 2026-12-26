@@ -122,7 +122,7 @@ export class Hud {
       }
       const fuel = units.fuel(r.fuelL, this.units);
       lines.push(`THR  ${pad(r.throttle * 100, 4)} %`, `FUEL ${fuel.value.toFixed(1).padStart(5)} ${fuel.unit}`);
-      lines.push(`TRIM ${trimText(ac.pilot.trim)}`);
+      lines.push(`TRIM ${trimText(r.trimDeg)}`);
       if (r.chtC !== null) {
         const cht = units.temperature(r.chtC, this.units);
         const egt = units.temperature(r.egtC ?? 0, this.units);

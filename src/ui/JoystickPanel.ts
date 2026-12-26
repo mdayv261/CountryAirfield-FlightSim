@@ -3,7 +3,6 @@
 // pedals or throttle units appear as further devices in the same lists.
 import { ACTIONS } from '../input/bindings';
 import { assignButton, buttonOf, JOY_ACTIONS } from './ControlsScreen';
-import { trimText } from './trimText';
 import { CHANNEL_LABELS, type Channel } from '../input/controls';
 import { decodeHatAxis, shortName, type GamepadInput } from '../input/GamepadInput';
 import type { InputManager } from '../input/InputManager';
@@ -29,6 +28,9 @@ export function setNeutral(g: GamepadInput, channels: Channel[] = FLIGHT): void 
 export class JoystickPanel {
   private readonly el: HTMLDivElement;
   private layout = '';
+
+  /** The trim setting in degrees, for the aircraft being flown. */
+  trimLabel: () => string = () => '';
 
   constructor(
     parent: HTMLElement,
@@ -187,7 +189,7 @@ export class JoystickPanel {
         : 'No joystick found: plug it in and press a button.';
     }
     const trim = this.el.querySelector('#joy-trim');
-    if (trim) trim.textContent = trimText(this.input.controls.trim);
+    if (trim) trim.textContent = this.trimLabel();
     for (const ch of ROWS) {
       const out = this.el.querySelector(`#out-${ch}`);
       if (out) out.textContent = `${String(Math.round(this.input.controls[ch] * 100)).padStart(4)}%`;

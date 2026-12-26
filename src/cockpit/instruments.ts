@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FIELD_ELEVATION_M } from '../core/constants';
 import { mpsToFpm, mpsToKt, mToFt, paToInHg, radToDeg } from '../core/units';
 import { Gyroplane } from '../physics/Gyroplane';
+import { trimDegrees } from '../ui/trimText';
 import type { PoweredAircraft } from '../physics/PoweredAircraft';
 
 /**
@@ -43,6 +44,8 @@ export interface InstrumentReadings {
   egtC: number | null;
   /** Throttle lever position 0..1. */
   throttle: number;
+  /** Pitch trim, degrees; positive = nose up. */
+  trimDeg: number;
 }
 
 /** Bearing (degrees true, 0..360) of a direction in the world's horizontal plane: +X east, −Z north. */
@@ -64,7 +67,7 @@ export class Instruments {
   readonly readings: InstrumentReadings = {
     iasKt: 0, altitudeFt: 0, aglFt: 0, vsiFpm: 0, headingDeg: 0, compassDeg: 0, pitchDeg: 0, bankDeg: 0, slipDeg: 0,
     g: 1, gMax: 1, gMin: 1, windFromDeg: 0, windKt: 0, engineRpm: 0, rotorRpm: null, mapInHg: 0, fuelL: 0, chtC: null,
-    egtC: null, throttle: 0,
+    egtC: null, throttle: 0, trimDeg: 0,
   };
   private initialised = false;
   private readonly fwd = new THREE.Vector3();
@@ -125,6 +128,7 @@ export class Instruments {
     r.chtC = ac.temps?.cht_C ?? null;
     r.egtC = ac.temps?.egt_C ?? null;
     r.throttle = ac.pilot.throttle;
+    r.trimDeg = trimDegrees(ac.data, ac.pilot.trim);
     return r;
   }
 }

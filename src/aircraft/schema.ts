@@ -362,7 +362,7 @@ export interface AirframeAeroData {
 /** Gauges an instrument panel can carry (drawn in cockpit/gauges.ts). */
 export const GAUGE_KINDS = [
   'asi', 'altimeter', 'vsi', 'tacho', 'rotorTacho', 'slip', 'compass', 'fuel', 'egt', 'cht',
-  'attitude', 'dg', 'map', 'gmeter',
+  'attitude', 'dg', 'map', 'gmeter', 'trim',
 ] as const;
 export type GaugeKind = (typeof GAUGE_KINDS)[number];
 
@@ -376,6 +376,8 @@ export interface GaugeData {
   at_m: [number, number];
   /** Dial diameter, m (a standard 3 1/8 in instrument is 0.08 m, 2 1/4 in is 0.057 m). */
   diameter_m: number;
+  /** For a narrow upright instrument (the trim indicator): its width, m; diameter_m is then its height. */
+  width_m?: number;
   min?: number;
   max?: number;
   green?: [number, number];

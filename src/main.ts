@@ -11,6 +11,7 @@ import { FreeFlyCamera } from './ui/FreeFlyCamera';
 import { MeasureTool } from './ui/measure';
 import { ControlsScreen, JOY_ACTIONS } from './ui/ControlsScreen';
 import { JoystickPanel } from './ui/JoystickPanel';
+import { trimDegrees, trimText } from './ui/trimText';
 import { KeyBindings, keyLabel, type ActionId } from './input/bindings';
 import { GamepadInput } from './input/GamepadInput';
 import { MouseStick } from './input/MouseStick';
@@ -107,6 +108,7 @@ const bindings = new KeyBindings(localStorage);
 const input = new InputManager(keyboard, new GamepadInput(), new MouseStick(), bindings);
 const joystickPanel: JoystickPanel = new JoystickPanel(container, input, () => controlsScreen.toggle(), (id) => handlers[id]?.());
 const controlsScreen: ControlsScreen = new ControlsScreen(container, bindings, input.gamepads, () => joystickPanel.toggle(), () => showKeys());
+joystickPanel.trimLabel = () => trimText(trimDegrees(FLEET[fleetIndex].aircraft.data, input.controls.trim));
 /** One panel at a time. */
 const openControls = () => {
   if (joystickPanel.visible) joystickPanel.toggle();
