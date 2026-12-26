@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DAM, TERRAIN } from './layout';
 import { fbm, mulberry32, smoothstep, valueNoise } from './noise';
+import { getRegion, INNER, WIDE } from './region';
 
 /**
  * Distance from (x, z) to the nearest point of an axis-aligned rectangle (0 inside it).
@@ -42,6 +43,13 @@ export function damProfile(r: number): number {
  * Hills never exceed TERRAIN.hillMax (the smoothstep caps at 1).
  */
 export function terrainHeight(x: number, z: number): number {
+  const region = getRegion();
+  if (region) {
+    // Real ground, levelled to y = 0 around the aerodrome and under the farm dam.
+    const level = smoothstep(0, TERRAIN.flatBlend, distanceOutsideRect(x, z, TERRAIN.flatZone));
+    const r = Math.hypot(x - DAM.cx, z - DAM.cz);
+    return region.height(x, z) * level * smoothstep(DAM.radius + DAM.bankWidth, DAM.levelRadius, r) + damProfile(r);
+  }
   const half = TERRAIN.size / 2;
   const n = fbm(x / TERRAIN.baseWavelength + 17.3, z / TERRAIN.baseWavelength - 4.1, TERRAIN.octaves, TERRAIN.seed, TERRAIN.gain);
   const hills = TERRAIN.hillMax * smoothstep(TERRAIN.hillLow, TERRAIN.hillHigh, n);
@@ -91,7 +99,7 @@ export class Heightfield {
   heightAt(x: number, z: number): number {
     const gx = (x - this.origin) / this.cell;
     const gz = (z - this.origin) / this.cell;
-    if (gx < 0 || gz < 0 || gx > this.n - 1 || gz > this.n - 1) return 0;
+    if (gx < 0 || gz < 0 || gx > this.n - 1 || gz > this.n - 1) return getRegion()?.height(x, z) ?? 0;
     const i = Math.min(Math.floor(gx), this.n - 2);
     const j = Math.min(Math.floor(gz), this.n - 2);
     const fx = gx - i;
@@ -111,10 +119,16 @@ function groundColour(x: number, z: number, h: number, rng: () => number, out: T
   const f = TERRAIN.mownZone;
   const mown = x > f.minX && x < f.maxX && z > f.minZ && z < f.maxZ;
 
+  const region = getRegion();
+  if (region?.water(x, z)) {
+    return out.setHex(TERRAIN.water);
+  }
   if (rDam < DAM.radius + DAM.bankWidth && h > DAM.waterLevel) {
     out.setHex(TERRAIN.bankEarth);
   } else if (mown) {
     out.setHex(TERRAIN.airfieldGrass);
+  } else if (region && h > TERRAIN.forestAbove) {
+    out.setHex(TERRAIN.forest);
   } else {
     // Paddock blocks: hash the block index to choose a colour from the palette.
     const px = Math.floor(x / TERRAIN.paddockSize);
@@ -174,6 +188,80 @@ export function createTerrainMesh(field: Heightfield): THREE.Mesh {
   mesh.name = 'terrain';
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** Chunk side of the far terrain, m, and the grid step (in 100 m cells) used at each distance. */
+const CHUNK = 12000;
+const LEVELS: Array<[step: number, fromDistance: number]> = [[1, 0], [4, 18000], [8, 36000]];
+/** Depth of the curtain hung from chunk edges to hide cracks between detail levels, m. */
+const CURTAIN = 80;
+
+/** One square of far terrain, positioned at its centre. Cells under the inner mesh are left out. */
+function chunkMesh(x0: number, z0: number, step: number, material: THREE.Material): THREE.Mesh {
+  const cell = WIDE.cell * step;
+  const n = CHUNK / cell + 1;
+  const cx = x0 + CHUNK / 2;
+  const cz = z0 + CHUNK / 2;
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const index: number[] = [];
+  const rng = mulberry32(TERRAIN.seed + Math.round(x0 / CHUNK) * 31 + Math.round(z0 / CHUNK));
+  const c = new THREE.Color();
+  const vertex = (x: number, z: number, drop = 0) => {
+    const h = terrainHeight(x, z);
+    positions.push(x - cx, h - drop, z - cz);
+    groundColour(x, z, h, rng, c);
+    colours.push(c.r, c.g, c.b);
+    return positions.length / 3 - 1;
+  };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) vertex(x0 + i * cell, z0 + j * cell);
+  for (let j = 0; j < n - 1; j++) {
+    for (let i = 0; i < n - 1; i++) {
+      const mx = x0 + (i + 0.5) * cell;
+      const mz = z0 + (j + 0.5) * cell;
+      if (Math.max(Math.abs(mx), Math.abs(mz)) < INNER.half) continue;
+      const p = j * n + i;
+      index.push(p, p + n, p + 1, p + 1, p + n, p + n + 1);
+    }
+  }
+  // Curtains along the four edges, wound so they face outwards.
+  const edges: Array<[number, number, number, number]> = [[0, 0, 1, 0], [1, 1, -1, 0], [0, 1, 0, -1], [1, 0, 0, 1]];
+  for (const [ex, ez, dx, dz] of edges) {
+    let prev: [number, number] | null = null;
+    for (let k = 0; k < n; k++) {
+      const x = x0 + ex * CHUNK + dx * k * cell;
+      const z = z0 + ez * CHUNK + dz * k * cell;
+      const now: [number, number] = [vertex(x, z), vertex(x, z, CURTAIN)];
+      if (prev) index.push(prev[0], now[0], prev[1], now[0], now[1], prev[1]);
+      prev = now;
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geom.setIndex(index);
+  geom.computeBoundingSphere();
+  return new THREE.Mesh(geom, material);
+}
+
+/**
+ * The country from the inner mesh out to 60 km, in chunks that lose detail with distance.
+ * The four chunks round the aerodrome stay fine so the join with the inner mesh is exact.
+ */
+export function createRegionTerrain(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'region-terrain';
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+  for (let z0 = -WIDE.half; z0 < WIDE.half; z0 += CHUNK) {
+    for (let x0 = -WIDE.half; x0 < WIDE.half; x0 += CHUNK) {
+      const central = (x0 === 0 || x0 === -CHUNK) && (z0 === 0 || z0 === -CHUNK);
+      const lod = new THREE.LOD();
+      lod.position.set(x0 + CHUNK / 2, 0, z0 + CHUNK / 2);
+      for (const [step, from] of central ? LEVELS.slice(0, 1) : LEVELS) lod.addLevel(chunkMesh(x0, z0, step, material), from);
+      group.add(lod);
+    }
+  }
+  return group;
 }
 
 /**

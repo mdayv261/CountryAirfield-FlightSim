@@ -1,3 +1,4 @@
+import { loadRegion, setRegion } from './world/region';
 import * as THREE from 'three';
 import { GameLoop } from './core/GameLoop';
 import { createScene } from './world/createScene';
@@ -52,6 +53,8 @@ container.appendChild(renderer.domElement);
 const settings = loadSettings();
 const saveNow = () => saveSettings(settings);
 
+// The 60 km of real country must be in place before the world is built.
+setRegion(await loadRegion(`${import.meta.env.BASE_URL}region/terrain.bin`));
 const world = createScene(window.innerWidth / window.innerHeight, settings.timeOfDay);
 const { scene, camera, heightfield, windsock, windsocks } = world;
 const groundAt = (x: number, z: number) => heightfield.heightAt(x, z);

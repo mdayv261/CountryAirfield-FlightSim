@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.odt
 .DS_Store
+region-data/

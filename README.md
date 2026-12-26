@@ -91,3 +91,5 @@ Licence: <https://www.openstreetmap.org/copyright>.
 The simulator targets 60 fps. The frame-rate overlay (top left) shows the frame rate, CPU time
 per frame and the current graphics level. With **Graphics: Auto** (the default, in the Esc menu)
 it steps down shadow detail and then render resolution if a machine cannot hold 60 fps.
+
+Terrain (c) Commonwealth of Australia (Geoscience Australia), 1 second SRTM DEM, CC BY 4.0.

@@ -3,6 +3,13 @@
 **Current stage:** 10 – Polish and packaging (complete 2026-10-20: 60+ fps, production build runs from npm run preview). Stage 8 flight notes deferred by the user (2026-10-20): to be added to docs/FLIGHT_NOTES.md later and resolved then.
 **Next stage:** none planned (Stage 8 flight notes deferred by the user)
 
+## 60 km region, stage 1 of 3: terrain and water (2026-12-26)
+- Real ground from the Geoscience Australia 1 second DEM (CC BY 4.0); coast and lakes from OpenStreetMap.
+- `npm run fetch-region` downloads into region-data/ (not in Git); `npm run build-region` writes public/region/terrain.bin.
+- 100 m grid to 60 km, 15 m within 3 km (level of detail in src/world/terrain.ts). Flat at y = 0 round the aerodrome.
+- Approximate: forest is drawn on all ground above 190 m; paddock colours are made up; clouds cover 22 km only.
+- To do: stage 2 main roads; stage 3 towns and landmarks. Frame rate not yet checked on the Mac.
+
 ## Tyabb airfield (2026-12-26)
 - The fictional field is replaced by Tyabb (YTYA); see CLAUDE.md "Airfield". The Stage 2 world notes below are history.
 - Sealed width 20 m and the western grass runway are from Mike (the Shire plan gives 10 m).

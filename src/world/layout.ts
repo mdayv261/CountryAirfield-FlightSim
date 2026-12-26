@@ -184,6 +184,11 @@ export const TERRAIN = {
   mownZone: { minX: -130, maxX: 290, minZ: -620, maxZ: 560 },
   /** Bare earth on the dam bank. */
   bankEarth: 0x8f7a58,
+  /** Sea, bays and reservoirs. */
+  water: 0x3f6f96,
+  /** Higher ground (the Dandenongs, ranges, Arthurs Seat) is drawn as forest: m above the field. */
+  forestAbove: 190,
+  forest: 0x3f5a35,
   /** Random brightness variation per vertex, as a fraction. */
   colourJitter: 0.06,
 };
@@ -267,6 +272,9 @@ export const SKY = {
   domeRadius: 25000,
   fogNear: 2500,
   fogFar: 16000,
+  /** Haze used with the 60 km region loaded. */
+  regionFogNear: 8000,
+  regionFogFar: 65000,
   sunIntensity: 2.0,
   /** Hemisphere fill light: sky colour, ground bounce colour, intensity. */
   hemiSky: 0xcfe4ff,

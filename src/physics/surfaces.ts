@@ -1,3 +1,4 @@
+import { getRegion } from '../world/region';
 import { APRONS, DAM, HELIPAD_RECT, RUNWAYS, TAXIWAYS, type GroundRect, type Segment } from '../world/layout';
 
 export type SurfaceType = 'asphalt' | 'gravel' | 'grass' | 'water';
@@ -42,5 +43,6 @@ export function surfaceAt(x: number, z: number): SurfaceType {
   if (inside(RUNWAYS.pavement, x, z) || inside(HELIPAD_RECT, x, z)) return 'asphalt';
   if (APRONS.some((a) => inside(a, x, z)) || TAXIWAYS.some((t) => onSegment(t, x, z))) return 'gravel';
   if (Math.hypot(x - DAM.cx, z - DAM.cz) < DAM.radius * 0.9) return 'water';
+  if (getRegion()?.water(x, z)) return 'water';
   return 'grass';
 }

@@ -22,7 +22,7 @@ const HELP =
   'FREE CAM: drag look · WASD move · R/F up/down · Shift fast · wheel speed · 1-6 viewpoints · M measure · T throw test block\n' +
   'WIND: N next preset · [ ] speed −/+ 1 kt · , . direction −/+ 10° (from 090 or 270 = crosswind on 17/35) · ; \' gusts −/+ 1 kt · / turbulence none/light/moderate/severe\n' +
   'OTHER: K keyboard flight · J mouse stick · O controls · X axes · P pause · H help\n' +
-  'Map data (c) OpenStreetMap contributors';
+  'Map data (c) OpenStreetMap contributors · Terrain (c) Geoscience Australia, CC BY 4.0';
 
 /** Bottom-left readout for the inspection camera, plus a centre crosshair for measuring. */
 export class InspectOverlay {

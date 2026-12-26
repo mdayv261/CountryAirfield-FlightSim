@@ -3,10 +3,11 @@ import { createAirfield } from './airfield';
 import { createBuildings, type Footprint } from './buildings';
 import { createClouds } from './clouds';
 import { SKY } from './layout';
+import { getRegion } from './region';
 import { toSim, WINDSOCK_POINTS } from './tyabb';
 import { createSky, sunDirection } from './sky';
 import { sunLight, sunPosition } from './sun';
-import { createDamWater, createSkirt, createTerrainMesh, Heightfield } from './terrain';
+import { createDamWater, createRegionTerrain, createSkirt, createTerrainMesh, Heightfield } from './terrain';
 import { createVegetation, generateTrees } from './vegetation';
 import { Windsock } from './windsock';
 
@@ -34,7 +35,9 @@ export function createScene(aspect: number, hour: number): WorldScene {
   const horizon = new THREE.Color(SKY.horizon);
   scene.background = horizon;
   // Fog in the horizon colour blends distant ground into the sky's horizon band.
-  scene.fog = new THREE.Fog(horizon, SKY.fogNear, SKY.fogFar);
+  scene.fog = getRegion()
+    ? new THREE.Fog(horizon, SKY.regionFogNear, SKY.regionFogFar)
+    : new THREE.Fog(horizon, SKY.fogNear, SKY.fogFar);
   const sky = createSky(hour);
   scene.add(sky);
 
@@ -61,7 +64,7 @@ export function createScene(aspect: number, hour: number): WorldScene {
   };
 
   const heightfield = new Heightfield();
-  scene.add(createTerrainMesh(heightfield), createSkirt(), createDamWater());
+  scene.add(createTerrainMesh(heightfield), getRegion() ? createRegionTerrain() : createSkirt(), createDamWater());
   scene.add(createAirfield());
 
   const { mesh: buildings, footprints } = createBuildings();
@@ -80,7 +83,7 @@ export function createScene(aspect: number, hour: number): WorldScene {
   axisMarker.visible = false; // sits on the runway centre; toggle with X
   scene.add(axisMarker);
 
-  const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 40000);
+  const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 90000);
   return { scene, camera, heightfield, windsock, windsocks, footprints, axisMarker, setTimeOfDay, setShadowMapSize };
 }
 
