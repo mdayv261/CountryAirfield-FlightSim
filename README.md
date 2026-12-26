@@ -1,6 +1,6 @@
 # Country Airfield Flight Simulator
 
-A browser flight simulator set at a fictional country airfield in Victoria, Australia. Three
+A browser flight simulator set at Tyabb aerodrome on the Mornington Peninsula, Victoria. Three
 aircraft, each with its own 6-degree-of-freedom flight model tuned to published figures:
 
 - **Air-Bike 103**: an open-cockpit ultralight with a Hirth F-33 single-cylinder two-stroke.
@@ -79,7 +79,12 @@ npm run typecheck      # TypeScript only
 | `docs` | Status, pilot's guide, flight-test report and flight notes |
 
 All physics runs in SI units; speeds are shown in knots. World axes: +X east, +Y up, +Z south;
-the runways run north–south (18/36).
+runway 17/35 runs along the Z axis and 08/26 along X.
+
+## Map data
+
+Airfield and road geometry (c) OpenStreetMap contributors, available under the Open Database
+Licence: <https://www.openstreetmap.org/copyright>.
 
 ## Performance
 

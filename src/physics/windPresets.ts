@@ -1,4 +1,4 @@
-// Wind presets for the field (runway 18/36). Entered the way a pilot reads a forecast:
+// Wind presets for the field (Tyabb 17/35 and 08/26). Entered the way a pilot reads a forecast:
 // direction the wind blows FROM (degrees true) and speed in knots; the wind model
 // converts to SI. gustKt is the extra speed the strongest gusts add on top of the mean.
 
@@ -14,8 +14,8 @@ export interface WindPreset {
 
 export const WIND_PRESETS: WindPreset[] = [
   { name: 'Calm', fromDeg: 0, speedKt: 0, gustKt: 0, turbulence: 'none' },
-  { name: 'Light northerly (headwind rwy 36)', fromDeg: 360, speedKt: 8, gustKt: 0, turbulence: 'light' },
-  { name: 'Southerly 12 kt gusting (headwind rwy 18)', fromDeg: 180, speedKt: 12, gustKt: 6, turbulence: 'light' },
+  { name: 'Light northerly (headwind rwy 35)', fromDeg: 360, speedKt: 8, gustKt: 0, turbulence: 'light' },
+  { name: 'Southerly 12 kt gusting (headwind rwy 17)', fromDeg: 180, speedKt: 12, gustKt: 6, turbulence: 'light' },
   { name: 'Quartering 220/10', fromDeg: 220, speedKt: 10, gustKt: 4, turbulence: 'light' },
   { name: 'Crosswind from east 10 kt', fromDeg: 90, speedKt: 10, gustKt: 0, turbulence: 'light' },
   { name: 'Crosswind from west 15 kt gusting 22', fromDeg: 270, speedKt: 15, gustKt: 7, turbulence: 'moderate' },

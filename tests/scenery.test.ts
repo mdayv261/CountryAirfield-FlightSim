@@ -23,8 +23,9 @@ describe('trees', () => {
   it('keeps trees off the airfield, approaches and dam', () => {
     for (const t of trees) {
       expect(treeExcluded(t.x, t.z)).toBe(false);
-      const c = VEGETATION.clearZone;
-      expect(t.x > c.minX && t.x < c.maxX && t.z > c.minZ && t.z < c.maxZ).toBe(false);
+      for (const c of VEGETATION.clearZones) {
+        expect(t.x > c.minX && t.x < c.maxX && t.z > c.minZ && t.z < c.maxZ).toBe(false);
+      }
       expect(Math.hypot(t.x - DAM.cx, t.z - DAM.cz)).toBeGreaterThan(DAM.radius + DAM.bankWidth);
     }
   });

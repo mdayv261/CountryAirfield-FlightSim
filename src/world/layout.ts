@@ -1,6 +1,8 @@
 // World layout data: every airfield, terrain and scenery dimension lives here, so the
 // builders contain no magic numbers. SI units (m, rad). Axes: +X east, +Y up, +Z south.
-// Field level is y = 0 (the field's 15.24 m AMSL elevation is applied by the atmosphere model).
+// Field level is y = 0 (Tyabb's 88 ft elevation is applied by the atmosphere model).
+
+import { APRON_AREAS, CLUBHOUSE_PLOT, HELIPAD, TAXIWAY_LINES, toSim } from './tyabb';
 
 /** Axis-aligned rectangle on the ground: centre and full sizes along X (east) and Z (south). */
 export interface GroundRect {
@@ -10,63 +12,60 @@ export interface GroundRect {
   sizeZ: number;
 }
 
-const GRAVEL_WIDTH = 18;
-const GRASS_WIDTH = 30;
-/** Grass runway centreline is this far east of the gravel centreline (CLAUDE.md "30 m east"). */
-const RUNWAY_CENTRELINE_SPACING = 30;
-const RUNWAY_LENGTH = 600;
-const TAXIWAY_WIDTH = 10;
+const rect = (cx: number, cz: number, sizeX: number, sizeZ: number): GroundRect => ({ cx, cz, sizeX, sizeZ });
+/** A mapped [x, z, sizeX, sizeZ] plot moved into sim axes (sizes unchanged: the turn is under 1 degree). */
+export function simRect([x, z, sx, sz]: readonly [number, number, number, number]): GroundRect {
+  const [cx, cz] = toSim([x, z]);
+  return rect(cx, cz, sx, sz);
+}
+
+const MAIN_WIDTH = 10;
+const MAIN_LENGTH = 1000;
+const PAVEMENT_NORTH_Z = -590;
+const PAVEMENT_SOUTH_Z = 537;
+const CROSS_LENGTH = 617;
+const CROSS_WIDTH = 30;
+const CROSS_Z = -187;
 
 export const RUNWAYS = {
-  length: RUNWAY_LENGTH,
-  gravel: { cx: 0, cz: 0, sizeX: GRAVEL_WIDTH, sizeZ: RUNWAY_LENGTH } satisfies GroundRect,
-  grass: {
-    cx: RUNWAY_CENTRELINE_SPACING, // edges 6 m apart (30 - 18/2 - 30/2)
-    cz: 0,
-    sizeX: GRASS_WIDTH,
-    sizeZ: RUNWAY_LENGTH,
-  } satisfies GroundRect,
-  /** Height of runway/taxiway surfaces above the terrain, m (stops depth fighting). */
-  surfaceLift: 0.04,
+  /** Runway 17/35, threshold to threshold. */
+  length: MAIN_LENGTH,
+  main: rect(0, 0, MAIN_WIDTH, MAIN_LENGTH),
+  /** All the sealed pavement, including the turning areas beyond each threshold. */
+  pavement: rect(0, (PAVEMENT_NORTH_Z + PAVEMENT_SOUTH_Z) / 2, MAIN_WIDTH, PAVEMENT_SOUTH_Z - PAVEMENT_NORTH_Z),
+  /** Grass runway 08/26, running west from the west edge of 17/35. Width assumed. */
+  cross: rect(-MAIN_WIDTH / 2 - CROSS_LENGTH / 2, CROSS_Z, CROSS_LENGTH, CROSS_WIDTH),
+  /** Height of runway surfaces above the terrain, m (stops depth fighting). */
+  surfaceLift: 0.05,
 };
 
-/** Apron west of the gravel runway: 40 m east-west by 60 m north-south. */
-export const APRON: GroundRect = { cx: -60, cz: 0, sizeX: 40, sizeZ: 60 };
-/** Apron start: on the apron's east side, facing the runway (east), clear of the hangars. */
-export const APRON_SPAWN = { x: APRON.cx + 10, z: 0, headingDeg: 90 };
+export const APRONS: GroundRect[] = APRON_AREAS.map(simRect);
+export const HELIPAD_RECT = simRect(HELIPAD);
 
-const apronEastEdge = APRON.cx + APRON.sizeX / 2; // -40
-const taxiwayCx = apronEastEdge - TAXIWAY_WIDTH / 2; // -45, flush with apron's east edge
-const thresholdZ = RUNWAY_LENGTH / 2; // 300
-const gravelWestEdge = RUNWAYS.gravel.cx - GRAVEL_WIDTH / 2; // -9
-const taxiLegLength = thresholdZ - TAXIWAY_WIDTH - APRON.sizeZ / 2; // apron edge to stub
-const stubLength = gravelWestEdge - (taxiwayCx - TAXIWAY_WIDTH / 2);
+/** A straight piece of pavement between two points. */
+export interface Segment { x0: number; z0: number; x1: number; z1: number; width: number }
 
-/**
- * Two L-shaped taxiways: a leg running north (or south) from the apron, then a stub east
- * onto the gravel runway at the threshold. Rectangles do not overlap (no depth fighting).
- * The grass runway is reached by crossing the gravel runway, as at many country fields.
- */
-export const TAXIWAYS: GroundRect[] = [-1, 1].flatMap((side) => [
-  {
-    cx: taxiwayCx,
-    cz: side * (APRON.sizeZ / 2 + taxiLegLength / 2),
-    sizeX: TAXIWAY_WIDTH,
-    sizeZ: taxiLegLength,
-  },
-  {
-    cx: (taxiwayCx - TAXIWAY_WIDTH / 2 + gravelWestEdge) / 2,
-    cz: side * (thresholdZ - TAXIWAY_WIDTH / 2),
-    sizeX: stubLength,
-    sizeZ: TAXIWAY_WIDTH,
-  },
-]);
+export function segments(line: ReadonlyArray<readonly [number, number]>, width: number): Segment[] {
+  const p = line.map(toSim);
+  return p.slice(1).map(([x1, z1], i) => ({ x0: p[i][0], z0: p[i][1], x1, z1, width }));
+}
+
+const TAXIWAY_WIDTH = 8;
+export const TAXIWAYS: Segment[] = TAXIWAY_LINES.flatMap((l) => segments(l, TAXIWAY_WIDTH));
+
+/** Apron start: on the main apron, facing west towards runway 17/35. */
+export const APRON_SPAWN = { x: toSim([105, -318])[0], z: toSim([105, -318])[1], headingDeg: 270 };
 
 export const SURFACES = {
-  /** Size of the coloured patches that give gravel and grass some texture, m. */
+  /** Size of the coloured patches that give surfaces some texture, m. */
   patch: 2,
-  gravel: 0xb5a788,
-  apron: 0xa99c80,
+  asphalt: 0x6b6d70,
+  taxiway: 0xaaa393,
+  apron: 0x98958c,
+  concrete: 0xbfbdb5,
+  road: 0x55585c,
+  quarry: 0xbdb3a0,
+  marking: 0xeeeeea,
   /** Mown grass runway: alternating light/dark mowing stripes along its length. */
   grassLight: 0x9cbc66,
   grassDark: 0x86a956,
@@ -74,6 +73,9 @@ export const SURFACES = {
   jitter: 0.025,
   seed: 36,
 };
+
+/** Gravel pit beside the field, west of runway 17/35 (from the air). */
+export const QUARRY = rect(-245, -400, 110, 270);
 
 export const MARKERS = {
   coneSpacing: 50,
@@ -83,42 +85,36 @@ export const MARKERS = {
   coneOffset: 0.5,
   /** White gable (triangular prism) threshold markers laid across each runway end. */
   gable: { length: 3, width: 0.9, height: 0.5 },
-  gablesPerThreshold: { gravel: 4, grass: 6 },
+  gablesPerThreshold: 6,
   colour: 0xf4f4f0,
 };
 
-const HANGAR_DEPTH = 18;
-/** Gap between the hangar door face and the apron's west edge. */
-const HANGAR_APRON_GAP = 2;
-
 export const HANGAR = {
-  /** Width along Z (door face), depth along X, wall height, extra ridge height. */
-  width: 16,
-  depth: HANGAR_DEPTH,
-  wallHeight: 5,
-  ridgeRise: 2,
-  centresZ: [-20, 0, 20],
-  /** Doors face east onto the apron. */
-  cx: APRON.cx - APRON.sizeX / 2 - HANGAR_APRON_GAP - HANGAR_DEPTH / 2,
-  doorWidthFraction: 0.8,
-  doorHeightFraction: 0.85,
-  /** Colorbond-style wall and roof colours, one pair per hangar. */
-  walls: [0xc4c7c9, 0x5d7454, 0xd9cfb4],
-  roofs: [0xa9adb0, 0x8b3a2e, 0x4e6a78],
+  /** Eave height; long T-hangar rows are lower than the big maintenance hangars. */
+  rowWallHeight: 3.6,
+  bigWallHeight: 5.5,
+  /** A footprint at least this wide both ways counts as a big hangar, m. */
+  bigSpan: 22,
+  ridgeRise: 1.6,
+  /** One door bay about every this many metres. */
+  doorBay: 13,
+  walls: [0xc4c7c9, 0xd9d8d2, 0xd9cfb4, 0xb7c0c4],
+  roofs: [0xd7d9da, 0xa9adb0, 0xc6cacc, 0x8d959a],
   door: 0x6d7378,
 };
 
-export const CLUBROOM = {
-  cx: -66,
-  cz: -46,
-  sizeX: 14,
-  sizeZ: 8,
-  wallHeight: 3,
-  roofRise: 1.2,
-  /** Veranda on the south side, facing the apron. */
+/** Clubhouse moved this far from its mapped spot towards runway 17/35 (1.5 x its 16 m width), m. */
+export const CLUBHOUSE_SHIFT_X = -24;
+const mappedClubhouse = simRect(CLUBHOUSE_PLOT);
+
+/** Peninsula Aero Club clubhouse: two storeys, veranda facing the runway (west). */
+export const CLUBHOUSE = {
+  plot: { ...mappedClubhouse, cx: mappedClubhouse.cx + CLUBHOUSE_SHIFT_X },
+  storeyHeight: 3,
+  storeys: 2,
+  roofRise: 1.6,
   verandaDepth: 3,
-  verandaPostHeight: 2.6,
-  verandaPosts: 6,
+  verandaPosts: 7,
   walls: 0xe9ddbf,
   roof: 0x9b3a2c,
   trim: 0xf5f2ea,
@@ -126,24 +122,21 @@ export const CLUBROOM = {
   deck: 0x8a6a48,
 };
 
-export const TOWER = {
-  cx: -66,
-  cz: 44,
-  size: 5,
-  storeyHeight: 3,
-  storeys: 2,
-  /** Glazed cab band in the top storey. */
-  windowBand: 1.4,
-  roofThickness: 0.3,
-  roofOverhang: 0.4,
-  walls: 0xf1eee6,
-  roof: 0x7d8288,
-  glass: 0x2f4558,
-  stair: 0x8a8f94,
+/** Houses of Tyabb township east and north of the field (representative, not mapped one by one). */
+export const TOWN = {
+  seed: 3913,
+  /** [minX, maxX, minZ, maxZ, spacingX, spacingZ, fill fraction] in sim metres. */
+  blocks: [
+    [305, 850, -600, -215, 26, 34, 0.85],
+    [320, 850, -180, 560, 85, 95, 0.55],
+    [20, 850, -900, -640, 60, 70, 0.6],
+  ] as const,
+  walls: [0xe6ddcc, 0xc9b8a0, 0xb8c0c2, 0xd7c2b0, 0xefece4],
+  roofs: [0x8b3a2e, 0x5a5f66, 0x6f5a48, 0x9ea3a6, 0x3f4a52],
 };
 
 export const WINDSOCK = {
-  mastHeight: 4,
+  mastHeight: 6,
   mastRadius: 0.05,
   length: 3.6,
   mouthRadius: 0.45,
@@ -162,7 +155,7 @@ export const TERRAIN = {
   size: 6000,
   /** Grid spacing of the height mesh, m. Fine enough to shape the dam bank. */
   cell: 15,
-  hillMax: 60,
+  hillMax: 30,
   seed: 1931,
   /** Longest hill wavelength, m. Long wavelengths keep the hills gentle. */
   baseWavelength: 1800,
@@ -173,7 +166,7 @@ export const TERRAIN = {
   hillLow: 0.32,
   hillHigh: 0.74,
   /** Flat airfield zone (y = 0 exactly), extended along the runway for the approaches. */
-  flatZone: { minX: -220, maxX: 180, minZ: -650, maxZ: 650 },
+  flatZone: { minX: -750, maxX: 950, minZ: -900, maxZ: 900 },
   /** Distance over which hills rise from the flat zone to full height. */
   flatBlend: 500,
   /** Heights fade to zero over this distance at the map edge to meet the outer skirt. */
@@ -185,7 +178,7 @@ export const TERRAIN = {
   paddockColours: [0x6f8f45, 0x7c9a4c, 0x8f9a52, 0xb9a865, 0x627f3d, 0xa49a5a],
   /** Mown grass around the runways, apron and buildings. */
   airfieldGrass: 0x7a9e4e,
-  mownZone: { minX: -150, maxX: 120, minZ: -380, maxZ: 380 },
+  mownZone: { minX: -130, maxX: 290, minZ: -620, maxZ: 560 },
   /** Bare earth on the dam bank. */
   bankEarth: 0x8f7a58,
   /** Random brightness variation per vertex, as a fraction. */
@@ -193,27 +186,34 @@ export const TERRAIN = {
 };
 
 export const DAM = {
-  /** Farm dam north-east of the field (about 900 m from the runway midpoint). */
-  cx: 520,
-  cz: -720,
-  radius: 50,
+  /** Farm dam south-west of the field. */
+  cx: toSim([-292, 460])[0],
+  cz: toSim([-292, 460])[1],
+  radius: 22,
   depth: 3,
   waterLevel: -0.6,
   waterColour: 0x4d7a96,
-  /** Earth bank (spoil wall) all round: a "turkey's nest" dam, common on flat Victorian farms. */
-  bankHeight: 1.8,
-  bankWidth: 22,
+  bankHeight: 1.6,
+  bankWidth: 14,
   /** Terrain is levelled to the bank base out to this radius. */
-  levelRadius: 160,
+  levelRadius: 70,
 };
 
 export const VEGETATION = {
   seed: 77,
-  /** Keep trees clear of this zone (runways, approaches, apron, buildings). */
-  clearZone: { minX: -150, maxX: 120, minZ: -1100, maxZ: 1100 },
+  /** Keep trees clear of these zones: 17/35 and approaches, aerodrome, 08/26, quarry, town. */
+  clearZones: [
+    { minX: -60, maxX: 60, minZ: -1100, maxZ: 1100 },
+    { minX: -140, maxX: 320, minZ: -640, maxZ: 570 },
+    { minX: -720, maxX: 0, minZ: -235, maxZ: -140 },
+    { minX: -305, maxX: -185, minZ: -540, maxZ: -260 },
+    { minX: 300, maxX: 910, minZ: -640, maxZ: -180 },
+  ],
   /** Windbreak tree lines along paddock fences: [x0, z0, x1, z1]. */
   treeLines: [
-    [-400, -1300, -400, 900],
+    [-900, 185, -60, 185],
+    [-900, -80, -320, -80],
+    [-400, -1300, -400, -660],
     [300, -500, 300, 1200],
     [-1500, -1200, 200, -1200],
     [600, 1300, 2200, 1300],
@@ -250,7 +250,7 @@ export const SKY = {
    * 18:00 (local solar time). Daylight only: the time-of-day setting runs 07:00–17:00.
    * At the default 11:00 the sun is about 24° east of north, 50° up.
    */
-  latitudeDeg: -37.5,
+  latitudeDeg: -38.27,
   declinationDeg: 0,
   dayStartHour: 7,
   dayEndHour: 17,
@@ -273,7 +273,7 @@ export const SKY = {
    * Sun shadows cover a fixed square around the airfield buildings (half-size, m). A
    * 2048 map over 800 m gives ~0.4 m texels: enough for hangars, trees and cones.
    */
-  shadowCentre: [-30, 0, 0] as const,
+  shadowCentre: [110, 0, -280] as const,
   shadowHalfSize: 400,
   shadowMapSize: 2048,
 };

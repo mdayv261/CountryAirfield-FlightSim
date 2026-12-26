@@ -16,5 +16,5 @@ export const MAX_FRAME_TIME_S = 0.25;
 /** Standard gravity, m/s^2. */
 export const GRAVITY = 9.80665;
 
-/** Field elevation above mean sea level, m (50 ft). Used by the ISA atmosphere. */
-export const FIELD_ELEVATION_M = 15.24;
+/** Field elevation above mean sea level, m (Tyabb, 88 ft). Used by the ISA atmosphere. */
+export const FIELD_ELEVATION_M = 26.8;

@@ -4,7 +4,7 @@ import { GRAVITY } from '../src/core/constants';
 import { mpsToKt } from '../src/core/units';
 import type { Gyroplane } from '../src/physics/Gyroplane';
 import { WindModel } from '../src/physics/wind';
-import { RUNWAYS } from '../src/world/layout';
+import { RUNWAYS } from './helpers/referenceStrips';
 import { FLIGHT_ROTOR, landingGyro, TECHNIQUE } from './flightTest/programme';
 import { flyCircuit } from './helpers/circuit';
 import { prerotate, takeOff } from './helpers/gyroPilot';

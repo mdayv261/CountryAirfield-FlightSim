@@ -3,6 +3,13 @@
 **Current stage:** 10 – Polish and packaging (complete 2026-10-20: 60+ fps, production build runs from npm run preview). Stage 8 flight notes deferred by the user (2026-10-20): to be added to docs/FLIGHT_NOTES.md later and resolved then.
 **Next stage:** none planned (Stage 8 flight notes deferred by the user)
 
+## Tyabb airfield (2026-12-26)
+- The fictional field is replaced by Tyabb (YTYA); see CLAUDE.md "Airfield". The Stage 2 world notes below are history.
+- Estimated, not sourced: 08/26 and taxiway widths, taxiway/apron surface, building heights, roofs and colours,
+  exact fuel bowser spot, township houses, terrain hills. 08/26 length (617 m) is from the Shire's 2017 precinct plan.
+- The control tower was removed (Tyabb has none); view 3 is now from upstairs in the clubhouse.
+- Flight-performance tests moved to reference strips (tests/helpers/referenceStrips.ts).
+
 ## What works
 - Vite 8 + TypeScript 7 (strict) + Three.js r186 + Vitest 4. Scripts: `npm run dev`, `npm test`, `npm run build`, `npm run preview`, `npm run typecheck`.
 - Folder layout per CLAUDE.md (`src/cockpit` and `src/audio` are still empty placeholders).

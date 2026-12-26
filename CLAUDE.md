@@ -1,7 +1,7 @@
 \# Country Airfield Flight Simulator
 
 \#\# Goal  
-Browser flight simulator, three aircraft, one fictional Victorian country airfield.  
+Browser flight simulator, three aircraft, Tyabb aerodrome, Victoria.  
 Daylight only, blue sky, altocumulus clouds. Moderate-realism 6-DOF physics.
 
 \#\# Tech stack  
@@ -12,7 +12,7 @@ Daylight only, blue sky, altocumulus clouds. Moderate-realism 6-DOF physics.
 \#\# Architecture rules  
 \- Fixed physics step 120 Hz, decoupled from rendering (accumulator loop).  
 \- SI units inside physics (m, kg, s, N, rad). Convert only for display.  
-\- World axes: \+X east, \+Y up, \+Z south. Runway 18/36 runs along Z.  
+\- World axes: \+X east, \+Y up, \+Z south. Runway 17/35 runs along Z.  
 \- One data file per aircraft in /src/aircraft/\<name\>.json; no magic numbers in code.  
 \- Folders: /src/core, /src/physics, /src/aircraft, /src/world, /src/cockpit, /src/audio, /src/input, /src/ui, /tests.
 
@@ -30,10 +30,10 @@ Super Decathlon 8KCAB (Lycoming AEIO-360 180 hp at 2700 rpm, 74 in constant-spee
   take-off roll 177 m, landing roll 152 m, \+6/-5 g, inverted fuel and oil, taildragger.
 
 \#\# Airfield  
-600 m x 18 m gravel runway 18/36; parallel 600 m x 30 m grass runway 30 m east (centrelines 30 m apart).  
-Edge cones every 50 m. Two taxiways from apron to each threshold. Apron 60 x 40 m.  
-Three hangars, clubroom with veranda, small control tower with roof windsock.  
-Gentle hills to 60 m above field, tree lines, gum clusters, farm dam to the north-east.
+Tyabb aerodrome (YTYA). Mapped geometry in src/world/tyabb.ts ((c) OpenStreetMap contributors).  
+17/35 sealed 1000 x 10 m (along Z); 08/26 grass 617 x 30 m running west from it. Taxiways, aprons,  
+helipad, 22 hangars/sheds, two-storey clubhouse (no control tower), 3 windsocks, township, SW farm dam.  
+Flight-performance tests use the reference strips in tests/helpers/referenceStrips.ts.
 
 \#\# Working rules  
 \- Plan first, then build. List files you will change before changing them.  

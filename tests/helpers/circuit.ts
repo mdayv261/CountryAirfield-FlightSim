@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ktToMps, mpsToKt } from '../../src/core/units';
 import type { PoweredAircraft } from '../../src/physics/PoweredAircraft';
-import { surfaceAt, type SurfaceType } from '../../src/physics/surfaces';
+import type { SurfaceType } from '../../src/physics/surfaces';
+import { surfaceAt } from './referenceStrips';
 import type { PhysicsWorld } from '../../src/physics/PhysicsWorld';
 import { attitude, dt, fly, Pid, TestPilot } from './testPilot';
 

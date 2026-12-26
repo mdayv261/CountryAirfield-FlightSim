@@ -8,7 +8,7 @@ import { Gyroplane } from '../../src/physics/Gyroplane';
 import type { PoweredAircraft } from '../../src/physics/PoweredAircraft';
 import type { Ground } from '../../src/physics/gear';
 import { PhysicsWorld } from '../../src/physics/PhysicsWorld';
-import { surfaceAt } from '../../src/physics/surfaces';
+import { surfaceAt } from './referenceStrips';
 import type { WindModel } from '../../src/physics/wind';
 
 export const dt = PHYSICS_DT;

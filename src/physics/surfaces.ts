@@ -1,6 +1,6 @@
-import { APRON, DAM, RUNWAYS, TAXIWAYS, type GroundRect } from '../world/layout';
+import { APRONS, DAM, HELIPAD_RECT, RUNWAYS, TAXIWAYS, type GroundRect, type Segment } from '../world/layout';
 
-export type SurfaceType = 'gravel' | 'grass' | 'water';
+export type SurfaceType = 'asphalt' | 'gravel' | 'grass' | 'water';
 
 export interface SurfaceProperties {
   /**
@@ -18,6 +18,7 @@ export interface SurfaceProperties {
  * draggy so anything that ends up in it stops quickly.
  */
 export const SURFACES: Record<SurfaceType, SurfaceProperties> = {
+  asphalt: { mu: 0.8, rolling: 0.02 },
   gravel: { mu: 0.6, rolling: 0.04 },
   grass: { mu: 0.4, rolling: 0.07 },
   water: { mu: 0.3, rolling: 0.5 },
@@ -26,9 +27,20 @@ export const SURFACES: Record<SurfaceType, SurfaceProperties> = {
 const inside = (r: GroundRect, x: number, z: number) =>
   Math.abs(x - r.cx) <= r.sizeX / 2 && Math.abs(z - r.cz) <= r.sizeZ / 2;
 
-/** Surface type under a world point. Gravel: runway, taxiways, apron. Water: the dam. Else grass. */
+function onSegment(s: Segment, x: number, z: number): boolean {
+  const dx = s.x1 - s.x0;
+  const dz = s.z1 - s.z0;
+  const t = Math.max(0, Math.min(1, ((x - s.x0) * dx + (z - s.z0) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - s.x0 - t * dx, z - s.z0 - t * dz) <= s.width / 2;
+}
+
+/**
+ * Surface type under a world point. Asphalt: runway 17/35 and the helipad. Gravel: taxiways
+ * and aprons (surface assumed). Water: the dam. Else grass, including runway 08/26.
+ */
 export function surfaceAt(x: number, z: number): SurfaceType {
-  if (inside(RUNWAYS.gravel, x, z) || inside(APRON, x, z) || TAXIWAYS.some((t) => inside(t, x, z))) return 'gravel';
+  if (inside(RUNWAYS.pavement, x, z) || inside(HELIPAD_RECT, x, z)) return 'asphalt';
+  if (APRONS.some((a) => inside(a, x, z)) || TAXIWAYS.some((t) => onSegment(t, x, z))) return 'gravel';
   if (Math.hypot(x - DAM.cx, z - DAM.cz) < DAM.radius * 0.9) return 'water';
   return 'grass';
 }

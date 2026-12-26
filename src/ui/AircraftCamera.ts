@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { AircraftModel } from '../aircraft/models/AircraftModel';
-import { TOWER } from '../world/layout';
+import { CLUBHOUSE } from '../world/layout';
 
 export type AircraftView = 'cockpit' | 'chase' | 'tower' | 'flyby';
 
@@ -49,10 +49,11 @@ export const CAMERA = {
   },
 };
 
-/** The tower view's eye point: just outside the cab glass on the runway (east) side. */
+/** The "tower" view's eye point: an upstairs clubhouse window, on the runway (west) side. */
 export function towerEye(groundY: number): THREE.Vector3 {
   const t = CAMERA.tower;
-  return new THREE.Vector3(TOWER.cx + TOWER.size / 2 + t.outside, groundY + TOWER.storeyHeight * (TOWER.storeys - 1) + t.eyeHeight, TOWER.cz);
+  const c = CLUBHOUSE.plot;
+  return new THREE.Vector3(c.cx - c.sizeX / 2 - t.outside, groundY + CLUBHOUSE.storeyHeight * (CLUBHOUSE.storeys - 1) + t.eyeHeight, c.cz);
 }
 
 /** Tower zoom: a vertical field of view (degrees) that keeps the aircraft a steady size. */
@@ -93,7 +94,7 @@ export function flyByPassed(camera: THREE.Vector3, position: THREE.Vector3, velo
  *    hat to look around; released, the head turns back to straight ahead.
  *  - chase: behind and above, following the heading smoothly but not the bank, so the
  *    horizon stays level and you can judge the aircraft's attitude from outside.
- *  - tower: from the control tower, turning to follow the aircraft and zooming to keep it a
+ *  - tower: from upstairs in the clubhouse, turning to follow the aircraft and zooming to keep it a
  *    steady size, like a spectator with binoculars.
  *  - fly-by: a fixed camera set up ahead of the aircraft; it flashes past, and once it is
  *    well beyond, the camera moves ahead again.
@@ -214,7 +215,7 @@ export class AircraftCamera {
   }
 
   private tower(model: AircraftModel): void {
-    const eye = towerEye(this.groundAt(TOWER.cx, TOWER.cz));
+    const eye = towerEye(this.groundAt(CLUBHOUSE.plot.cx, CLUBHOUSE.plot.cz));
     const p = model.object.position;
     this.setFov(towerFov(eye.distanceTo(p)));
     this.camera.position.copy(eye);

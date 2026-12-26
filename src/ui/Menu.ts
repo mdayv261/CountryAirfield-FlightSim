@@ -114,7 +114,7 @@ export class Menu {
             <label>Speed ${range('wspd', SETTING_LIMITS.windSpeedKt, 1, s.wind.speedKt)} <span class="val" id="wspdv">${s.wind.speedKt} kt</span></label>
             <label>Gusts ${range('gust', SETTING_LIMITS.gustKt, 1, s.wind.gustKt)} <span class="val" id="gustv">+${s.wind.gustKt} kt</span></label>
             <label>Turbulence <select id="turb">${turb.map((t) => opt(t, t, s.wind.turbulence === t)).join('')}</select></label>
-            <div class="note">Runways 36/18: wind from 090 or 270 is a direct crosswind.</div>
+            <div class="note">Tyabb: sealed 17/35 (crosswind from 090 or 270), grass 08/26. Right-hand circuits on 08 and 35.</div>
           </fieldset>
           <fieldset><legend>Time of day</legend>
             <label>Time ${range('time', SETTING_LIMITS.timeOfDay, 0.25, s.timeOfDay)} <span class="val" id="timev">${hhmm(s.timeOfDay)}</span></label>

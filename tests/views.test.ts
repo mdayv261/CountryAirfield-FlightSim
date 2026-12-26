@@ -2,17 +2,18 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { decodeHatAxis } from '../src/input/GamepadInput';
 import { CAMERA, flyByPassed, flyByPoint, towerEye, towerFov } from '../src/ui/AircraftCamera';
-import { TOWER } from '../src/world/layout';
+import { CLUBHOUSE } from '../src/world/layout';
 
 const flat = () => 0;
 
 describe('camera views', () => {
-  it('the tower view stands at the cab, on the runway side, at eye height', () => {
+  it('the clubhouse view stands upstairs, on the runway (west) side', () => {
     const e = towerEye(0);
-    expect(e.x).toBeGreaterThan(TOWER.cx + TOWER.size / 2);
-    expect(e.z).toBe(TOWER.cz);
-    expect(e.y).toBeGreaterThan(TOWER.storeyHeight * (TOWER.storeys - 1));
-    expect(e.y).toBeLessThan(TOWER.storeyHeight * TOWER.storeys);
+    const c = CLUBHOUSE.plot;
+    expect(e.x).toBeLessThan(c.cx - c.sizeX / 2);
+    expect(e.z).toBe(c.cz);
+    expect(e.y).toBeGreaterThan(CLUBHOUSE.storeyHeight);
+    expect(e.y).toBeLessThan(CLUBHOUSE.storeyHeight * CLUBHOUSE.storeys);
   });
 
   it('the tower view zooms in on distant aircraft, within its limits', () => {

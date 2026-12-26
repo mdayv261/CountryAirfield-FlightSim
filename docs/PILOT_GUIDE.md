@@ -1,12 +1,14 @@
 # Pilot's Guide
 
-How to fly the Country Airfield Flight Simulator: controls, views, settings, and procedures for
-each aircraft. All speeds are indicated airspeeds in knots. The airfield is 50 ft above sea
-level, with a 600 m gravel runway (18/36) and a parallel grass runway 30 m to the east.
+The field is modelled on Tyabb aerodrome (YTYA), Mornington Peninsula, elevation 88 ft: a sealed
+runway 17/35 (1,000 m x 10 m), a grass runway 08/26 (617 m) running west from it, the taxiways,
+aprons, hangars and clubhouse on the east side, and Tyabb township beyond. Real circuits are
+right-hand on 08 and 35, and 08/26 is used only when operationally required. Tyabb has no control
+tower. This is a game, not a reference for real flying. Map data (c) OpenStreetMap contributors.
 
 ## Getting started
 
-1. Open the sim (see the README). The Air-Bike starts lined up on gravel runway 36, engine idling.
+1. Open the sim (see the README). The Air-Bike starts lined up on sealed runway 35, engine idling.
 2. Press **Esc** for the menu: pick the aircraft, the start position (the apron or a runway
    threshold), wind, time of day, controls, units, graphics and sound. Settings are saved in
    your browser.
@@ -50,7 +52,7 @@ calibrate axes and buttons. A connected joystick's throttle overrides the keyboa
 |---|---|
 | 1 | Cockpit: drag the mouse or use the joystick hat to look around |
 | 2 | Chase: behind the aircraft, horizon level |
-| 3 | Tower: from the control tower, zooming to follow you |
+| 3 | Clubhouse: from upstairs, zooming to follow you |
 | 4 | Fly-by: a camera waits ahead of you; you flash past |
 | 5 | Free camera: WASD to move, R/F up and down, drag to look; 1–6 jump to fixed viewpoints |
 | V | Cycle the views |
@@ -64,7 +66,7 @@ calibrate axes and buttons. A connected joystick's throttle overrides the keyboa
 | G | Reset to the apron (engine running, facing the runway) |
 | L | Reset to the runway threshold (the last one used) |
 | Backspace | Reset at the current start position |
-| 7 8 9 0 | Start at gravel 36, grass 36, gravel 18, grass 18 |
+| 7 8 9 0 | Start at runway 35, grass 26, runway 17, grass 08 |
 | Tab | Next aircraft |
 
 ### Wind
@@ -75,11 +77,11 @@ The menu sets everything; these keys adjust it while flying.
 |---|---|
 | N | Next wind preset |
 | [ / ] | Wind speed −/+ 1 kt |
-| , / . | Wind direction −/+ 10°. From 090 or 270 is a direct crosswind on runways 36 and 18 |
+| , / . | Wind direction −/+ 10°. From 090 or 270 is a direct crosswind on runway 17/35 |
 | ; / ' | Gusts −/+ 1 kt (the strongest gust above the mean wind) |
 | / | Turbulence: none → light → moderate → severe |
 
-The windsock on the tower roof shows the wind at 10 m. It fills one band per 3 kt and is fully out at 15 kt.
+The three windsocks show the wind at 10 m. It fills one band per 3 kt and is fully out at 15 kt.
 
 ## Instruments
 
@@ -145,7 +147,7 @@ climbs about 10° nose-up; idle descends about 10° nose-down.
 3. Touch down three-point (nose about 10° up) at about 26 kt.
 4. Close the throttle, stick fully back.
 
-The roll-out is long with no brakes: about 110 m on grass, 160 m on gravel. Plan to land near
+The roll-out is long with no brakes: about 110 m on grass, longer on the sealed runway. Plan to land near
 the threshold.
 
 **Stall:** gentle. Release back pressure and add power. Keep the wings level with rudder rather than aileron.

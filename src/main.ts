@@ -53,7 +53,7 @@ const settings = loadSettings();
 const saveNow = () => saveSettings(settings);
 
 const world = createScene(window.innerWidth / window.innerHeight, settings.timeOfDay);
-const { scene, camera, heightfield, windsock } = world;
+const { scene, camera, heightfield, windsock, windsocks } = world;
 const groundAt = (x: number, z: number) => heightfield.heightAt(x, z);
 const overlay = new FpsOverlay(container);
 const inspect = new InspectOverlay(container);
@@ -112,7 +112,7 @@ const throwBlock = () => {
   if (!blockMesh.object.parent) scene.add(blockMesh.object);
 };
 
-// The aircraft (Tab switches). Spawn points on both runways, both directions (keys 7, 8, 9, 0).
+// The aircraft (Tab switches). Spawn points at both ends of 17/35 and 08/26 (keys 7, 8, 9, 0).
 const FLEET: Array<{ aircraft: PoweredAircraft; model: AircraftModel; panel?: Panel }> = [
   (() => {
     const ac = new FixedWingAircraft(AIRCRAFT.airbike103);
@@ -146,15 +146,16 @@ const aircraftCam = new AircraftCamera(camera, renderer.domElement, groundAt);
 /** Start positions: the apron, or lined up a few metres inside each threshold. */
 const SPAWN_INSET_M = 8;
 const half = RUNWAYS.length / 2 - SPAWN_INSET_M;
+const crossHalf = RUNWAYS.cross.sizeX / 2 - SPAWN_INSET_M;
 const SPAWNS: Array<{ name: StartPosition; x: number; z: number; heading: number }> = [
   { name: 'apron', x: APRON_SPAWN.x, z: APRON_SPAWN.z, heading: APRON_SPAWN.headingDeg },
-  { name: 'gravel 36', x: RUNWAYS.gravel.cx, z: half, heading: 0 },
-  { name: 'grass 36', x: RUNWAYS.grass.cx, z: half, heading: 0 },
-  { name: 'gravel 18', x: RUNWAYS.gravel.cx, z: -half, heading: 180 },
-  { name: 'grass 18', x: RUNWAYS.grass.cx, z: -half, heading: 180 },
+  { name: 'runway 35', x: RUNWAYS.main.cx, z: half, heading: 0 },
+  { name: 'grass 26', x: RUNWAYS.cross.cx + crossHalf, z: RUNWAYS.cross.cz, heading: 270 },
+  { name: 'runway 17', x: RUNWAYS.main.cx, z: -half, heading: 180 },
+  { name: 'grass 08', x: RUNWAYS.cross.cx - crossHalf, z: RUNWAYS.cross.cz, heading: 90 },
 ];
 let spawnIndex = Math.max(0, START_POSITIONS.indexOf(settings.start));
-/** The runway threshold L resets to: the last one used (gravel 36 at first). */
+/** The runway threshold L resets to: the last one used (runway 35 at first). */
 let lastThreshold = Math.max(1, spawnIndex);
 const spawn = (i: number) => {
   spawnIndex = i;
@@ -368,7 +369,8 @@ const loop = new GameLoop({
     }
     sound.update(aircraft, view === 'cockpit' ? { inCockpit: true, gain: 1, doppler: 1 } : { inCockpit: false, ...outside });
     // The windsock feels the same wind as everything else, at its mast-top height.
-    windsock.update(physics.windAt(windsockTop, windsockAir), now / 1000);
+    physics.windAt(windsockTop, windsockAir);
+    for (const w of windsocks) w.update(windsockAir, now / 1000);
     if (blockMesh.object.parent) blockMesh.update(alpha);
 
     const drawStart = performance.now();
@@ -441,7 +443,7 @@ keyboard.onPress('KeyE', () => (aircraft.powerplant.running ? aircraft.powerplan
 keyboard.onPress('Backspace', () => spawn(spawnIndex));
 keyboard.onPress('KeyG', resetToApron);
 keyboard.onPress('KeyL', resetToThreshold);
-// 7 8 9 0: the four thresholds (gravel 36, grass 36, gravel 18, grass 18); the apron is in the menu.
+// 7 8 9 0: the four thresholds (runway 35, grass 26, runway 17, grass 08); the apron is in the menu.
 ['Digit7', 'Digit8', 'Digit9', 'Digit0'].forEach((code, i) =>
   keyboard.onPress(code, () => {
     spawn(i + 1);

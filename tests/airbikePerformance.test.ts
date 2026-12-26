@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT } from '../src/aircraft';
 import { fpmToMps, mpsToFpm, mpsToKt } from '../src/core/units';
-import { RUNWAYS } from '../src/world/layout';
+import { RUNWAYS } from './helpers/referenceStrips';
 import { flyCircuit, type CircuitSpeeds } from './helpers/circuit';
 import { attitude, fly, makeWorld, startInFlight, TestPilot } from './helpers/testPilot';
 

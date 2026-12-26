@@ -3,11 +3,11 @@ import type { Keyboard } from '../input/keyboard';
 
 /** Inspection viewpoints on keys 1-6: position and the point to look at, m. */
 export const VIEWS: Array<{ name: string; pos: [number, number, number]; target: [number, number, number] }> = [
-  { name: 'Overview', pos: [-520, 240, 760], target: [10, 0, 0] },
-  { name: 'Runway 36 threshold', pos: [0, 2, 318], target: [0, 1.5, 0] },
-  { name: 'Apron and hangars', pos: [-22, 14, 62], target: [-85, 3, -5] },
-  { name: 'Tower and windsock', pos: [-48, 11, 60], target: [-66, 9, 44] },
-  { name: 'Farm dam', pos: [400, 70, -560], target: [520, 0, -720] },
+  { name: 'Overview', pos: [-520, 420, 520], target: [80, 0, -200] },
+  { name: 'Runway 35 threshold', pos: [0, 2, 525], target: [0, 1.5, 0] },
+  { name: 'Apron and hangars', pos: [0, 45, -200], target: [160, 0, -380] },
+  { name: 'Clubhouse and windsock', pos: [20, 14, -245], target: [86, 3, -290] },
+  { name: 'Farm dam', pos: [-420, 60, 600], target: [-296, 0, 445] },
   { name: 'Altocumulus', pos: [0, 1800, 2500], target: [0, 3600, -3000] },
 ];
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AIRCRAFT } from '../src/aircraft';
 import { mpsToFpm, mpsToKt } from '../src/core/units';
 import type { Gyroplane } from '../src/physics/Gyroplane';
-import { RUNWAYS } from '../src/world/layout';
+import { RUNWAYS } from './helpers/referenceStrips';
 import { prerotate, takeOff } from './helpers/gyroPilot';
 import { attitude, fly, makeWorld, Pid, startInFlight, TestPilot } from './helpers/testPilot';
 

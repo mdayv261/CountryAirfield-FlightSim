@@ -17,8 +17,7 @@ export interface Tree {
 
 /** True where a tree must not grow: the airfield clear zone and the dam and its bank. */
 export function treeExcluded(x: number, z: number): boolean {
-  const c = VEGETATION.clearZone;
-  if (x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ) return true;
+  if (VEGETATION.clearZones.some((c) => x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ)) return true;
   return Math.hypot(x - DAM.cx, z - DAM.cz) < DAM.radius + DAM.bankWidth + 5;
 }
 

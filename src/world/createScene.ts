@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { createAirfield } from './airfield';
-import { createBuildings, towerRoofTop, type Footprint } from './buildings';
+import { createBuildings, type Footprint } from './buildings';
 import { createClouds } from './clouds';
-import { SKY, TOWER } from './layout';
+import { SKY } from './layout';
+import { toSim, WINDSOCK_POINTS } from './tyabb';
 import { createSky, sunDirection } from './sky';
 import { sunLight, sunPosition } from './sun';
 import { createDamWater, createSkirt, createTerrainMesh, Heightfield } from './terrain';
@@ -17,7 +18,9 @@ export interface WorldScene {
   camera: THREE.PerspectiveCamera;
   /** Ground heights matching the rendered terrain (for the camera now, gear contact later). */
   heightfield: Heightfield;
+  /** The windsock west of mid-field; its wind drives all three. */
   windsock: Windsock;
+  windsocks: Windsock[];
   footprints: Footprint[];
   axisMarker: THREE.Object3D;
   /** Move the sun to a time of day (hours, local solar time): light, shadows and sky glow. */
@@ -63,10 +66,12 @@ export function createScene(aspect: number, hour: number): WorldScene {
 
   const { mesh: buildings, footprints } = createBuildings();
   scene.add(buildings);
-  // Windsock mast on the tower roof, at the north-west corner so the sock clears the roof edge.
-  const inset = TOWER.size / 2 - 0.4;
-  const windsock = new Windsock(towerRoofTop().add(new THREE.Vector3(-inset, 0, -inset)));
-  scene.add(windsock.object);
+  const windsocks = WINDSOCK_POINTS.map((point) => {
+    const [x, z] = toSim(point);
+    return new Windsock(new THREE.Vector3(x, 0, z));
+  });
+  const windsock = windsocks[0];
+  for (const w of windsocks) scene.add(w.object);
 
   scene.add(createVegetation(generateTrees((x, z) => heightfield.heightAt(x, z))));
   scene.add(createClouds());
@@ -76,7 +81,7 @@ export function createScene(aspect: number, hour: number): WorldScene {
   scene.add(axisMarker);
 
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 40000);
-  return { scene, camera, heightfield, windsock, footprints, axisMarker, setTimeOfDay, setShadowMapSize };
+  return { scene, camera, heightfield, windsock, windsocks, footprints, axisMarker, setTimeOfDay, setShadowMapSize };
 }
 
 /** Directional sun from the northern sky, casting shadows over the airfield area. */

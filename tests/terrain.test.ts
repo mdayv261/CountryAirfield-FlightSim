@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { APRON, DAM, RUNWAYS, TERRAIN } from '../src/world/layout';
+import { APRONS, DAM, RUNWAYS, TERRAIN } from '../src/world/layout';
 import { Heightfield, terrainHeight } from '../src/world/terrain';
 import { fbm, mulberry32, valueNoise } from '../src/world/noise';
 
@@ -28,15 +28,17 @@ describe('terrain', () => {
   it('is dead flat (y = 0) over the runways, apron and approaches', () => {
     const f = TERRAIN.flatZone;
     for (let x = f.minX; x <= f.maxX; x += 7) {
-      for (let z = f.minZ; z <= f.maxZ; z += 11) expect(terrainHeight(x, z)).toBe(0);
+      for (let z = f.minZ; z <= f.maxZ; z += 11) {
+        if (Math.hypot(x - DAM.cx, z - DAM.cz) > DAM.levelRadius) expect(terrainHeight(x, z)).toBe(0);
+      }
     }
-    for (const r of [RUNWAYS.gravel, RUNWAYS.grass, APRON]) {
+    for (const r of [RUNWAYS.pavement, RUNWAYS.cross, ...APRONS]) {
       expect(field.heightAt(r.cx - r.sizeX / 2, r.cz - r.sizeZ / 2)).toBe(0);
       expect(field.heightAt(r.cx + r.sizeX / 2, r.cz + r.sizeZ / 2)).toBe(0);
     }
   });
 
-  it('has gentle hills reaching (but not exceeding) 60 m above the field', () => {
+  it('has gentle hills reaching (but not exceeding) 30 m above the field', () => {
     let max = 0;
     let maxSlope = 0;
     for (let j = 0; j < field.n; j++) {
@@ -64,9 +66,9 @@ describe('terrain', () => {
     expect(field.heightAt(5000, 5000)).toBe(0);
   });
 
-  it('has a farm dam north-east of the field holding water', () => {
-    expect(DAM.cx).toBeGreaterThan(0); // east
-    expect(DAM.cz).toBeLessThan(0); // north
+  it('has a farm dam south-west of the field holding water', () => {
+    expect(DAM.cx).toBeLessThan(0); // west
+    expect(DAM.cz).toBeGreaterThan(0); // south
     expect(field.heightAt(DAM.cx, DAM.cz)).toBeLessThan(DAM.waterLevel - 1);
     expect(DAM.waterLevel).toBeLessThan(0);
     // The bank rises above field level all round, so the water is contained.

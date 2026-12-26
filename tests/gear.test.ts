@@ -1,3 +1,4 @@
+import { APRONS, DAM, RUNWAYS, TAXIWAYS } from '../src/world/layout';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT } from '../src/aircraft';
@@ -42,12 +43,14 @@ describe('surfaces', () => {
     expect(SURFACES.gravel.mu).toBe(0.6);
     expect(SURFACES.grass.mu).toBe(0.4);
   });
-  it('maps the runways, apron and taxiways', () => {
-    expect(surfaceAt(0, 0)).toBe('gravel'); // gravel runway
-    expect(surfaceAt(30, 0)).toBe('grass'); // grass runway
-    expect(surfaceAt(-60, 0)).toBe('gravel'); // apron
-    expect(surfaceAt(-45, -200)).toBe('gravel'); // taxiway
-    expect(surfaceAt(520, -720)).toBe('water'); // dam
+  it('maps Tyabb: sealed 17/35, grass 08/26, aprons, taxiways and the dam', () => {
+    expect(surfaceAt(0, 0)).toBe('asphalt'); // runway 17/35
+    expect(surfaceAt(0, 520)).toBe('asphalt'); // turning area beyond the 35 threshold
+    expect(surfaceAt(RUNWAYS.cross.cx, RUNWAYS.cross.cz)).toBe('grass'); // runway 08/26
+    expect(surfaceAt(APRONS[0].cx, APRONS[0].cz)).toBe('gravel'); // main apron
+    const t = TAXIWAYS[0];
+    expect(surfaceAt((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2)).toBe('gravel');
+    expect(surfaceAt(DAM.cx, DAM.cz)).toBe('water');
     expect(surfaceAt(-1000, 900)).toBe('grass');
   });
 });

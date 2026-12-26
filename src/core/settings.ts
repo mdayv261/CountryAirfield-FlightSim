@@ -8,7 +8,7 @@ import type { GraphicsSetting } from '../ui/quality';
 
 export const SETTINGS_KEY = 'cfs.settings.v1';
 
-export const START_POSITIONS = ['apron', 'gravel 36', 'grass 36', 'gravel 18', 'grass 18'] as const;
+export const START_POSITIONS = ['apron', 'runway 35', 'grass 26', 'runway 17', 'grass 08'] as const;
 export type StartPosition = (typeof START_POSITIONS)[number];
 
 /** Display units. Speeds are always knots (CLAUDE.md); these cover the rest of the HUD. */
@@ -42,7 +42,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   aircraft: 'airbike103',
-  start: 'gravel 36',
+  start: 'runway 35',
   wind: { preset: 1, fromDeg: 0, speedKt: 8, gustKt: 0, turbulence: 'light' },
   timeOfDay: 11,
   units: { altitude: 'ft', verticalSpeed: 'fpm', temperature: 'C', fuel: 'L', pressure: 'inHg' },
