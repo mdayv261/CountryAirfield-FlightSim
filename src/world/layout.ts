@@ -82,8 +82,8 @@ export const QUARRY = rect(-245, -400, 110, 270);
 
 /** Regional roads by class: freeway, highway, secondary, slip lane, connector road. */
 export const ROAD_STYLE = {
-  width: [13, 11, 9, 7, 8],
-  colour: [0x45474b, 0x45474b, 0x45474b, 0x45474b, 0x45474b],
+  width: [13, 11, 9, 7, 8, 60, 14, 22],
+  colour: [0x45474b, 0x45474b, 0x45474b, 0x45474b, 0x45474b, 0x3f6f96, 0x2e3033, 0xc2a878],
   /** Height above the ground for each terrain detail level, and how much wider far roads are drawn. */
   innerLift: 0.2,
   innerWiden: 1,
@@ -200,6 +200,9 @@ export const TERRAIN = {
   /** Higher ground (the Dandenongs, ranges, Arthurs Seat) is drawn as forest: m above the field. */
   forestAbove: 190,
   forest: 0x3f5a35,
+  /** Built-up ground seen from the air: roofs and gardens, and concrete yards. */
+  suburb: 0x9d9a86,
+  industry: 0xa9a9a5,
   /** Random brightness variation per vertex, as a fraction. */
   colourJitter: 0.06,
 };

@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DAM, TERRAIN } from './layout';
 import { fbm, mulberry32, smoothstep, valueNoise } from './noise';
 import { ROAD_STYLE } from './layout';
-import { getRegion, INNER, WIDE } from './region';
-import { getRoads, RoadStrips, splitOnGrid, type Road, type Surface } from './roads';
+import { getRegion, INNER, OUTER, WIDE, type Region } from './region';
+import { urbanAt } from './towns';
+import { getOuterRoads, getRoads, RoadStrips, splitOnGrid, type Road, type Surface } from './roads';
 
 /**
  * Distance from (x, z) to the nearest point of an axis-aligned rectangle (0 inside it).
@@ -115,6 +116,17 @@ export class Heightfield {
   }
 }
 
+/**
+ * Forest on high ground. Beyond the 60 km square there are inland plains above that height,
+ * so out there the ground must also be hilly (slope over 6 %) to be drawn as forest.
+ */
+export function isForest(region: Region, x: number, z: number, h: number): boolean {
+  if (h <= TERRAIN.forestAbove) return false;
+  if (Math.max(Math.abs(x), Math.abs(z)) <= WIDE.half || h > 750) return true;
+  const slope = Math.hypot(region.height(x + 400, z) - region.height(x - 400, z), region.height(x, z + 400) - region.height(x, z - 400)) / 800;
+  return slope > 0.06;
+}
+
 /** Ground colour at (x, z): paddock patchwork, mown airfield grass, bare earth on the dam bank. */
 function groundColour(x: number, z: number, h: number, rng: () => number, out: THREE.Color): THREE.Color {
   const rDam = Math.hypot(x - DAM.cx, z - DAM.cz);
@@ -129,7 +141,9 @@ function groundColour(x: number, z: number, h: number, rng: () => number, out: T
     out.setHex(TERRAIN.bankEarth);
   } else if (mown) {
     out.setHex(TERRAIN.airfieldGrass);
-  } else if (region && h > TERRAIN.forestAbove) {
+  } else if (region && (urbanAt(x, z) || region.urbanFar(x, z))) {
+    out.setHex((urbanAt(x, z) || region.urbanFar(x, z)) === 1 ? TERRAIN.suburb : TERRAIN.industry);
+  } else if (region && isForest(region, x, z, h)) {
     out.setHex(TERRAIN.forest);
   } else {
     // Paddock blocks: hash the block index to choose a colour from the palette.
@@ -199,11 +213,18 @@ const LEVELS: Array<[step: number, fromDistance: number]> = [[1, 0], [4, 18000],
 const CURTAIN = 80;
 
 /** One square of far terrain, positioned at its centre. Cells under the inner mesh are left out. */
-function chunkMesh(x0: number, z0: number, step: number, material: THREE.Material): THREE.Mesh {
-  const cell = WIDE.cell * step;
-  const n = CHUNK / cell + 1;
-  const cx = x0 + CHUNK / 2;
-  const cz = z0 + CHUNK / 2;
+function chunkMesh(
+  x0: number,
+  z0: number,
+  step: number,
+  material: THREE.Material,
+  { sizeX = CHUNK, sizeZ = CHUNK, base = WIDE.cell, hole = INNER.half as number, curtain = CURTAIN } = {},
+): THREE.Mesh {
+  const cell = base * step;
+  const n = sizeX / cell + 1;
+  const rows = sizeZ / cell + 1;
+  const cx = x0 + sizeX / 2;
+  const cz = z0 + sizeZ / 2;
   const positions: number[] = [];
   const colours: number[] = [];
   const index: number[] = [];
@@ -216,12 +237,12 @@ function chunkMesh(x0: number, z0: number, step: number, material: THREE.Materia
     colours.push(c.r, c.g, c.b);
     return positions.length / 3 - 1;
   };
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) vertex(x0 + i * cell, z0 + j * cell);
-  for (let j = 0; j < n - 1; j++) {
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) vertex(x0 + i * cell, z0 + j * cell);
+  for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < n - 1; i++) {
       const mx = x0 + (i + 0.5) * cell;
       const mz = z0 + (j + 0.5) * cell;
-      if (Math.max(Math.abs(mx), Math.abs(mz)) < INNER.half) continue;
+      if (Math.max(Math.abs(mx), Math.abs(mz)) < hole) continue;
       const p = j * n + i;
       index.push(p, p + n, p + 1, p + 1, p + n, p + n + 1);
     }
@@ -230,10 +251,11 @@ function chunkMesh(x0: number, z0: number, step: number, material: THREE.Materia
   const edges: Array<[number, number, number, number]> = [[0, 0, 1, 0], [1, 1, -1, 0], [0, 1, 0, -1], [1, 0, 0, 1]];
   for (const [ex, ez, dx, dz] of edges) {
     let prev: [number, number] | null = null;
-    for (let k = 0; k < n; k++) {
-      const x = x0 + ex * CHUNK + dx * k * cell;
-      const z = z0 + ez * CHUNK + dz * k * cell;
-      const now: [number, number] = [vertex(x, z), vertex(x, z, CURTAIN)];
+    const count = dx ? n : rows;
+    for (let k = 0; k < count; k++) {
+      const x = x0 + ex * sizeX + dx * k * cell;
+      const z = z0 + ez * sizeZ + dz * k * cell;
+      const now: [number, number] = [vertex(x, z), vertex(x, z, curtain)];
       // No curtain over open water: the sea is flat, so there is no crack to hide.
       const sea = prev && getRegion()!.water(x, z) && getRegion()!.water(x - dx * cell, z - dz * cell);
       if (prev && !sea) index.push(prev[0], now[0], prev[1], now[0], now[1], prev[1]);
@@ -304,6 +326,48 @@ function addRoads(chunks: Map<string, THREE.Mesh[]>, roads: Road[]): void {
   });
 }
 
+/** Block edges of the wider map: 28 km blocks outside, 24 km across the middle. */
+const OUTER_EDGES = [-144000, -116000, -88000, -60000, -36000, -12000, 12000, 36000, 60000, 88000, 116000, 144000];
+/** Beyond this distance a block is lost in the haze, so it is not drawn, m. */
+const HIDDEN = 85000;
+
+/** Terrain and highways from the 60 km square out to 144 km, on a 400 m grid. */
+function addOuter(group: THREE.Group, material: THREE.Material): void {
+  const surface = gridSurface(OUTER.cell);
+  const roadMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const blockOf = (v: number) => OUTER_EDGES.findIndex((e, k) => v >= e && v < OUTER_EDGES[k + 1]);
+  const strips = new Map<string, RoadStrips>();
+  for (const { cls, line } of getOuterRoads()) {
+    const pts = splitOnGrid(line, OUTER.cell);
+    for (let k = 1; k < pts.length; k++) {
+      const mx = (pts[k - 1][0] + pts[k][0]) / 2;
+      const mz = (pts[k - 1][1] + pts[k][1]) / 2;
+      const [i, j] = [blockOf(mx), blockOf(mz)];
+      if (i < 0 || j < 0) continue;
+      const key = `${i},${j}`;
+      if (!strips.has(key)) strips.set(key, new RoadStrips((OUTER_EDGES[i] + OUTER_EDGES[i + 1]) / 2, (OUTER_EDGES[j] + OUTER_EDGES[j + 1]) / 2));
+      strips.get(key)!.add(pts[k - 1], pts[k], cls, surface, 6, 3);
+    }
+  }
+  for (let j = 0; j < OUTER_EDGES.length - 1; j++) {
+    for (let i = 0; i < OUTER_EDGES.length - 1; i++) {
+      const [x0, x1, z0, z1] = [OUTER_EDGES[i], OUTER_EDGES[i + 1], OUTER_EDGES[j], OUTER_EDGES[j + 1]];
+      if (x0 >= -60000 && x1 <= 60000 && z0 >= -60000 && z1 <= 60000) continue;
+      const lod = new THREE.LOD();
+      lod.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
+      const roads = strips.get(`${i},${j}`);
+      for (const [step, from] of [[1, 0], [2, 50000]]) {
+        const mesh = chunkMesh(x0, z0, step, material, { sizeX: x1 - x0, sizeZ: z1 - z0, base: OUTER.cell, hole: 0, curtain: 200 });
+        const strip = roads?.mesh(roadMaterial);
+        if (strip) mesh.add(strip);
+        lod.addLevel(mesh, from);
+      }
+      lod.addLevel(new THREE.Group(), HIDDEN);
+      group.add(lod);
+    }
+  }
+}
+
 /**
  * The country from the inner mesh out to 60 km, in chunks that lose detail with distance.
  * The four chunks round the aerodrome stay fine so the join with the inner mesh is exact.
@@ -328,6 +392,7 @@ export function createRegionTerrain(): THREE.Group {
     }
   }
   addRoads(chunks, getRoads());
+  if (getRegion()?.wider) addOuter(group, material);
   return group;
 }
 

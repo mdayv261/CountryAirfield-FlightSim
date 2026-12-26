@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ROAD_STYLE } from './layout';
 
 export interface Road {
-  /** 0 freeway, 1 highway, 2 secondary road, 3 slip lane, 4 connector road. */
+  /** 0 freeway, 1 highway, 2 secondary road, 3 slip lane, 4 connector road, 5 river, 6 race circuit, 7 horse track. */
   cls: number;
   line: Array<[number, number]>;
 }
@@ -12,7 +12,7 @@ export interface Road {
 /** Ground height of the drawn surface at (x, z). */
 export type Surface = (x: number, z: number) => number;
 
-export function parseRoads(data: ArrayBuffer): Road[] {
+export function parseRoads(data: ArrayBuffer, unit = 2): Road[] {
   const view = new DataView(data);
   const roads: Road[] = [];
   let o = 4;
@@ -21,7 +21,7 @@ export function parseRoads(data: ArrayBuffer): Road[] {
     const n = view.getUint16(o + 2, true);
     o += 4;
     const line: Road['line'] = [];
-    for (let i = 0; i < n; i++, o += 4) line.push([2 * view.getInt16(o, true), 2 * view.getInt16(o + 2, true)]);
+    for (let i = 0; i < n; i++, o += 4) line.push([unit * view.getInt16(o, true), unit * view.getInt16(o + 2, true)]);
     roads.push({ cls, line });
   }
   return roads;
@@ -61,11 +61,18 @@ export function onRoad(x: number, z: number, margin: number): boolean {
   });
 }
 
-export async function loadRoads(url: string): Promise<Road[]> {
+let outer: Road[] = [];
+/** Freeways and highways beyond the 60 km square. */
+export const getOuterRoads = () => outer;
+export const setOuterRoads = (roads: Road[]) => {
+  outer = roads;
+};
+
+export async function loadRoads(url: string, unit = 2): Promise<Road[]> {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${res.status}`);
-    return parseRoads(await res.arrayBuffer());
+    return parseRoads(await res.arrayBuffer(), unit);
   } catch (e) {
     console.warn('Roads not loaded:', e);
     return [];

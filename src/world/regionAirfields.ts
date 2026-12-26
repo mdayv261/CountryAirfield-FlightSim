@@ -143,7 +143,7 @@ export function createRegionAirfields(): THREE.Group {
     add(near, walls, 0xc9c5bb);
 
     // Far away the coarser terrain can stand a little above the true level, so lift the strips.
-    add(far, runways('grass', 4), SURFACES.grassLight);
+    add(far, runways('grass', 5), SURFACES.grassLight);
     add(far, runways('sealed', 4), SURFACES.asphalt);
 
     const lod = new THREE.LOD();

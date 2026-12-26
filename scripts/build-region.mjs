@@ -246,6 +246,11 @@ console.log(`roads.bin ${(size / 1e3).toFixed(0)} kB: ${roads.length} roads`);
 // Other airfields, drawn from OpenStreetMap, with Mike's corrections.
 // Output public/region/airfields.json in sim metres.
 const FIELDS = [
+  { name: 'Avalon', lat: -38.039, lon: 144.469, reach: 2500, outer: true },
+  { name: 'Bacchus Marsh', lat: -37.732, lon: 144.424, reach: 1500, outer: true },
+  { name: 'Riddells Creek', lat: -37.4799, lon: 144.7214, reach: 900, outer: true },
+  { name: 'Kyneton', lat: -37.2225, lon: 144.445, reach: 1200, outer: true },
+  { name: 'Point Cook', lat: -37.932, lon: 144.753, reach: 1500 },
   { name: 'Moorabbin', lat: -37.9779, lon: 145.1003, reach: 1300 },
   // Grass, as Mike remembers it (the operator now lists 04/22 as bitumen).
   { name: 'Tooradin', lat: -38.216, lon: 145.4235, reach: 900, surface: 'grass' },
@@ -259,12 +264,19 @@ const mapped = (await elements('airfields.json')).map((e) => ({
   pts: (e.geometry ?? (e.lat ? [e] : [])).map(toSimXZ).map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]),
 })).filter((e) => e.pts.length);
 
+const outerDem = await readDem('dem-outer.tif');
+const demAt = (lon, lat) => nearDem(lon, lat) ?? wideDem(lon, lat) ?? outerDem(lon, lat) ?? 0;
+const mappedOuter = (await elements('airfields-outer.json')).map((e) => ({
+  tags: e.tags ?? {},
+  pts: (e.geometry ?? (e.lat ? [e] : [])).map(toSimXZ).map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]),
+})).filter((e) => e.pts.length);
 const airfields = FIELDS.map((f) => {
   const [px, pz] = toSimXZ(f);
   const centre = [px + (f.shift?.[0] ?? 0), pz + (f.shift?.[1] ?? 0)];
-  const near = mapped.filter((e) => Math.hypot(e.pts[0][0] - centre[0], e.pts[0][1] - centre[1]) < f.reach);
+  const near = (f.outer ? mappedOuter : mapped).filter((e) => Math.hypot(e.pts[0][0] - centre[0], e.pts[0][1] - centre[1]) < f.reach);
   const of = (kind) => near.filter((e) => e.tags.aeroway === kind);
-  let runways = of('runway').map((e) => ({
+  // Only numbered runways (such as 09/27) at the outer fields; others are private strips nearby.
+  let runways = of('runway').filter((e) => !f.outer || /\d\d[LR]?\/\d\d/.test(e.tags.ref ?? '')).map((e) => ({
     ref: e.tags.ref ?? '',
     surface: f.surface ?? (e.tags.surface === 'grass' ? 'grass' : 'sealed'),
     width: Number(e.tags.width) || (e.tags.surface === 'grass' ? 18 : 24),
@@ -281,12 +293,13 @@ const airfields = FIELDS.map((f) => {
   // The field is levelled to the middle value of the ground along its runways.
   const heights = runways.flatMap((r) => r.line.map(([x, z]) => {
     const [lon, lat] = toLonLat(x, z);
-    return nearDem(lon, lat) ?? wideDem(lon, lat) ?? 0;
+    return demAt(lon, lat);
   })).sort((p, q) => p - q);
   return {
     name: f.name,
     elevation: Math.round(Math.max(2, heights[Math.floor(heights.length / 2)]) * 10) / 10,
-    flat: { minX: Math.min(...xs) - 150, maxX: Math.max(...xs) + 150, minZ: Math.min(...zs) - 150, maxZ: Math.max(...zs) + 150 },
+    // Beyond 60 km the ground mesh is coarser, so a wider area is levelled.
+    flat: ((m) => ({ minX: Math.min(...xs) - m, maxX: Math.max(...xs) + m, minZ: Math.min(...zs) - m, maxZ: Math.max(...zs) + m }))(f.outer ? 500 : 150),
     runways,
     taxiways: of('taxiway').map((e) => simplify(e.pts, 1)),
     aprons: of('apron').filter((e) => e.pts.length > 3).map((e) => e.pts),
@@ -299,3 +312,154 @@ await writeFile(new URL('airfields.json', OUT), JSON.stringify(airfields));
 for (const a of airfields) {
   console.log(`${a.name}: ${a.runways.map((r) => `${r.ref} ${r.surface}`).join(', ')}; ${a.buildings.length} buildings; ${a.elevation} m`);
 }
+
+// Stage 3: built-up areas and the naval base.
+// public/region/urban.bin: one byte per wide-grid cell (0 open, 1 houses, 2 commercial/industrial).
+// public/region/places.json: the outline of HMAS Cerberus and the centre of the West Head range.
+const urban = new Uint8Array(wide.n * wide.n);
+for (const e of await elements('towns.json')) {
+  const use = e.tags?.landuse;
+  if (e.type !== 'way' || !use || !e.geometry) continue;
+  const pts = e.geometry.map(toSimXZ).map(([x, z]) => [(x + WIDE.half) / WIDE.cell, (z + WIDE.half) / WIDE.cell]);
+  const zs = pts.map((p) => p[1]);
+  for (let j = Math.max(0, Math.ceil(Math.min(...zs))); j <= Math.min(wide.n - 1, Math.floor(Math.max(...zs))); j++) {
+    const xs = [];
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, az] = pts[k - 1], [bx, bz] = pts[k];
+      if (az > j !== bz > j) xs.push(ax + ((j - az) / (bz - az)) * (bx - ax));
+    }
+    xs.sort((p, q) => p - q);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      for (let i = Math.max(0, Math.ceil(xs[k])); i <= Math.min(wide.n - 1, Math.floor(xs[k + 1])); i++) {
+        if (!wide.water[j * wide.n + i]) urban[j * wide.n + i] = use === 'residential' ? 1 : 2;
+      }
+    }
+  }
+}
+await writeFile(new URL('urban.bin', OUT), urban);
+const marks = await elements('landmarks.json');
+const outline = (name) => {
+  const way = marks.find((e) => e.tags?.name === name && e.geometry);
+  if (!way) throw new Error(`${name} not found`);
+  return way.geometry.map(toSimXZ).map(([x, z]) => [Math.round(x), Math.round(z)]);
+};
+const range = outline('West Head Gunnery Range');
+await writeFile(new URL('places.json', OUT), JSON.stringify({
+  cerberus: outline('HMAS Cerberus'),
+  westHead: [0, 1].map((k) => Math.round(range.reduce((s, p) => s + p[k], 0) / range.length)),
+}));
+console.log(`urban.bin: ${urban.filter((v) => v).length} built-up cells`);
+
+// Wider map: +/- 144 km on a 400 m grid, used beyond the 60 km square.
+// public/region/outer.bin: Int16 heights (decimetres), Uint8 water, Uint8 built-up.
+const OUTER = { half: 144000, cell: 400 };
+const waterOuter = await elements('coast-water-outer.json');
+const far = grid(OUTER, waterMask(OUTER.half, OUTER.cell, waterOuter, SEEDS), OUTER.half, OUTER.cell);
+function grid2(lon, lat) {
+  const [x, z] = toSimXZ({ lon, lat });
+  return far.water[Math.round((z + OUTER.half) / OUTER.cell) * far.n + Math.round((x + OUTER.half) / OUTER.cell)] === 1;
+}
+for (const [name, lon, lat, wet] of [['Corio Bay', 144.45, -38.11, true], ['Geelong', 144.33, -38.17, false], ['Kyneton', 144.45, -37.25, false], ['Mansfield', 146.09, -37.05, false]]) {
+  if (grid2(lon, lat) !== wet) throw new Error(`land/water wrong at ${name}`);
+}
+// The DEM for the near square is finer, so use it where the two overlap.
+for (let j = 0; j < far.n; j++) {
+  for (let i = 0; i < far.n; i++) {
+    const [lon, lat] = toLonLat(-OUTER.half + i * OUTER.cell, -OUTER.half + j * OUTER.cell);
+    far.heights[j * far.n + i] = Math.round(demAt(lon, lat) * 10);
+  }
+}
+const farUrban = new Uint8Array(far.n * far.n);
+for (const e of await elements('towns-outer.json')) {
+  const use = e.tags?.landuse;
+  if (e.type !== 'way' || !use || !e.geometry) continue;
+  const pts = e.geometry.map(toSimXZ).map(([x, z]) => [(x + OUTER.half) / OUTER.cell, (z + OUTER.half) / OUTER.cell]);
+  const zs = pts.map((p) => p[1]);
+  for (let j = Math.max(0, Math.ceil(Math.min(...zs))); j <= Math.min(far.n - 1, Math.floor(Math.max(...zs))); j++) {
+    const xs = [];
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, az] = pts[k - 1], [bx, bz] = pts[k];
+      if (az > j !== bz > j) xs.push(ax + ((j - az) / (bz - az)) * (bx - ax));
+    }
+    xs.sort((p, q) => p - q);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      for (let i = Math.max(0, Math.ceil(xs[k])); i <= Math.min(far.n - 1, Math.floor(xs[k + 1])); i++) {
+        if (!far.water[j * far.n + i]) farUrban[j * far.n + i] = use === 'residential' ? 1 : 2;
+      }
+    }
+  }
+}
+await writeFile(new URL('outer.bin', OUT), Buffer.concat([far.heights, far.water, farUrban].map(bytes)));
+
+/** Pack lines as public/region/roads*.bin, in units of `unit` metres. */
+function pack(list, unit) {
+  const out = Buffer.alloc(4 + list.reduce((n, r) => n + 4 + 4 * r.pts.length, 0));
+  let o = out.writeUInt32LE(list.length, 0);
+  for (const r of list) {
+    o = out.writeUInt8(r.cls, o);
+    o = out.writeUInt8(0, o);
+    o = out.writeUInt16LE(r.pts.length, o);
+    for (const [x, z] of r.pts) {
+      o = out.writeInt16LE(Math.round(x / unit), o);
+      o = out.writeInt16LE(Math.round(z / unit), o);
+    }
+  }
+  return out;
+}
+
+const farRoads = [];
+for (const way of await elements('roads-outer.json')) {
+  const cls = CLASS[way.tags?.highway];
+  if (cls === undefined || !way.geometry) continue;
+  const pts = way.geometry.map(toSimXZ);
+  let run = [];
+  const flush = () => { if (run.length > 1) farRoads.push({ cls, pts: simplify(run, 30) }); run = []; };
+  for (let k = 1; k < pts.length; k++) {
+    const reach = Math.max(...[pts[k - 1], pts[k]].flat().map(Math.abs));
+    if (reach < 59900 || reach > 143000) { flush(); continue; }
+    if (!run.length) run.push(pts[k - 1]);
+    run.push(pts[k]);
+  }
+  flush();
+}
+await writeFile(new URL('roads-outer.bin', OUT), pack(farRoads, 5));
+
+// Patterson River (class 5), Phillip Island circuit (6) and Mornington Racecourse (7)
+// are drawn the same way as roads, so they join roads.bin.
+const features = await elements('features.json');
+const geometries = (e) => (e.geometry ? [e.geometry] : (e.members ?? []).map((m) => m.geometry).filter(Boolean));
+const extra = [];
+const addLines = (cls, list) => {
+  if (!list.length) throw new Error(`nothing found for line class ${cls}`);
+  for (const e of list) for (const g of geometries(e)) extra.push({ cls, pts: simplify(g.filter(Boolean).map(toSimXZ), 3) });
+};
+const close = (e, lat, lon) => {
+  const p = geometries(e)[0]?.[0];
+  return p && Math.hypot((p.lat - lat) * 111, (p.lon - lon) * 87) < 2.5;
+};
+addLines(5, features.filter((e) => e.tags?.waterway === 'river' && e.tags.name === 'Patterson River'));
+addLines(6, features.filter((e) => e.tags?.highway === 'raceway' && close(e, -38.503, 145.233) && !/kart/i.test(e.tags.name ?? '')));
+addLines(7, features.filter((e) => e.tags?.sport === 'horse_racing' && e.tags.leisure === 'track' && close(e, -38.237, 145.069)));
+await writeFile(new URL('roads.bin', OUT), pack([...roads, ...extra], 2));
+
+// Shopping centres and the two big bridges.
+const places = JSON.parse(await readFile(new URL('places.json', OUT)));
+places.malls = features.filter((e) => e.tags?.shop === 'mall' && /^(Chadstone Shopping Centre|Westfield Southland)$/.test(e.tags.name ?? '') && e.geometry)
+  .map((e) => e.geometry.map(toSimXZ).map(([x, z]) => [Math.round(x), Math.round(z)]));
+if (places.malls.length < 2) throw new Error('shopping centres not found');
+const allRoads = await elements('roads.json');
+/** The two ends of a bridge: the mapped deck points furthest apart. */
+const bridge = (name, height, match) => {
+  const pts = allRoads.filter((e) => e.tags?.bridge && e.geometry && match(e)).flatMap((e) => e.geometry.map(toSimXZ));
+  if (!pts.length) throw new Error(`${name} not found`);
+  const furthest = (from) => pts.reduce((a, b) => (Math.hypot(b[0] - from[0], b[1] - from[1]) > Math.hypot(a[0] - from[0], a[1] - from[1]) ? b : a));
+  const a = furthest(pts[0]);
+  return { name, height, ends: [a, furthest(a)].map((p) => p.map(Math.round)) };
+};
+places.bridges = [
+  bridge('West Gate Bridge', 55, (e) => /West Gate Bridge/.test(`${e.tags['bridge:name'] ?? ''} ${e.tags.name ?? ''}`)),
+  bridge('San Remo Bridge', 12, (e) => e.tags.name === 'Phillip Island Road' && close(e, -38.5201, 145.367)),
+];
+await writeFile(new URL('places.json', OUT), JSON.stringify(places));
+console.log(`outer.bin ${far.n} x ${far.n}; ${farRoads.length} far roads; ${extra.length} extra lines`);
+console.log(places.bridges.map((b) => `${b.name} ${Math.round(Math.hypot(b.ends[1][0] - b.ends[0][0], b.ends[1][1] - b.ends[0][1]))} m`).join(', '));

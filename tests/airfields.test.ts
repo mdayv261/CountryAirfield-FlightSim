@@ -7,7 +7,11 @@ import { onRoad, parseRoads, setRoads } from '../src/world/roads';
 import { setAirfields, type RegionAirfield } from '../src/world/regionAirfields';
 
 const bytes = readFileSync('public/region/terrain.bin');
-const region = new Region(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+const far = readFileSync('public/region/outer.bin');
+const region = new Region(
+  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+  far.buffer.slice(far.byteOffset, far.byteOffset + far.byteLength),
+);
 const fields = JSON.parse(readFileSync('public/region/airfields.json', 'utf8')) as RegionAirfield[];
 
 beforeAll(() => {
@@ -32,8 +36,8 @@ function* along(line: [number, number][]): Generator<[number, number]> {
 }
 
 describe('other airfields', () => {
-  it('has all three', () => {
-    expect(fields.map((f) => f.name)).toEqual(['Moorabbin', 'Tooradin', 'Phillip Island']);
+  it('has all eight', () => {
+    expect(fields.map((f) => f.name)).toEqual(['Avalon', 'Bacchus Marsh', 'Riddells Creek', 'Kyneton', 'Point Cook', 'Moorabbin', 'Tooradin', 'Phillip Island']);
   });
 
   it('has dry, level runways', () => {
@@ -58,7 +62,7 @@ describe('other airfields', () => {
     for (const f of fields) {
       const r = f.runways[0];
       const [a, b] = [r.line[0], r.line[1]];
-      const want = f.name === 'Moorabbin' ? 'asphalt' : 'grass';
+      const want = r.surface === 'sealed' ? 'asphalt' : 'grass';
       expect(surfaceAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), f.name).toBe(want);
     }
   });

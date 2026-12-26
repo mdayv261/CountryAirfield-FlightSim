@@ -53,6 +53,30 @@ const JOBS = [
     ...overpass('nwr["aeroway"="aerodrome"];nwr["landuse"="military"];nwr["military"];node["natural"="peak"]["name"];') },
 ];
 
+// The wider map: +/- 145 km, with less detail beyond 60 km.
+const WIDER = 145;
+const wider = box(WIDER);
+const WIDE_AREA = `[out:json][timeout:240][maxsize:1073741824][bbox:${wider.south},${wider.west},${wider.north},${wider.east}];`;
+const query = (data) => ({
+  url: 'https://overpass-api.de/api/interpreter',
+  init: { method: 'POST', body: new URLSearchParams({ data }) },
+});
+
+JOBS.push(
+  { file: 'dem-outer.tif', label: 'Terrain, 290 km square (145 m grid)', url: dem(WIDER, 2000) },
+  { file: 'coast-water-outer.json', label: 'Coastline, lakes and reservoirs, wider map',
+    ...query(`${WIDE_AREA}(way["natural"="coastline"];way["natural"="water"]["name"];relation["natural"="water"]["name"];);out geom qt;`) },
+  { file: 'roads-outer.json', label: 'Freeways and highways, wider map',
+    ...query(`${WIDE_AREA}way["highway"~"^(motorway|trunk|primary)$"];out geom qt;`) },
+  { file: 'towns-outer.json', label: 'Towns and built-up areas, wider map',
+    ...query(`${WIDE_AREA}(node["place"~"^(city|town|suburb|village)$"];way["landuse"~"^(residential|commercial|industrial)$"];);out geom qt;`) },
+  { file: 'airfields-outer.json', label: 'Aerodromes, wider map',
+    ...query(`${WIDE_AREA}nwr["aeroway"="aerodrome"];out geom qt;(way["aeroway"~"^(runway|taxiway|apron|hangar)$"];);out geom qt;`) },
+  { file: 'features.json', label: 'Patterson River, racecourse, race circuit and shopping centres',
+    ...query(`${AREA}(way["waterway"="river"]["name"="Patterson River"];nwr["natural"="water"]["name"~"Patterson"];` +
+      'way["highway"="raceway"];nwr["sport"="horse_racing"];nwr["shop"="mall"];);out geom qt;') },
+);
+
 const size = async (url) => (await stat(url).catch(() => null))?.size ?? 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

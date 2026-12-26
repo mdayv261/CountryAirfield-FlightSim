@@ -1,6 +1,7 @@
 import { loadRegion, setRegion } from './world/region';
+import { loadTowns } from './world/towns';
 import { loadAirfields, setAirfields } from './world/regionAirfields';
-import { loadRoads, setRoads } from './world/roads';
+import { loadRoads, setOuterRoads, setRoads } from './world/roads';
 import * as THREE from 'three';
 import { GameLoop } from './core/GameLoop';
 import { createScene } from './world/createScene';
@@ -56,9 +57,11 @@ const settings = loadSettings();
 const saveNow = () => saveSettings(settings);
 
 // The 60 km of real country must be in place before the world is built.
-setRegion(await loadRegion(`${import.meta.env.BASE_URL}region/terrain.bin`));
+setRegion(await loadRegion(`${import.meta.env.BASE_URL}region/terrain.bin`, `${import.meta.env.BASE_URL}region/outer.bin`));
 setRoads(await loadRoads(`${import.meta.env.BASE_URL}region/roads.bin`));
+setOuterRoads(await loadRoads(`${import.meta.env.BASE_URL}region/roads-outer.bin`, 5));
 setAirfields(await loadAirfields(`${import.meta.env.BASE_URL}region/airfields.json`));
+await loadTowns(`${import.meta.env.BASE_URL}region/`);
 const world = createScene(window.innerWidth / window.innerHeight, settings.timeOfDay);
 const { scene, camera, heightfield, windsock, windsocks } = world;
 const groundAt = (x: number, z: number) => heightfield.heightAt(x, z);
@@ -381,6 +384,8 @@ const loop = new GameLoop({
     if (blockMesh.object.parent) blockMesh.update(alpha);
 
     const drawStart = performance.now();
+    world.labels.update(camera.position);
+    world.towns.update(camera.position);
     renderer.render(scene, camera);
     cpu.renderMs = performance.now() - drawStart;
     cpu.frameMs = drawStart - frameStart;
@@ -458,6 +463,7 @@ keyboard.onPress('KeyL', resetToThreshold);
   }),
 );
 keyboard.onPress('KeyM', () => measure.mark());
+keyboard.onPress('KeyY', () => world.labels.toggle());
 keyboard.onPress('KeyH', () => inspect.toggleHelp());
 keyboard.onPress('KeyX', () => (world.axisMarker.visible = !world.axisMarker.visible));
 keyboard.onPress('KeyT', throwBlock);

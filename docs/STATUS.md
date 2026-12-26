@@ -365,6 +365,18 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Next: stage 3, towns and landmarks.
 
 ## Other airfields
-- Works: Moorabbin (5 sealed runways, taxiways, hangars, tower), Tooradin (04/22 and 14/32 grass) and Phillip Island (former grass 17/35, 900 m, at Newhaven), with windsocks and level ground for landing.
+- Works: RAAF Point Cook, Moorabbin (5 sealed runways, taxiways, hangars, tower), Tooradin (04/22 and 14/32 grass) and Phillip Island (former grass 17/35, 900 m, at Newhaven), with windsocks and level ground for landing.
 - Confirmed by Mike: Tooradin strips are grass; Phillip Island strip is 17/35, 900 m. Its position is estimated, about 380 m south of today's heliport to clear the road.
 - Known: buildings there are plain blocks without collision.
+
+## 60 km region, stage 3 of 3: towns and landmarks
+- Works: built-up areas coloured on the ground, houses drawn within 6 km; name labels with distance (Y toggles); HMAS Cerberus barracks, West Head range, masts on Arthurs Seat and Mount Dandenong.
+- Data: public/region/urban.bin and places.json (rebuild with `npm run build-region`).
+- Known: houses and masts are scenery only (no collision); building shapes are invented; frame rate over dense suburbs not yet checked on the Mac.
+
+## Map widened to about 145 km, labels within 5 NM
+- Works: coarse outer terrain, coastline, motorways and main roads to about 145 km; airfields at Avalon, Bacchus Marsh, Riddells Creek and Kyneton; the extra town names; Patterson River, Mornington Racecourse, Phillip Island GP circuit, West Gate and San Remo bridges, Chadstone and Southland.
+- Town and landmark labels now show only within 5 NM, with the distance in NM (Y toggles).
+- Inland of the 60 km square, high ground is drawn as forest only where it is hilly, so the plains show as farmland.
+- Data: public/region/outer.bin and roads-outer.bin (`npm run fetch-region`, then `npm run build-region`).
+- Known: outer area has 400 m detail, no houses or minor roads; bridges have no collision; Grovedale airfield not drawn (runway direction unknown); frame rate not yet checked on the Mac.
