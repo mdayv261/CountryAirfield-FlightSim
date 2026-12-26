@@ -3,6 +3,7 @@
 // and (c) OpenStreetMap contributors (coastline and lakes).
 import { FIELD_ELEVATION_M } from '../core/constants';
 import { smoothstep } from './noise';
+import { levelForAirfields } from './regionAirfields';
 import { toSim } from './tyabb';
 
 export const WIDE = { half: 60000, cell: 100 };
@@ -70,7 +71,8 @@ export class Region {
     const inside = INNER.half - Math.max(Math.abs(x), Math.abs(z));
     let h = this.wide.height(x, z);
     if (inside > 0) h += (this.inner.height(x, z) - h) * smoothstep(0, SEAM, inside);
-    return h - FIELD_ELEVATION_M;
+    // Level the other airfields (never raising the sea).
+    return this.water(x, z) ? h - FIELD_ELEVATION_M : levelForAirfields(x, z, h - FIELD_ELEVATION_M);
   }
 
   water(x: number, z: number): boolean {

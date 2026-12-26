@@ -3,13 +3,6 @@
 **Current stage:** 10 – Polish and packaging (complete 2026-10-20: 60+ fps, production build runs from npm run preview). Stage 8 flight notes deferred by the user (2026-10-20): to be added to docs/FLIGHT_NOTES.md later and resolved then.
 **Next stage:** none planned (Stage 8 flight notes deferred by the user)
 
-## 60 km region, stage 1 of 3: terrain and water (2026-12-26)
-- Real ground from the Geoscience Australia 1 second DEM (CC BY 4.0); coast and lakes from OpenStreetMap.
-- `npm run fetch-region` downloads into region-data/ (not in Git); `npm run build-region` writes public/region/terrain.bin.
-- 100 m grid to 60 km, 15 m within 3 km (level of detail in src/world/terrain.ts). Flat at y = 0 round the aerodrome.
-- Approximate: forest is drawn on all ground above 190 m; paddock colours are made up; clouds cover 22 km only.
-- To do: stage 2 main roads; stage 3 towns and landmarks. Frame rate not yet checked on the Mac.
-
 ## Tyabb airfield (2026-12-26)
 - The fictional field is replaced by Tyabb (YTYA); see CLAUDE.md "Airfield". The Stage 2 world notes below are history.
 - Sealed width 20 m and the western grass runway are from Mike (the Shire plan gives 10 m).
@@ -364,3 +357,14 @@
 
 ## Next step
 All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) whenever you add them.
+
+## 60 km region, stage 2 of 3: main roads
+- Works: freeways, highways, secondary and connector (OSM tertiary) roads from OpenStreetMap, in dark grey, to 60 km, laid on the terrain; no local streets beyond those already at the aerodrome. Trees are kept off them. Data: public/region/roads.bin (rebuild with `npm run build-region`).
+- Dotted lines over the sea removed (edge strips are no longer drawn over water).
+- Known: roads over water sit at water level (no bridge shapes); far roads are drawn wider than life so they stay visible; frame rate with roads not yet checked on the Mac.
+- Next: stage 3, towns and landmarks.
+
+## Other airfields
+- Works: Moorabbin (5 sealed runways, taxiways, hangars, tower), Tooradin (04/22 and 14/32 grass) and Phillip Island (former grass 17/35, 900 m, at Newhaven), with windsocks and level ground for landing.
+- Confirmed by Mike: Tooradin strips are grass; Phillip Island strip is 17/35, 900 m. Its position is estimated, about 380 m south of today's heliport to clear the road.
+- Known: buildings there are plain blocks without collision.

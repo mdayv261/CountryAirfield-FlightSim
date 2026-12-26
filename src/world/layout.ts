@@ -66,7 +66,7 @@ export const SURFACES = {
   taxiway: 0xaaa393,
   apron: 0x98958c,
   concrete: 0xbfbdb5,
-  road: 0x55585c,
+  road: 0x45474b,
   quarry: 0xbdb3a0,
   marking: 0xeeeeea,
   /** Mown grass runway: alternating light/dark mowing stripes along its length. */
@@ -79,6 +79,17 @@ export const SURFACES = {
 
 /** Gravel pit beside the field, west of runway 17/35 (from the air). */
 export const QUARRY = rect(-245, -400, 110, 270);
+
+/** Regional roads by class: freeway, highway, secondary, slip lane, connector road. */
+export const ROAD_STYLE = {
+  width: [13, 11, 9, 7, 8],
+  colour: [0x45474b, 0x45474b, 0x45474b, 0x45474b, 0x45474b],
+  /** Height above the ground for each terrain detail level, and how much wider far roads are drawn. */
+  innerLift: 0.2,
+  innerWiden: 1,
+  lift: [1, 4, 8],
+  widen: [1.4, 2.2, 3],
+};
 
 export const MARKERS = {
   coneSpacing: 50,

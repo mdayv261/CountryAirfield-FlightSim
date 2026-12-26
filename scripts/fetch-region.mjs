@@ -39,6 +39,12 @@ const JOBS = [
   { file: 'dem-near.tif', label: 'Terrain near Tyabb, 20 km square (26 m grid)', url: dem(10, 768) },
   { file: 'roads.json', label: 'Freeways, highways and main roads',
     ...overpass('way["highway"~"^(motorway|trunk|primary|secondary)(_link)?$"];') },
+  { file: 'roads-connector.json', label: 'Connector roads (the level below secondary)',
+    ...overpass('way["highway"~"^tertiary(_link)?$"];') },
+  { file: 'airfields.json', label: 'Runways, taxiways, aprons and hangars at the aerodromes',
+    url: 'https://overpass-api.de/api/interpreter',
+    init: { method: 'POST', body: new URLSearchParams({ data: `${AREA}way["aeroway"="aerodrome"];map_to_area->.a;` +
+      '(way["aeroway"~"^(runway|taxiway|apron|hangar|terminal)$"];node["aeroway"="windsock"];way["building"](area.a););out geom qt;' }) } },
   { file: 'coast-water.json', label: 'Coastline, bays and named water',
     ...overpass('way["natural"="coastline"];way["natural"="water"]["name"];relation["natural"="water"]["name"];') },
   { file: 'towns.json', label: 'Town names and built-up areas',

@@ -4,6 +4,7 @@ import { createBuildings, type Footprint } from './buildings';
 import { createClouds } from './clouds';
 import { SKY } from './layout';
 import { getRegion } from './region';
+import { createRegionAirfields, getAirfields } from './regionAirfields';
 import { toSim, WINDSOCK_POINTS } from './tyabb';
 import { createSky, sunDirection } from './sky';
 import { sunLight, sunPosition } from './sun';
@@ -66,6 +67,7 @@ export function createScene(aspect: number, hour: number): WorldScene {
   const heightfield = new Heightfield();
   scene.add(createTerrainMesh(heightfield), getRegion() ? createRegionTerrain() : createSkirt(), createDamWater());
   scene.add(createAirfield());
+  if (getRegion()) scene.add(createRegionAirfields());
 
   const { mesh: buildings, footprints } = createBuildings();
   scene.add(buildings);
@@ -73,6 +75,18 @@ export function createScene(aspect: number, hour: number): WorldScene {
     const [x, z] = toSim(point);
     return new Windsock(new THREE.Vector3(x, 0, z));
   });
+  // One windsock beside the first runway of each of the other airfields.
+  if (getRegion()) {
+    for (const field of getAirfields()) {
+      const { line, width } = field.runways[0];
+      const [a, b] = [line[0], line[line.length - 1]];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const off = width / 2 + 25;
+      const x = (a[0] + b[0]) / 2 - ((b[1] - a[1]) / len) * off;
+      const z = (a[1] + b[1]) / 2 + ((b[0] - a[0]) / len) * off;
+      windsocks.push(new Windsock(new THREE.Vector3(x, getRegion()!.height(x, z), z)));
+    }
+  }
   const windsock = windsocks[0];
   for (const w of windsocks) scene.add(w.object);
 

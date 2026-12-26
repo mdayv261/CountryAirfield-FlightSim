@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DAM, TERRAIN } from './layout';
 import { fbm, mulberry32, smoothstep, valueNoise } from './noise';
+import { ROAD_STYLE } from './layout';
 import { getRegion, INNER, WIDE } from './region';
+import { getRoads, RoadStrips, splitOnGrid, type Road, type Surface } from './roads';
 
 /**
  * Distance from (x, z) to the nearest point of an axis-aligned rectangle (0 inside it).
@@ -232,7 +234,9 @@ function chunkMesh(x0: number, z0: number, step: number, material: THREE.Materia
       const x = x0 + ex * CHUNK + dx * k * cell;
       const z = z0 + ez * CHUNK + dz * k * cell;
       const now: [number, number] = [vertex(x, z), vertex(x, z, CURTAIN)];
-      if (prev) index.push(prev[0], now[0], prev[1], now[0], now[1], prev[1]);
+      // No curtain over open water: the sea is flat, so there is no crack to hide.
+      const sea = prev && getRegion()!.water(x, z) && getRegion()!.water(x - dx * cell, z - dz * cell);
+      if (prev && !sea) index.push(prev[0], now[0], prev[1], now[0], now[1], prev[1]);
       prev = now;
     }
   }
@@ -244,6 +248,62 @@ function chunkMesh(x0: number, z0: number, step: number, material: THREE.Materia
   return new THREE.Mesh(geom, material);
 }
 
+/** Height of the triangles of a region grid with spacing `cell`, as chunkMesh() draws them. */
+export function gridSurface(cell: number): Surface {
+  const nodes = new Map<number, number>();
+  const node = (i: number, j: number) => {
+    const key = (i + 100000) * 200000 + j;
+    let h = nodes.get(key);
+    if (h === undefined) nodes.set(key, (h = terrainHeight(i * cell, j * cell)));
+    return h;
+  };
+  return (x, z) => {
+    const i = Math.floor(x / cell);
+    const j = Math.floor(z / cell);
+    const fx = x / cell - i;
+    const fz = z / cell - j;
+    if (fx + fz <= 1) return node(i, j) + (node(i + 1, j) - node(i, j)) * fx + (node(i, j + 1) - node(i, j)) * fz;
+    const h11 = node(i + 1, j + 1);
+    return h11 + (node(i, j + 1) - h11) * (1 - fx) + (node(i + 1, j) - h11) * (1 - fz);
+  };
+}
+
+/** Lay the roads on each chunk, once for every detail level the chunk has. */
+function addRoads(chunks: Map<string, THREE.Mesh[]>, roads: Road[]): void {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const inner = gridSurface(INNER.cell);
+  LEVELS.forEach(([step], level) => {
+    const wide = gridSurface(WIDE.cell * step);
+    const strips = new Map<string, RoadStrips>();
+    const piece = (a: [number, number], b: [number, number], cls: number) => {
+      const mx = (a[0] + b[0]) / 2;
+      const mz = (a[1] + b[1]) / 2;
+      const x0 = Math.floor(mx / CHUNK) * CHUNK;
+      const z0 = Math.floor(mz / CHUNK) * CHUNK;
+      const key = `${x0},${z0}`;
+      if (!chunks.get(key)?.[level]) return;
+      if (!strips.has(key)) strips.set(key, new RoadStrips(x0 + CHUNK / 2, z0 + CHUNK / 2));
+      const near = Math.max(Math.abs(mx), Math.abs(mz)) < INNER.half;
+      strips.get(key)!.add(a, b, cls, near ? inner : wide, near ? ROAD_STYLE.innerLift : ROAD_STYLE.lift[level], near ? ROAD_STYLE.innerWiden : ROAD_STYLE.widen[level]);
+    };
+    for (const { cls, line } of roads) {
+      const pts = splitOnGrid(line, WIDE.cell * step);
+      for (let k = 1; k < pts.length; k++) {
+        const [a, b] = [pts[k - 1], pts[k]];
+        // Near the aerodrome the ground mesh is finer, so split again on its grid.
+        if (Math.max(Math.abs(a[0] + b[0]), Math.abs(a[1] + b[1])) / 2 < INNER.half) {
+          const fine = splitOnGrid([a, b], INNER.cell);
+          for (let i = 1; i < fine.length; i++) piece(fine[i - 1], fine[i], cls);
+        } else piece(a, b, cls);
+      }
+    }
+    for (const [key, s] of strips) {
+      const mesh = s.mesh(material);
+      if (mesh) chunks.get(key)![level].add(mesh);
+    }
+  });
+}
+
 /**
  * The country from the inner mesh out to 60 km, in chunks that lose detail with distance.
  * The four chunks round the aerodrome stay fine so the join with the inner mesh is exact.
@@ -251,16 +311,23 @@ function chunkMesh(x0: number, z0: number, step: number, material: THREE.Materia
 export function createRegionTerrain(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'region-terrain';
+  const chunks = new Map<string, THREE.Mesh[]>();
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
   for (let z0 = -WIDE.half; z0 < WIDE.half; z0 += CHUNK) {
     for (let x0 = -WIDE.half; x0 < WIDE.half; x0 += CHUNK) {
       const central = (x0 === 0 || x0 === -CHUNK) && (z0 === 0 || z0 === -CHUNK);
       const lod = new THREE.LOD();
       lod.position.set(x0 + CHUNK / 2, 0, z0 + CHUNK / 2);
-      for (const [step, from] of central ? LEVELS.slice(0, 1) : LEVELS) lod.addLevel(chunkMesh(x0, z0, step, material), from);
+      const meshes: THREE.Mesh[] = [];
+      for (const [step, from] of central ? LEVELS.slice(0, 1) : LEVELS) {
+        meshes.push(chunkMesh(x0, z0, step, material));
+        lod.addLevel(meshes[meshes.length - 1], from);
+      }
+      chunks.set(`${x0},${z0}`, meshes);
       group.add(lod);
     }
   }
+  addRoads(chunks, getRoads());
   return group;
 }
 

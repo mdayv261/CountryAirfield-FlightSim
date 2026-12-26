@@ -176,3 +176,126 @@ const file = Buffer.concat([wide.heights, wide.water, inner.heights, inner.water
 await writeFile(new URL('terrain.bin', OUT), file);
 console.log(`terrain.bin ${(file.length / 1e6).toFixed(1)} MB: wide ${wide.n} x ${wide.n}, inner ${inner.n} x ${inner.n}`);
 console.log(`water: ${((100 * wide.water.reduce((a, b) => a + b, 0)) / wide.water.length).toFixed(1)}% of the wide square`);
+
+// Main roads only: motorways, highways (trunk/primary) and secondary roads.
+// Output public/region/roads.bin: Uint32 road count, then for each road
+// Uint8 class, Uint8 unused, Uint16 points, and Int16 x, z pairs in units of 2 m.
+const CLASS = { motorway: 0, trunk: 1, primary: 1, secondary: 2, motorway_link: 3, trunk_link: 3, primary_link: 3, secondary_link: 3, tertiary: 4, tertiary_link: 3 };
+/** The roads beside the aerodrome are already drawn from src/world/tyabb.ts. */
+const AIRFIELD_BOX = { minX: -860, maxX: 895, minZ: -800, maxZ: 770 };
+
+const toSimXZ = ({ lon, lat }) => {
+  const dx = (lon - LON) * KX - ORIGIN_X, dz = (LAT - lat) * KZ - ORIGIN_Z;
+  return [dx + SKEW * dz, dz - SKEW * dx];
+};
+
+/** Douglas-Peucker: drop points that lie within `tol` metres of the simplified line. */
+function simplify(p, tol) {
+  if (p.length < 3) return p;
+  const [ax, az] = p[0], [bx, bz] = p[p.length - 1];
+  const len2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1;
+  let worst = 0, at = 0;
+  for (let i = 1; i < p.length - 1; i++) {
+    const t = Math.max(0, Math.min(1, ((p[i][0] - ax) * (bx - ax) + (p[i][1] - az) * (bz - az)) / len2));
+    const d = Math.hypot(p[i][0] - ax - t * (bx - ax), p[i][1] - az - t * (bz - az));
+    if (d > worst) { worst = d; at = i; }
+  }
+  if (worst <= tol) return [p[0], p[p.length - 1]];
+  return [...simplify(p.slice(0, at + 1), tol).slice(0, -1), ...simplify(p.slice(at), tol)];
+}
+
+const roads = [];
+// Connector roads are a separate, optional download.
+const connectors = await elements('roads-connector.json').catch(() => {
+  console.log('roads-connector.json not found: run npm run fetch-region to add connector roads');
+  return [];
+});
+for (const way of [...(await elements('roads.json')), ...connectors]) {
+  const cls = CLASS[way.tags?.highway];
+  if (cls === undefined || !way.geometry) continue;
+  const pts = way.geometry.map(toSimXZ);
+  // Cut the road where it leaves the 60 km square or passes the aerodrome.
+  let run = [];
+  const flush = () => { if (run.length > 1) roads.push({ cls, pts: simplify(run, 5) }); run = []; };
+  for (let k = 1; k < pts.length; k++) {
+    const [x0, z0] = pts[k - 1], [x1, z1] = pts[k];
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2, b = AIRFIELD_BOX;
+    const keep = Math.max(Math.abs(x0), Math.abs(z0), Math.abs(x1), Math.abs(z1)) < 59900
+      && !(x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ);
+    if (!keep) { flush(); continue; }
+    if (!run.length) run.push(pts[k - 1]);
+    run.push(pts[k]);
+  }
+  flush();
+}
+const size = 4 + roads.reduce((n, r) => n + 4 + 4 * r.pts.length, 0);
+const out = Buffer.alloc(size);
+let o = out.writeUInt32LE(roads.length, 0);
+for (const r of roads) {
+  o = out.writeUInt8(r.cls, o);
+  o = out.writeUInt8(0, o);
+  o = out.writeUInt16LE(r.pts.length, o);
+  for (const [x, z] of r.pts) {
+    o = out.writeInt16LE(Math.round(x / 2), o);
+    o = out.writeInt16LE(Math.round(z / 2), o);
+  }
+}
+await writeFile(new URL('roads.bin', OUT), out);
+console.log(`roads.bin ${(size / 1e3).toFixed(0)} kB: ${roads.length} roads`);
+
+// Other airfields, drawn from OpenStreetMap, with Mike's corrections.
+// Output public/region/airfields.json in sim metres.
+const FIELDS = [
+  { name: 'Moorabbin', lat: -37.9779, lon: 145.1003, reach: 1300 },
+  // Grass, as Mike remembers it (the operator now lists 04/22 as bitumen).
+  { name: 'Tooradin', lat: -38.216, lon: 145.4235, reach: 900, surface: 'grass' },
+  // Mike's description of the former grass runway: 17/35 (182 deg true), 900 m. Position is estimated.
+  { name: 'Phillip Island', lat: -38.5207, lon: 145.328, reach: 600, strip: { ref: '17/35', bearing: 182, length: 900, width: 30 },
+    // Centred 380 m south of today's heliport so the strip clears the main road.
+    shift: [-40, 380] },
+];
+const mapped = (await elements('airfields.json')).map((e) => ({
+  tags: e.tags ?? {},
+  pts: (e.geometry ?? (e.lat ? [e] : [])).map(toSimXZ).map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]),
+})).filter((e) => e.pts.length);
+
+const airfields = FIELDS.map((f) => {
+  const [px, pz] = toSimXZ(f);
+  const centre = [px + (f.shift?.[0] ?? 0), pz + (f.shift?.[1] ?? 0)];
+  const near = mapped.filter((e) => Math.hypot(e.pts[0][0] - centre[0], e.pts[0][1] - centre[1]) < f.reach);
+  const of = (kind) => near.filter((e) => e.tags.aeroway === kind);
+  let runways = of('runway').map((e) => ({
+    ref: e.tags.ref ?? '',
+    surface: f.surface ?? (e.tags.surface === 'grass' ? 'grass' : 'sealed'),
+    width: Number(e.tags.width) || (e.tags.surface === 'grass' ? 18 : 24),
+    line: simplify(e.pts, 1),
+  }));
+  if (f.strip) {
+    const a = (f.strip.bearing * Math.PI) / 180;
+    const [dx, dz] = [(Math.sin(a) * f.strip.length) / 2, (-Math.cos(a) * f.strip.length) / 2];
+    runways = [{ ref: f.strip.ref, surface: 'grass', width: f.strip.width,
+      line: [[centre[0] - dx, centre[1] - dz], [centre[0] + dx, centre[1] + dz]] }];
+  }
+  if (!runways.length) throw new Error(`${f.name}: no runway found`);
+  const xs = runways.flatMap((r) => r.line.map((p) => p[0])), zs = runways.flatMap((r) => r.line.map((p) => p[1]));
+  // The field is levelled to the middle value of the ground along its runways.
+  const heights = runways.flatMap((r) => r.line.map(([x, z]) => {
+    const [lon, lat] = toLonLat(x, z);
+    return nearDem(lon, lat) ?? wideDem(lon, lat) ?? 0;
+  })).sort((p, q) => p - q);
+  return {
+    name: f.name,
+    elevation: Math.round(Math.max(2, heights[Math.floor(heights.length / 2)]) * 10) / 10,
+    flat: { minX: Math.min(...xs) - 150, maxX: Math.max(...xs) + 150, minZ: Math.min(...zs) - 150, maxZ: Math.max(...zs) + 150 },
+    runways,
+    taxiways: of('taxiway').map((e) => simplify(e.pts, 1)),
+    aprons: of('apron').filter((e) => e.pts.length > 3).map((e) => e.pts),
+    buildings: near.filter((e) => (e.tags.building || e.tags.aeroway === 'hangar') && e.pts.length > 3)
+      .map((e) => ({ height: e.tags.aeroway === 'hangar' || e.tags.building === 'hangar' ? 6 : 4, outline: e.pts })),
+    tower: of('tower')[0]?.pts[0] ?? null,
+  };
+});
+await writeFile(new URL('airfields.json', OUT), JSON.stringify(airfields));
+for (const a of airfields) {
+  console.log(`${a.name}: ${a.runways.map((r) => `${r.ref} ${r.surface}`).join(', ')}; ${a.buildings.length} buildings; ${a.elevation} m`);
+}

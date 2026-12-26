@@ -1,4 +1,6 @@
 import { loadRegion, setRegion } from './world/region';
+import { loadAirfields, setAirfields } from './world/regionAirfields';
+import { loadRoads, setRoads } from './world/roads';
 import * as THREE from 'three';
 import { GameLoop } from './core/GameLoop';
 import { createScene } from './world/createScene';
@@ -55,6 +57,8 @@ const saveNow = () => saveSettings(settings);
 
 // The 60 km of real country must be in place before the world is built.
 setRegion(await loadRegion(`${import.meta.env.BASE_URL}region/terrain.bin`));
+setRoads(await loadRoads(`${import.meta.env.BASE_URL}region/roads.bin`));
+setAirfields(await loadAirfields(`${import.meta.env.BASE_URL}region/airfields.json`));
 const world = createScene(window.innerWidth / window.innerHeight, settings.timeOfDay);
 const { scene, camera, heightfield, windsock, windsocks } = world;
 const groundAt = (x: number, z: number) => heightfield.heightAt(x, z);
