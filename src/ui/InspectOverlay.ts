@@ -23,6 +23,7 @@ export class InspectOverlay {
   private showHelp = true;
   private lastText = '';
   private help = '';
+  private readonly cross: HTMLDivElement;
 
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
@@ -41,7 +42,7 @@ export class InspectOverlay {
     });
     parent.appendChild(this.el);
 
-    const cross = document.createElement('div');
+    const cross = (this.cross = document.createElement('div'));
     Object.assign(cross.style, {
       position: 'fixed',
       left: '50%',
@@ -55,8 +56,14 @@ export class InspectOverlay {
       background:
         'linear-gradient(#fff,#fff) center/2px 100% no-repeat, linear-gradient(#fff,#fff) center/100% 2px no-repeat',
       mixBlendMode: 'difference',
+      display: 'none',
     });
     parent.appendChild(cross);
+  }
+
+  /** The centre crosshair is only for aiming the free camera's measuring tool. */
+  setCrosshair(visible: boolean): void {
+    this.cross.style.display = visible ? '' : 'none';
   }
 
   setHelp(text: string): void {
@@ -80,6 +87,8 @@ export class InspectOverlay {
     }
     if (this.showHelp) lines.push(this.help);
     const text = lines.join('\n');
+    // The help key hides the whole box, so it doesn't cover the cockpit (measuring still shows it).
+    this.el.style.display = this.showHelp || i.measure.length ? '' : 'none';
     if (text !== this.lastText) {
       this.el.textContent = text;
       this.lastText = text;

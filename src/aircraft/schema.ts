@@ -362,7 +362,7 @@ export interface AirframeAeroData {
 /** Gauges an instrument panel can carry (drawn in cockpit/gauges.ts). */
 export const GAUGE_KINDS = [
   'asi', 'altimeter', 'vsi', 'tacho', 'rotorTacho', 'slip', 'compass', 'fuel', 'egt', 'cht',
-  'attitude', 'dg', 'map', 'gmeter', 'trim',
+  'attitude', 'dg', 'map', 'gmeter', 'trim', 'turn', 'oilPress', 'oilTemp', 'volts',
 ] as const;
 export type GaugeKind = (typeof GAUGE_KINDS)[number];
 
@@ -387,7 +387,7 @@ export interface GaugeData {
   /** For an airspeed indicator: the white (flap) arc, if any. */
   white?: [number, number];
   /** 'dial' (needle, the default) or 'lcd' (digital readout, as wide as diameter_m). */
-  style?: 'dial' | 'lcd';
+  style?: 'dial' | 'lcd' | 'photo';
 }
 
 /** The instrument panel (or pod): a flat face in the cockpit with its gauges. */
@@ -404,6 +404,8 @@ export interface PanelData {
   lookDown_deg: number;
   /** An open-cockpit pod stands on a post down to this airframe point (body axes, m). */
   postTo_m?: [number, number, number];
+  /** A drawn cockpit behind the gauges (shaped, with see-through surrounds) instead of a plain box. */
+  art?: 'decathlon';
   gauges: GaugeData[];
 }
 
@@ -716,6 +718,7 @@ export function validateAircraftData(raw: unknown): AircraftData {
     if (post !== undefined && !(Array.isArray(post) && post.length === 3 && post.every((v) => typeof v === 'number' && Math.abs(v) <= 10)))
       problems.push('panel.postTo_m must be three numbers within ±10 m');
     str(pn, 'panel.', 'colour');
+    if (pn.art !== undefined) oneOf(pn, 'panel.', 'art', ['decathlon']);
     if (!Array.isArray(pn.gauges)) problems.push('panel.gauges must be a list');
     else
       pn.gauges.forEach((gg: unknown, i: number) => {
@@ -724,7 +727,7 @@ export function validateAircraftData(raw: unknown): AircraftData {
         oneOf(gg, path, 'kind', GAUGE_KINDS);
         if (!pair(gg.at_m, 2)) problems.push(`${path}at_m must be [x, y] in metres`);
         num(gg, path, 'diameter_m', 0.03, 0.15);
-        if (gg.style !== undefined) oneOf(gg, path, 'style', ['dial', 'lcd']);
+        if (gg.style !== undefined) oneOf(gg, path, 'style', ['dial', 'lcd', 'photo']);
         for (const k of ['min', 'max', 'redline']) num(gg, path, k, -10_000, 100_000, false);
         for (const k of ['green', 'yellow', 'white'])
           if (gg[k] !== undefined && !pair(gg[k], 100_000)) problems.push(`${path}${k} must be [from, to]`);

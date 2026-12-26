@@ -128,18 +128,20 @@ describe('gauges agree with the HUD', () => {
       airbike103: ['compass', 'egt', 'cht'],
       bensenB8M: ['compass', 'rotorTacho', 'cht', 'egt'],
       // The Decathlon's DG takes the wet compass's place (user, 2026-10-20).
-      decathlon8kcab: ['attitude', 'dg', 'map', 'gmeter', 'trim'],
+      decathlon8kcab: ['attitude', 'dg', 'map', 'gmeter', 'trim', 'turn', 'oilPress', 'oilTemp', 'volts'],
     };
     for (const [id, more] of Object.entries(extra)) {
       const kinds = AIRCRAFT[id as keyof typeof extra].panel!.gauges.map((g) => g.kind);
-      for (const k of [...base, ...more]) expect(kinds, `${id} ${k}`).toContain(k);
+      // The turn coordinator carries the Decathlon's slip ball.
+      for (const k of [...base, ...more]) expect(kinds, `${id} ${k}`).toContain(k === 'slip' && id === 'decathlon8kcab' ? 'turn' : k);
       expect(kinds.every((k) => (GAUGE_KINDS as readonly string[]).includes(k))).toBe(true);
     }
   });
 
   it('panel layout: flight instruments across the top, slip under the ASI, heading gauge left of it, engine gauges right', () => {
     const flight = ['asi', 'altimeter', 'vsi', 'attitude', 'gmeter'];
-    for (const ac of Object.values(AIRCRAFT)) {
+    // The Decathlon follows the owner's photograph instead (below).
+    for (const ac of Object.values(AIRCRAFT).filter((a) => a.id !== 'decathlon8kcab')) {
       const gs = ac.panel!.gauges;
       const at = (k: string) => gs.find((g) => g.kind === k)!.at_m;
       const top = at('asi')[1];
@@ -174,12 +176,26 @@ describe('gauges agree with the HUD', () => {
     }
     const deca = AIRCRAFT.decathlon8kcab.panel!;
     // Upright trim indicator (user, 2026-12-26): left of the DG, as tall as the DG's diameter.
-    const [trim, dgGauge] = ['trim', 'dg'].map((k) => deca.gauges.find((g) => g.kind === k)!);
-    expect(trim.at_m[0]).toBeLessThan(dgGauge.at_m[0]);
-    expect(trim.at_m[1]).toBe(dgGauge.at_m[1]);
-    expect(trim.diameter_m).toBe(dgGauge.diameter_m);
-    expect(deca.gauges.map((g) => g.kind)).not.toContain('compass');
-    expect(deca.size_m[0]).toBeLessThan(0.74);
+    // Owner's second photograph (2026-12-26): compass on a post above the panel; G meter and, below
+    // it, the trim strip left of the flight instruments; fuel at the right of the map.
+    const d = (k: string) => deca.gauges.find((g) => g.kind === k)!;
+    for (const g of deca.gauges) if (g.kind !== 'compass') expect(g.at_m[1], g.kind).toBeLessThan(d('compass').at_m[1]);
+    expect(d('trim').at_m[1]).toBeLessThan(d('gmeter').at_m[1]);
+    for (const k of ['gmeter', 'trim']) expect(d(k).at_m[0], k).toBeLessThan(d('turn').at_m[0]);
+    // Flight instruments: ASI, attitude, altimeter over turn coordinator, DG, VSI.
+    for (const [top, under] of [['asi', 'turn'], ['attitude', 'dg'], ['altimeter', 'vsi']]) {
+      expect(d(under).at_m[1], under).toBeLessThan(d(top).at_m[1]);
+      expect(Math.abs(d(under).at_m[0] - d(top).at_m[0]), under).toBeLessThan(0.01);
+    }
+    expect(d('fuel').at_m[0]).toBeGreaterThan(d('altimeter').at_m[0]);
+    // Volts/amps top right, with manifold pressure where it was, beside the tacho.
+    expect(d('volts').at_m[0]).toBeGreaterThan(d('altimeter').at_m[0]);
+    expect(d('volts').at_m[1]).toBeGreaterThan(d('fuel').at_m[1]);
+    expect(d('map').at_m[1]).toBe(d('tacho').at_m[1]);
+    expect(d('map').diameter_m).toBe(d('tacho').diameter_m);
+    expect(d('gmeter').diameter_m).toBe(d('oilPress').diameter_m);
+    expect(deca.size_m[0]).toBeLessThan(0.86); // inside the 0.86 m wide fuselage
+    expect(d('trim').diameter_m).toBe(d('dg').diameter_m);
     const bike = (k: string) => AIRCRAFT.airbike103.panel!.gauges.find((g) => g.kind === k)!;
     expect(bike('egt').at_m[0]).toBeLessThan(bike('compass').at_m[0]);
     expect(bike('egt').at_m[1]).toBe(bike('compass').at_m[1]);

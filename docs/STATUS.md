@@ -395,3 +395,13 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Readout shows trim in degrees (+ nose up, - nose down): 60 % of the elevator's travel (gyro: rotor head tilt) at full trim.
 - Super-Decathlon panel: upright trim indicator left of the DG, the same height as the DG (scale +/-15 degrees, UP at the top).
 
+
+## Super-Decathlon panel redrawn from the owner's second photograph
+- Layout follows the photo; G meter and trim strip replace the two VOR displays; turn coordinator added.
+- Dial faces copied from the photo (src/cockpit/photoGauges.ts). CHT and EGT left off the panel (HUD still shows them).
+- Live: flight instruments, tacho, fuel (split into two tanks), compass, trim, G meter.
+- Stand-in values: oil pressure, oil temperature, volts. Still pictures: two VHF radios, switches.
+- Red knob = throttle, blue knob = prop rpm: pushed in for more, pulled out for less. H hides the text box that covers them.
+- Panel enlarged 15% (cockpit view looks down 3 degrees more to fit it); manifold gauge matches the tacho, G meter matches the oil gauge.
+- Centre crosshair now shows only in the free camera (where it aims the measuring tool).
+- Magnetic compass on the glareshield made 15% smaller.

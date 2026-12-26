@@ -1,3 +1,4 @@
+import { drawPhotoGauge, engineExtras } from './photoGauges';
 import { trimText } from '../ui/trimText';
 import type { GaugeData, GaugeKind } from '../aircraft/schema';
 import type { InstrumentReadings } from './instruments';
@@ -76,6 +77,10 @@ export function gaugeValue(kind: GaugeKind, r: InstrumentReadings): number {
     case 'map': return r.mapInHg;
     case 'gmeter': return r.g;
     case 'trim': return r.trimDeg;
+    case 'turn': return r.turnDps;
+    case 'oilPress': return engineExtras(r.engineRpm).oilPsi;
+    case 'oilTemp': return engineExtras(r.engineRpm).oilTempC;
+    case 'volts': return engineExtras(r.engineRpm).volts;
   }
 }
 
@@ -443,6 +448,41 @@ function trimStrip(ctx: CanvasRenderingContext2D, deg: number, max: number, cx: 
   ctx.fill();
 }
 
+/** Wing tilt on the turn coordinator at a standard-rate turn (3 degrees a second). */
+const STANDARD_RATE_DEG = 20;
+
+/** Turn coordinator: an aeroplane that banks with the rate of turn, over an inclinometer ball. */
+function turnCoordinator(ctx: CanvasRenderingContext2D, dps: number, slipDeg: number, cx: number, cy: number, R: number): void {
+  face(ctx, cx, cy, R);
+  ctx.strokeStyle = COLOURS.marks;
+  ctx.lineWidth = R * 0.045;
+  for (const s of [-1, 1])
+    for (const a of [90, 90 + STANDARD_RATE_DEG]) {
+      ctx.beginPath();
+      ctx.moveTo(...polar(cx, cy, R * 0.9, s * a * DEG));
+      ctx.lineTo(...polar(cx, cy, R * 0.74, s * a * DEG));
+      ctx.stroke();
+    }
+  text(ctx, 'L', cx - R * 0.62, cy + R * 0.42, R * 0.15);
+  text(ctx, 'R', cx + R * 0.62, cy + R * 0.42, R * 0.15);
+  text(ctx, 'TURN COORDINATOR', cx, cy - R * 0.45, R * 0.1);
+  text(ctx, '2 MIN', cx, cy + R * 0.72, R * 0.12);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.max(-30, Math.min(30, (dps / 3) * STANDARD_RATE_DEG)) * DEG);
+  ctx.lineWidth = R * 0.07;
+  ctx.beginPath();
+  ctx.moveTo(-R * 0.66, 0);
+  ctx.lineTo(R * 0.66, 0);
+  ctx.moveTo(0, -R * 0.22);
+  ctx.lineTo(0, 0);
+  ctx.moveTo(-R * 0.18, -R * 0.2);
+  ctx.lineTo(R * 0.18, -R * 0.2);
+  ctx.stroke();
+  ctx.restore();
+  slip(ctx, slipDeg, cx, cy + R * 0.34, R * 0.42);
+}
+
 /** What an LCD readout shows: the value rounded to a whole number. */
 export function lcdText(value: number): string {
   return Math.max(0, Math.round(value)).toString();
@@ -474,8 +514,11 @@ function lcd(ctx: CanvasRenderingContext2D, g: GaugeData, value: number, cx: num
 
 /** Draw one gauge, centred at (cx, cy) with radius R in canvas pixels. */
 export function drawGauge(ctx: CanvasRenderingContext2D, g: GaugeData, r: InstrumentReadings, cx: number, cy: number, R: number): void {
+  if (g.style === 'photo' && drawPhotoGauge(ctx, g, r, cx, cy, R)) return;
   if (g.style === 'lcd') return lcd(ctx, g, gaugeValue(g.kind, r), cx, cy, R);
   switch (g.kind) {
+    case 'turn':
+      return turnCoordinator(ctx, r.turnDps, r.slipDeg, cx, cy, R);
     case 'trim':
       return trimStrip(ctx, r.trimDeg, g.max ?? 15, cx, cy, (R * 2 * (g.width_m ?? g.diameter_m)) / g.diameter_m, R);
     case 'altimeter':

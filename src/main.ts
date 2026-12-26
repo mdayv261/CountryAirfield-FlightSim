@@ -389,6 +389,7 @@ const loop = new GameLoop({
     const readings = instruments.update(aircraft, physics.windAt(aircraft.body.position, windAtAircraft), loop.paused ? 0 : dt);
     FLEET[fleetIndex].panel?.update(readings, dt, view === 'cockpit');
     hud.visible = view !== 'free';
+    inspect.setCrosshair(view === 'free');
     hud.update(readings);
     // Sound: in the cockpit at full strength; outside, fading with distance and Doppler-shifted.
     toAircraft.subVectors(aircraftModel.object.position, camera.position);

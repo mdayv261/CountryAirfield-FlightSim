@@ -10,7 +10,7 @@ import type { PoweredAircraft } from '../physics/PoweredAircraft';
  * rate by a few seconds; the wet compass card is damped by its fluid. Both the gauges and the
  * HUD show these same indicated values, so they always agree.
  */
-export const INSTRUMENT_LAG = { vsi_s: 1.0, compass_s: 0.3 };
+export const INSTRUMENT_LAG = { vsi_s: 1.0, compass_s: 0.3, turn_s: 0.3 };
 
 /** Everything the gauges and the HUD display, in display units (kt, ft, fpm, °, g, °C, inHg, L). */
 export interface InstrumentReadings {
@@ -44,8 +44,12 @@ export interface InstrumentReadings {
   egtC: number | null;
   /** Throttle lever position 0..1. */
   throttle: number;
+  /** Propeller rpm lever position 0..1. */
+  propLever: number;
   /** Pitch trim, degrees; positive = nose up. */
   trimDeg: number;
+  /** Rate of turn for the turn coordinator, degrees per second; positive = turning right. */
+  turnDps: number;
 }
 
 /** Bearing (degrees true, 0..360) of a direction in the world's horizontal plane: +X east, −Z north. */
@@ -67,7 +71,7 @@ export class Instruments {
   readonly readings: InstrumentReadings = {
     iasKt: 0, altitudeFt: 0, aglFt: 0, vsiFpm: 0, headingDeg: 0, compassDeg: 0, pitchDeg: 0, bankDeg: 0, slipDeg: 0,
     g: 1, gMax: 1, gMin: 1, windFromDeg: 0, windKt: 0, engineRpm: 0, rotorRpm: null, mapInHg: 0, fuelL: 0, chtC: null,
-    egtC: null, throttle: 0, trimDeg: 0,
+    egtC: null, throttle: 0, propLever: 1, trimDeg: 0, turnDps: 0,
   };
   private initialised = false;
   private readonly fwd = new THREE.Vector3();
@@ -97,7 +101,13 @@ export class Instruments {
     // Height of the wheels (lowest gear contact point) above the ground; level attitude assumed.
     const gearDrop = -Math.min(...ac.data.gear.legs.map((l) => l.position_m[1]));
     r.aglFt = mToFt(Math.max(0, s.heightAgl - gearDrop));
-    r.headingDeg = bearingDeg(fwd.x, fwd.z);
+    const heading = bearingDeg(fwd.x, fwd.z);
+    if (!this.initialised) r.turnDps = 0;
+    else if (dt > 0) {
+      const rate = (((heading - r.headingDeg + 540) % 360) - 180) / dt;
+      r.turnDps += (rate - r.turnDps) * Math.min(1, dt / INSTRUMENT_LAG.turn_s);
+    }
+    r.headingDeg = heading;
     r.pitchDeg = radToDeg(Math.asin(THREE.MathUtils.clamp(fwd.y, -1, 1)));
     r.bankDeg = radToDeg(Math.atan2(-right.y, up.y));
     // The ball sits where apparent gravity (the opposite of the seat's push) points across the tube.
@@ -128,6 +138,7 @@ export class Instruments {
     r.chtC = ac.temps?.cht_C ?? null;
     r.egtC = ac.temps?.egt_C ?? null;
     r.throttle = ac.pilot.throttle;
+    r.propLever = ac.pilot.propLever;
     r.trimDeg = trimDegrees(ac.data, ac.pilot.trim);
     return r;
   }
