@@ -17,18 +17,12 @@ export interface InspectInfo {
   measureDistance: number | null;
 }
 
-const HELP =
-  'FLY: Tab aircraft · arrows stick · Z/C rudder · U auto-rudder · +/- throttle · Home/End prop rpm · B brakes · Q prerotator (gyro) · E engine · 1 cockpit 2 chase 3 clubhouse 4 fly-by 5 free (V cycles; hat/drag looks) · I HUD · 7 8 9 0 spawn rwy35/grass26/rwy17/grass08 · Bksp reset · G reset to apron · L reset to threshold · Esc MENU (aircraft, start, wind, time, controls, units, sound)\n' +
-  'FREE CAM: drag look · WASD move · R/F up/down · Shift fast · wheel speed · 1-6 viewpoints · M measure · T throw test block\n' +
-  'WIND: N next preset · [ ] speed −/+ 1 kt · , . direction −/+ 10° (from 090 or 270 = crosswind on 17/35) · ; \' gusts −/+ 1 kt · / turbulence none/light/moderate/severe\n' +
-  'OTHER: K keyboard flight · J mouse stick · O controls · X axes · P pause · H help · Y place names\n' +
-  'Map data (c) OpenStreetMap contributors · Terrain (c) Geoscience Australia, CC BY 4.0';
-
 /** Bottom-left readout for the inspection camera, plus a centre crosshair for measuring. */
 export class InspectOverlay {
   private readonly el: HTMLDivElement;
   private showHelp = true;
   private lastText = '';
+  private help = '';
 
   constructor(parent: HTMLElement) {
     this.el = document.createElement('div');
@@ -65,6 +59,10 @@ export class InspectOverlay {
     parent.appendChild(cross);
   }
 
+  setHelp(text: string): void {
+    this.help = text;
+  }
+
   toggleHelp(): void {
     this.showHelp = !this.showHelp;
   }
@@ -80,7 +78,7 @@ export class InspectOverlay {
       const d = i.measureDistance === null ? '' : `  =  ${i.measureDistance.toFixed(1)} m`;
       lines.push(`measure ${pts}${d}`);
     }
-    if (this.showHelp) lines.push(HELP);
+    if (this.showHelp) lines.push(this.help);
     const text = lines.join('\n');
     if (text !== this.lastText) {
       this.el.textContent = text;

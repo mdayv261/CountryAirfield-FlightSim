@@ -9,7 +9,11 @@ import { FpsOverlay } from './ui/FpsOverlay';
 import { InspectOverlay } from './ui/InspectOverlay';
 import { FreeFlyCamera } from './ui/FreeFlyCamera';
 import { MeasureTool } from './ui/measure';
-import { CalibrationScreen } from './ui/CalibrationScreen';
+import { ControlsScreen, JOY_ACTIONS } from './ui/ControlsScreen';
+import { JoystickPanel } from './ui/JoystickPanel';
+import { KeyBindings, keyLabel, type ActionId } from './input/bindings';
+import { GamepadInput } from './input/GamepadInput';
+import { MouseStick } from './input/MouseStick';
 import { Keyboard } from './input/keyboard';
 import { InputManager } from './input/InputManager';
 import { AIRCRAFT } from './aircraft';
@@ -99,8 +103,19 @@ const windsockAir = new THREE.Vector3();
 const windsockTop = windsock.object.position.clone().add(new THREE.Vector3(0, WINDSOCK.mastHeight, 0));
 
 // Input: keyboard, mouse stick and joysticks/pedals merged into one control state.
-const input = new InputManager(keyboard);
-const calibration = new CalibrationScreen(container, input);
+const bindings = new KeyBindings(localStorage);
+const input = new InputManager(keyboard, new GamepadInput(), new MouseStick(), bindings);
+const joystickPanel: JoystickPanel = new JoystickPanel(container, input, () => controlsScreen.toggle(), (id) => handlers[id]?.());
+const controlsScreen: ControlsScreen = new ControlsScreen(container, bindings, input.gamepads, () => joystickPanel.toggle(), () => showKeys());
+/** One panel at a time. */
+const openControls = () => {
+  if (joystickPanel.visible) joystickPanel.toggle();
+  controlsScreen.toggle();
+};
+const openJoystick = () => {
+  if (controlsScreen.visible) controlsScreen.toggle();
+  joystickPanel.toggle();
+};
 const syncInputModes = () => {
   freeCam.arrowLook = !input.keyboardEnabled;
   freeCam.mouseLook = !input.mouse.enabled;
@@ -174,6 +189,7 @@ const spawn = (i: number) => {
   if (i > 0) lastThreshold = i;
   aircraft.resetOnGround(s.x, s.z, s.heading, groundAt(s.x, s.z));
   input.keyboardControls.state.throttle = 0;
+  input.newFlight();
   aircraftCam.reset();
   instruments.reset();
 };
@@ -284,8 +300,9 @@ const menu = new Menu(
   },
   {
     openControlMapping: () => {
-      if (!calibration.visible) calibration.toggle();
+      if (!controlsScreen.visible) openControls();
     },
+    key: (id) => bindings.text(id),
     resetToApron,
     resetToThreshold,
     togglePause: () => loop.togglePause(),
@@ -351,8 +368,14 @@ const loop = new GameLoop({
     const frameStart = now;
     const dt = Math.min((now - lastFrameMs) / 1000, 0.1);
     lastFrameMs = now;
+    // The free camera has WASD and R/F for itself.
+    input.keyboardControls.ignore = view === 'free' ? FREE_CAM_KEYS : NO_KEYS;
     input.update(dt);
-    calibration.update();
+    joystickPanel.update();
+    // Joystick buttons that work an action (brakes and prerotator are read as controls).
+    if (!menu.isOpen && !controlsScreen.visible) {
+      for (const id of JOY_ACTIONS) if (input.gamepads.pressed(id)) handlers[id]?.();
+    }
     aircraftModel.update(alpha, loop.paused ? 0 : dt);
     if (view === 'free') freeCam.update(dt);
     else {
@@ -386,6 +409,7 @@ const loop = new GameLoop({
     const drawStart = performance.now();
     world.labels.update(camera.position);
     world.towns.update(camera.position);
+    world.clouds.update(camera.position);
     renderer.render(scene, camera);
     cpu.renderMs = performance.now() - drawStart;
     cpu.frameMs = drawStart - frameStart;
@@ -432,57 +456,8 @@ function statusLines(): string[] {
   return lines;
 }
 
-keyboard.onPress('KeyP', () => loop.togglePause());
-keyboard.onPress('Tab', () => {
-  selectAircraft((fleetIndex + 1) % FLEET.length);
-  saveNow();
-});
-keyboard.onPress('KeyU', () => {
-  settings.controls.autoRudder = !settings.controls.autoRudder;
-  applyControls();
-  saveNow();
-});
-keyboard.onPress('KeyV', () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]));
-keyboard.onPress('KeyI', () => (hud.enabled = !hud.enabled));
-// Digits pick the aircraft views, except in the free camera, where they keep its viewpoints.
-for (let k = 0; k < 6; k++) {
-  keyboard.onPress(`Digit${k + 1}`, () => {
-    if (view === 'free') freeCam.setView(k);
-    else if (k < VIEWS.length) setView(VIEWS[k]);
-  });
-}
-keyboard.onPress('KeyE', () => (aircraft.powerplant.running ? aircraft.powerplant.stop() : aircraft.powerplant.start()));
-keyboard.onPress('Backspace', () => spawn(spawnIndex));
-keyboard.onPress('KeyG', resetToApron);
-keyboard.onPress('KeyL', resetToThreshold);
-// 7 8 9 0: the four thresholds (runway 35, grass 26, runway 17, grass 08); the apron is in the menu.
-['Digit7', 'Digit8', 'Digit9', 'Digit0'].forEach((code, i) =>
-  keyboard.onPress(code, () => {
-    spawn(i + 1);
-    saveNow();
-  }),
-);
-keyboard.onPress('KeyM', () => measure.mark());
-keyboard.onPress('KeyY', () => world.labels.toggle());
-keyboard.onPress('KeyH', () => inspect.toggleHelp());
-keyboard.onPress('KeyX', () => (world.axisMarker.visible = !world.axisMarker.visible));
-keyboard.onPress('KeyT', throwBlock);
-keyboard.onPress('KeyO', () => calibration.toggle());
-keyboard.onPress('KeyK', () => {
-  settings.controls.keyboardFlight = !settings.controls.keyboardFlight;
-  applyControls();
-  saveNow();
-});
-keyboard.onPress('KeyJ', () => {
-  settings.controls.mouseStick = !settings.controls.mouseStick;
-  applyControls();
-  saveNow();
-});
-keyboard.onPress('KeyN', () => {
-  settings.wind.preset = (Math.max(-1, settings.wind.preset) + 1) % WIND_PRESETS.length;
-  applyWind();
-  saveNow();
-});
+const FREE_CAM_KEYS: ReadonlySet<string> = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyF']);
+const NO_KEYS: ReadonlySet<string> = new Set();
 /** A wind key changed something: now custom wind, applied and saved. */
 const windChanged = () => {
   settings.wind.preset = -1;
@@ -493,21 +468,90 @@ const customWind = (dDeg: number, dKt: number) => () => {
   adjustWind(dDeg, dKt);
   windChanged();
 };
-keyboard.onPress('BracketLeft', customWind(0, -WIND_STEP_KT));
-keyboard.onPress('BracketRight', customWind(0, WIND_STEP_KT));
-keyboard.onPress('Comma', customWind(-WIND_STEP_DEG, 0));
-keyboard.onPress('Period', customWind(WIND_STEP_DEG, 0));
 // Gusts (strongest gust above the mean wind) and turbulence level, next to the wind keys.
 const adjustGust = (dKt: number) => () => {
   settings.wind.gustKt = THREE.MathUtils.clamp(Math.round(settings.wind.gustKt + dKt), 0, GUST_MAX_KT);
   windChanged();
 };
-keyboard.onPress('Semicolon', adjustGust(-GUST_STEP_KT));
-keyboard.onPress('Quote', adjustGust(GUST_STEP_KT));
-keyboard.onPress('Slash', () => {
-  settings.wind.turbulence = physics.wind.nextTurbulence();
-  windChanged();
+const toggleControl = (key: 'autoRudder' | 'keyboardFlight' | 'mouseStick') => () => {
+  settings.controls[key] = !settings.controls[key];
+  applyControls();
+  saveNow();
+};
+/** What each bound key (or joystick button) does. The held flight controls are read by KeyboardControls. */
+const handlers: Partial<Record<ActionId, () => void>> = {
+  physicsPause: () => loop.togglePause(),
+  nextAircraft: () => {
+    selectAircraft((fleetIndex + 1) % FLEET.length);
+    saveNow();
+  },
+  autoRudder: toggleControl('autoRudder'),
+  keyboardFlight: toggleControl('keyboardFlight'),
+  mouseStick: toggleControl('mouseStick'),
+  cockpit: () => setView(view === 'cockpit' ? 'chase' : 'cockpit'),
+  outside: () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]),
+  instruments: () => (hud.enabled = !hud.enabled),
+  engineStart: () => (aircraft.powerplant.running ? aircraft.powerplant.stop() : aircraft.powerplant.start()),
+  restart: () => spawn(spawnIndex),
+  resetApron: resetToApron,
+  resetThreshold: resetToThreshold,
+  measure: () => measure.mark(),
+  labels: () => world.labels.toggle(),
+  help: () => inspect.toggleHelp(),
+  axisMarker: () => (world.axisMarker.visible = !world.axisMarker.visible),
+  testBlock: throwBlock,
+  controls: openControls,
+  joystickPanel: openJoystick,
+  windPreset: () => {
+    settings.wind.preset = (Math.max(-1, settings.wind.preset) + 1) % WIND_PRESETS.length;
+    applyWind();
+    saveNow();
+  },
+  windSlower: customWind(0, -WIND_STEP_KT),
+  windFaster: customWind(0, WIND_STEP_KT),
+  windBack: customWind(-WIND_STEP_DEG, 0),
+  windVeer: customWind(WIND_STEP_DEG, 0),
+  gustDown: adjustGust(-GUST_STEP_KT),
+  gustUp: adjustGust(GUST_STEP_KT),
+  turbulence: () => {
+    settings.wind.turbulence = physics.wind.nextTurbulence();
+    windChanged();
+  },
+};
+keyboard.onCombo((combo, code) => {
+  const id = bindings.user(combo) ?? bindings.user(code);
+  if (id) handlers[id]?.();
 });
+// Digits pick the aircraft views, except in the free camera, where they keep its viewpoints.
+for (let k = 0; k < 6; k++) {
+  keyboard.onPress(`Digit${k + 1}`, () => {
+    if (view === 'free') freeCam.setView(k);
+    else if (k < VIEWS.length) setView(VIEWS[k]);
+  });
+}
+// 7 8 9 0: the four thresholds (runway 35, grass 26, runway 17, grass 08); the apron is in the menu.
+['Digit7', 'Digit8', 'Digit9', 'Digit0'].forEach((code, i) =>
+  keyboard.onPress(code, () => {
+    spawn(i + 1);
+    saveNow();
+  }),
+);
+/** The key list on screen, and the pause banner, follow the keys as bound. */
+function showKeys(): void {
+  const k = (id: ActionId) => bindings.of(id).map(keyLabel)[0] ?? '-';
+  const pair = (a: ActionId, b: ActionId) => `${k(a)}/${k(b)}`;
+  inspect.setHelp(
+    `FLY: arrows stick · ${pair('yawLeft', 'yawRight')} rudder · ${pair('throttleUp', 'throttleDown')} throttle · ${pair('rpmUp', 'rpmDown')} prop rpm · ${k('brakes')} brakes · ${k('prerotator')} prerotator (gyro) · ${k('engineStart')} engine · ${k('autoRudder')} auto-rudder\n` +
+      `VIEW: ${k('cockpit')} cockpit/outside · ${k('outside')} next · 1-5 views · ${k('instruments')} HUD · ${k('labels')} place names · hat/drag looks\n` +
+      `GAME: ${k('nextAircraft')} aircraft · 7 8 9 0 spawn rwy35/grass26/rwy17/grass08 · ${k('restart')} restart · ${k('resetApron')} apron · ${k('resetThreshold')} threshold · ${k('physicsPause')} pause · Esc MENU\n` +
+      `FREE CAM: drag look · WASD move · R/F up/down · Shift fast · wheel speed · 1-6 viewpoints · ${k('measure')} measure · ${k('testBlock')} test block\n` +
+      `WIND: ${k('windPreset')} preset · ${pair('windSlower', 'windFaster')} speed · ${pair('windBack', 'windVeer')} direction · ${pair('gustDown', 'gustUp')} gusts · ${k('turbulence')} turbulence\n` +
+      `OTHER: ${k('controls')} controls · ${k('joystickPanel')} joystick · ${k('keyboardFlight')} keyboard flight · ${k('mouseStick')} mouse stick · ${k('axisMarker')} axes · ${k('help')} help\n` +
+      'Map data (c) OpenStreetMap contributors · Terrain (c) Geoscience Australia, CC BY 4.0',
+  );
+  pauseBanner.innerHTML = `PAUSED<div style="font-size:14px;font-weight:normal;margin-top:4px">${k('physicsPause')} to resume · Esc menu</div>`;
+}
+showKeys();
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

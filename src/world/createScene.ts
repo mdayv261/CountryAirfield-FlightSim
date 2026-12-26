@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createAirfield } from './airfield';
 import { createBuildings, type Footprint } from './buildings';
-import { createClouds } from './clouds';
+import { createClouds, type Clouds } from './clouds';
 import { SKY } from './layout';
 import { getRegion } from './region';
 import { createLabels, type Labels } from './landmarks';
@@ -27,6 +27,8 @@ export interface WorldScene {
   windsocks: Windsock[];
   /** Town and landmark name labels. */
   labels: Labels;
+  /** Scattered cumulus that follows the viewer. */
+  clouds: Clouds;
   towns: Towns;
   footprints: Footprint[];
   axisMarker: THREE.Object3D;
@@ -100,14 +102,16 @@ export function createScene(aspect: number, hour: number): WorldScene {
   for (const w of windsocks) scene.add(w.object);
 
   scene.add(createVegetation(generateTrees((x, z) => heightfield.heightAt(x, z))));
-  scene.add(createClouds());
+  const clouds = createClouds();
+  scene.add(clouds.mesh);
 
   const axisMarker = createAxisMarker();
   axisMarker.visible = false; // sits on the runway centre; toggle with X
   scene.add(axisMarker);
 
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 90000);
-  return { scene, camera, heightfield, windsock, windsocks, labels, towns, footprints, axisMarker, setTimeOfDay, setShadowMapSize };
+  return {
+    scene, camera, clouds, heightfield, windsock, windsocks, labels, towns, footprints, axisMarker, setTimeOfDay, setShadowMapSize };
 }
 
 /** Directional sun from the northern sky, casting shadows over the airfield area. */

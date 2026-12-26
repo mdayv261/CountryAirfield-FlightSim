@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CLOUDS } from './layout';
 import { mulberry32, valueNoise } from './noise';
 
-/** One rounded lobe of a cloudlet: centre and semi-axes, m. */
+/** One rounded lobe of a cloud: centre and semi-axes, m, and the centre of the cloud it belongs to. */
 export interface CloudLobe {
   x: number;
   y: number;
@@ -10,61 +10,53 @@ export interface CloudLobe {
   rx: number;
   ry: number;
   rz: number;
+  cx: number;
+  cz: number;
 }
 
 /**
- * Altocumulus: a sheet of small rounded cloudlets lined up in parallel rows (billows),
- * the rows lying across the upper wind. We lay a rotated grid of rows and slots, fill a
- * share of the slots (with large-scale noise so there are thicker patches and clear
- * gaps), and build each cloudlet from a few overlapping flattened lobes.
- * Each row has its own base height; every lobe stays between baseMin and topMax.
+ * Scattered fair-weather cumulus: separate clouds with flat bases at one height (the
+ * condensation level) and lumpy, cauliflower tops. Clouds are placed on a jittered grid with
+ * gaps between them. Each has a ring of wide lobes sitting on the base and smaller lobes
+ * piled towards the middle.
  */
 export function generateCloudLobes(): CloudLobe[] {
   const rng = mulberry32(CLOUDS.seed);
   const lobes: CloudLobe[] = [];
   const half = CLOUDS.extent / 2;
-  const az = (CLOUDS.rowAzimuthDeg * Math.PI) / 180;
-  // Row direction (along a row) and across-row direction, in the ground plane. North = -Z.
-  const along = { x: Math.sin(az), z: -Math.cos(az) };
-  const across = { x: Math.cos(az), z: Math.sin(az) };
-  // Tallest possible cloudlet: lobes reach up to 2.5 lobe-heights above the cloudlet base.
-  const maxLobeRy = CLOUDS.radius[1] * CLOUDS.lobeSize[1] * CLOUDS.flatness;
-  const baseRange = CLOUDS.topMax - 2.5 * maxLobeRy - CLOUDS.baseMin;
-  // Rotated grid must cover the square's diagonal.
-  const reach = half * Math.SQRT2;
-  const rows = Math.ceil(reach / CLOUDS.rowSpacing);
-  const slots = Math.ceil(reach / CLOUDS.cloudletSpacing);
+  const cells = Math.round(CLOUDS.extent / CLOUDS.spacing);
+  const cell = CLOUDS.extent / cells;
+  const between = (range: readonly [number, number], t: number) => range[0] + t * (range[1] - range[0]);
 
-  for (let r = -rows; r <= rows; r++) {
-    const rowBase = CLOUDS.baseMin + rng() * baseRange;
-    for (let s = -slots; s <= slots; s++) {
-      const a = s * CLOUDS.cloudletSpacing + (rng() - 0.5) * CLOUDS.cloudletSpacing * 0.4;
-      const c = r * CLOUDS.rowSpacing + (rng() - 0.5) * CLOUDS.rowSpacing * 0.1;
-      const x = along.x * a + across.x * c;
-      const z = along.z * a + across.z * c;
-      if (Math.abs(x) > half || Math.abs(z) > half) continue;
-      const patchiness = valueNoise(x / 4000, z / 4000, CLOUDS.seed);
-      if (rng() > CLOUDS.coverage * (0.4 + 1.2 * patchiness)) continue;
+  for (let i = 0; i < cells; i++) {
+    for (let j = 0; j < cells; j++) {
+      const cx = -half + (i + 0.15 + 0.7 * rng()) * cell;
+      const cz = -half + (j + 0.15 + 0.7 * rng()) * cell;
+      const patchiness = valueNoise(cx / 6000, cz / 6000, CLOUDS.seed);
+      if (rng() > CLOUDS.fill * (0.4 + 1.2 * patchiness)) continue;
 
-      // A cloudlet is a clump of rounded lobes scattered over an ellipse (longer along the
-      // row). All lobes sit on a common flat base; their tops vary, giving a lumpy dome.
-      const R = CLOUDS.radius[0] + rng() * (CLOUDS.radius[1] - CLOUDS.radius[0]);
-      for (let l = 0; l < CLOUDS.lobes; l++) {
+      // Most clouds are small, a few are large.
+      const size = rng() * rng();
+      const R = between(CLOUDS.radius, size);
+      const depth = between(CLOUDS.depth, size) * (0.8 + 0.2 * rng());
+      const count = Math.round(between(CLOUDS.lobes, size));
+      for (let l = 0; l < count; l++) {
+        // The first half of the lobes form the flat base; the rest build the top.
+        const level = l < count / 2 ? 0 : rng();
         const ang = rng() * Math.PI * 2;
-        const dist = Math.sqrt(rng());
-        const da = Math.cos(ang) * dist * R * 0.6; // along the row
-        const dc = Math.sin(ang) * dist * R * 0.3; // across the row
-        const rl = R * (CLOUDS.lobeSize[0] + rng() * (CLOUDS.lobeSize[1] - CLOUDS.lobeSize[0]));
-        const ry = rl * CLOUDS.flatness;
-        // Lobes nearer the middle ride higher, so the clump is domed.
-        const lift = 1 + 0.5 * (1 - dist) * rng();
+        const dist = Math.sqrt(rng()) * R * 0.75 * (1 - 0.7 * level);
+        const r = R * (0.28 + 0.22 * rng()) * (1 - 0.3 * level);
+        const ry = Math.min(r * 0.8, depth / (1 + CLOUDS.baseSquash));
+        const room = depth - ry * (1 + CLOUDS.baseSquash);
         lobes.push({
-          x: x + along.x * da + across.x * dc,
-          y: rowBase + ry * lift,
-          z: z + along.z * da + across.z * dc,
-          rx: rl,
+          x: cx + Math.cos(ang) * dist,
+          y: CLOUDS.base + ry * CLOUDS.baseSquash + level * room,
+          z: cz + Math.sin(ang) * dist,
+          rx: r,
           ry,
-          rz: rl * 0.85,
+          rz: r,
+          cx,
+          cz,
         });
       }
     }
@@ -72,28 +64,57 @@ export function generateCloudLobes(): CloudLobe[] {
   return lobes;
 }
 
-/** The cloud layer as one instanced mesh of faceted, flattened spheres. */
-export function createClouds(lobes = generateCloudLobes()): THREE.InstancedMesh {
+export interface Clouds {
+  mesh: THREE.InstancedMesh;
+  /** Keep the cloud field centred on the viewer, so there are clouds wherever you fly. */
+  update(from: THREE.Vector3): void;
+}
+
+/** The cloud layer as one instanced mesh of rounded puffs with flattened, shaded bases. */
+export function createClouds(lobes = generateCloudLobes()): Clouds {
+  const geometry = new THREE.IcosahedronGeometry(1, 1);
+  const pos = geometry.getAttribute('position');
+  const colours = new Float32Array(pos.count * 3);
+  const under = new THREE.Color(CLOUDS.underside);
+  const top = new THREE.Color(CLOUDS.colour);
+  const c = new THREE.Color();
+  for (let k = 0; k < pos.count; k++) {
+    const y = pos.getY(k);
+    // Normals are kept from the sphere, so the flattened base still shades softly.
+    c.lerpColors(under, top, THREE.MathUtils.smoothstep(y, -0.3, 0.7)).toArray(colours, k * 3);
+    if (y < 0) pos.setY(k, y * CLOUDS.baseSquash);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+
   const mesh = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1, 1),
-    new THREE.MeshLambertMaterial({
-      color: CLOUDS.colour,
-      emissive: CLOUDS.emissive,
-      flatShading: true,
-      // Clouds lie far beyond the fog range; fogging them would hide them in haze.
-      fog: false,
-    }),
+    geometry,
+    // Clouds lie beyond the fog range; fogging them would hide them in haze.
+    new THREE.MeshLambertMaterial({ vertexColors: true, emissive: CLOUDS.emissive, fog: false }),
     lobes.length,
   );
+  mesh.name = 'clouds';
+  // The field moves with the viewer, so it is never wholly out of sight.
+  mesh.frustumCulled = false;
+
   const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(0, 1, 0),
-    -(CLOUDS.rowAzimuthDeg * Math.PI) / 180,
-  );
+  const q = new THREE.Quaternion();
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
-  lobes.forEach((l, k) => mesh.setMatrixAt(k, m.compose(p.set(l.x, l.y, l.z), q, s.set(l.rz, l.ry, l.rx))));
-  mesh.computeBoundingSphere();
-  mesh.name = 'clouds';
-  return mesh;
+  const centre = new THREE.Vector2(Infinity, Infinity);
+  const wrap = (d: number) => d - CLOUDS.extent * Math.round(d / CLOUDS.extent);
+  const update = (from: THREE.Vector3) => {
+    if (Math.hypot(from.x - centre.x, from.z - centre.y) < CLOUDS.recentre) return;
+    centre.set(from.x, from.z);
+    lobes.forEach((l, k) => {
+      const dx = wrap(l.cx - from.x);
+      const dz = wrap(l.cz - from.z);
+      // Shrink clouds near the edge of the field so they don't appear suddenly.
+      const fade = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(dx), Math.abs(dz)) / (CLOUDS.extent / 2), 0.85, 1);
+      p.set(from.x + dx + (l.x - l.cx) * fade, l.y, from.z + dz + (l.z - l.cz) * fade);
+      mesh.setMatrixAt(k, m.compose(p, q, s.set(l.rx, l.ry, l.rz).multiplyScalar(fade)));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  update(new THREE.Vector3());
+  return { mesh, update };
 }

@@ -8,6 +8,8 @@ export interface AxisCalibration {
   /** Dead zone around centre (bipolar) or at the low end (unipolar), fraction of travel. */
   deadzone: number;
   invert: boolean;
+  /** Sensitivity: output = sign(x)·|x|^curve. 1 (or absent) is linear; higher softens small movements. */
+  curve?: number;
 }
 
 /** A Gamepad API axis reads -1..+1 and rests at 0. */
@@ -36,6 +38,7 @@ export function bipolarAxis(raw: number, cal: AxisCalibration): number {
   if (raw >= cal.centre) v = cal.max > cal.centre ? (raw - cal.centre) / (cal.max - cal.centre) : 0;
   else v = cal.centre > cal.min ? (raw - cal.centre) / (cal.centre - cal.min) : 0;
   v = applyDeadzone(clamp(v, -1, 1), cal.deadzone);
+  v = Math.sign(v) * Math.abs(v) ** (cal.curve ?? 1);
   return cal.invert ? -v : v;
 }
 

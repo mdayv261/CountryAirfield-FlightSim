@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateCloudLobes } from '../src/world/clouds';
+import { createClouds, generateCloudLobes } from '../src/world/clouds';
 import { CLOUDS, DAM, SKY, VEGETATION } from '../src/world/layout';
 import { sunDirection } from '../src/world/sky';
 import { sunLight, sunPosition } from '../src/world/sun';
@@ -35,35 +35,34 @@ describe('trees', () => {
   });
 });
 
-describe('altocumulus layer', () => {
+describe('scattered cumulus', () => {
   const lobes = generateCloudLobes();
+  const clouds = new Set(lobes.map((l) => `${l.cx},${l.cz}`));
 
-  it('stays inside 3,000-4,500 m', () => {
-    expect(lobes.length).toBeGreaterThan(1000);
+  it('has flat bases at one height and tops within the cloud depth', () => {
     for (const l of lobes) {
-      expect(l.y - l.ry).toBeGreaterThanOrEqual(CLOUDS.baseMin - 1e-6);
-      expect(l.y + l.ry).toBeLessThanOrEqual(CLOUDS.topMax + 1e-6);
+      expect(l.y - l.ry * CLOUDS.baseSquash).toBeGreaterThanOrEqual(CLOUDS.base - 1e-6);
+      expect(l.y + l.ry).toBeLessThanOrEqual(CLOUDS.base + CLOUDS.depth[1] + 1e-6);
     }
   });
 
-  it('is made of rounded, flattened cloudlets', () => {
-    for (const l of lobes) {
-      expect(l.ry).toBeLessThan(l.rx);
-      expect(l.rx).toBeLessThanOrEqual(CLOUDS.radius[1] + 1e-6);
-    }
+  it('is scattered: separate clouds leaving most of the sky clear', () => {
+    expect(clouds.size).toBeGreaterThan(100);
+    const area = [...clouds].length * Math.PI * ((CLOUDS.radius[0] + CLOUDS.radius[1]) / 2) ** 2;
+    expect(area / CLOUDS.extent ** 2).toBeLessThan(0.45);
   });
 
-  it('is arranged in rows across the configured axis', () => {
-    // Project lobe centres onto the across-row axis: they bunch near multiples of rowSpacing.
-    const az = (CLOUDS.rowAzimuthDeg * Math.PI) / 180;
-    const across = { x: Math.cos(az), z: Math.sin(az) };
-    let near = 0;
-    for (const l of lobes) {
-      const c = l.x * across.x + l.z * across.z;
-      const off = Math.abs(c / CLOUDS.rowSpacing - Math.round(c / CLOUDS.rowSpacing)) * CLOUDS.rowSpacing;
-      if (off < CLOUDS.rowSpacing * 0.2) near++;
+  it('stays around the viewer wherever they fly', () => {
+    const layer = createClouds(lobes);
+    layer.update(new THREE.Vector3(100000, 500, -80000));
+    const m = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    for (let k = 0; k < lobes.length; k += 50) {
+      layer.mesh.getMatrixAt(k, m);
+      p.setFromMatrixPosition(m);
+      expect(Math.abs(p.x - 100000)).toBeLessThan(CLOUDS.extent / 2 + 1000);
+      expect(Math.abs(p.z + 80000)).toBeLessThan(CLOUDS.extent / 2 + 1000);
     }
-    expect(near / lobes.length).toBeGreaterThan(0.9);
   });
 });
 

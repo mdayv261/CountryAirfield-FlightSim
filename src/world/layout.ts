@@ -305,24 +305,23 @@ export const SKY = {
 
 export const CLOUDS = {
   seed: 4500,
-  /** Altocumulus layer: cloudlet bottoms and tops stay inside 3,000-4,500 m. */
-  baseMin: 3000,
-  topMax: 4500,
-  /** Layer extent (square, centred on the field). */
-  extent: 22000,
-  /** Rows (billows) lie across the upper wind; spacing between rows and along them. */
-  rowSpacing: 900,
-  cloudletSpacing: 520,
-  rowAzimuthDeg: 20,
-  /** Fraction of cloudlet slots filled (gaps between cloudlets are typical). */
-  coverage: 0.55,
-  /** Cloudlet horizontal radius range, lobes per cloudlet, lobe radius as a fraction of it. */
-  radius: [150, 300] as const,
-  lobes: 6,
-  lobeSize: [0.4, 0.62] as const,
-  /** Lobe vertical radius as a fraction of its horizontal radius (rounded, flattish puffs). */
-  flatness: 0.6,
+  /** Scattered cumulus: flat bases at this height above the field, about 4,000 ft. */
+  base: 1200,
+  /** Size of the repeating cloud field (square), which stays centred on the viewer. */
+  extent: 32000,
+  /** How far the viewer moves before the field is re-centred, m. */
+  recentre: 1000,
+  /** Average distance between cloud centres, and the share of places that have a cloud. */
+  spacing: 1900,
+  fill: 0.7,
+  /** Cloud radius, depth (base to top) and number of lobes, from the smallest to the largest. */
+  radius: [280, 900] as const,
+  depth: [220, 1000] as const,
+  lobes: [10, 34] as const,
+  /** How much the underside of each lobe is flattened. */
+  baseSquash: 0.15,
   colour: 0xffffff,
-  /** Self-lit share so shaded undersides stay a soft blue-grey rather than dark. */
-  emissive: 0x8a94a6,
+  underside: 0xaab3c2,
+  /** Self-lit share so shaded sides stay a soft blue-grey rather than dark. */
+  emissive: 0x6a7282,
 };

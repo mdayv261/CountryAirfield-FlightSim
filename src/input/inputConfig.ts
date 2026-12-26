@@ -1,4 +1,4 @@
-// Input tuning: key bindings and rates. Times are in seconds.
+// Input tuning: rates and dead zones (the keys themselves are in bindings.ts). Times are in seconds.
 
 export const KEYBOARD = {
   /** Keyboard stick/pedal: how fast a held key moves the control towards full, per second. */
@@ -7,20 +7,6 @@ export const KEYBOARD = {
   centreRate: 3.0,
   /** Throttle and prop lever: travel per second while a key is held. */
   leverRate: 0.5,
-  keys: {
-    pitchDown: ['ArrowUp'], // stick forward
-    pitchUp: ['ArrowDown'], // stick back
-    rollLeft: ['ArrowLeft'],
-    rollRight: ['ArrowRight'],
-    yawLeft: ['KeyZ'],
-    yawRight: ['KeyC'],
-    throttleUp: ['Equal', 'PageUp'],
-    throttleDown: ['Minus', 'PageDown'],
-    propUp: ['Home'],
-    propDown: ['End'],
-    brakes: ['KeyB'],
-    prerotator: ['KeyQ'],
-  },
 };
 
 export const MOUSE = {
@@ -41,5 +27,7 @@ export const GAMEPAD = {
    * get any newly defaulted channels added to existing saved bindings (never overwriting).
    */
   defaultsVersionKey: 'cfs.input.defaultsVersion',
-  defaultsVersion: 4,
+  defaultsVersion: 5,
+  /** Buttons that work actions (not flight channels), and the hat axis. */
+  extrasKey: 'cfs.input.extras.v1',
 };

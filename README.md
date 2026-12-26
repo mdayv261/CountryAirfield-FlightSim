@@ -31,6 +31,13 @@ Then open <http://localhost:5173/>. Sound starts on your first key press or clic
 require a user action before playing audio). Press **Esc** for the settings menu and **H** to
 hide or show the key help.
 
+## Controls
+
+The layout follows the Battle of Britain sim. **O** opens the Controls screen (change any key or joystick button),
+**J** the joystick panel (axes, reverse, sensitivity, dead zone, set neutral). Main keys: arrows = stick,
+Z/X = rudder, W/S = throttle, E/D = rpm lever, B = brakes, Q = gyro prerotator, L = engine, C = cockpit/outside,
+V = next view. Joystick settings saved by the Battle of Britain sim in the same browser are copied across.
+
 ## Build and run the production version
 
 ```sh

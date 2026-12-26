@@ -8,7 +8,8 @@ import {
   rampAxis,
   unipolarAxis,
 } from '../src/input/axis';
-import { GamepadInput } from '../src/input/GamepadInput';
+import { ACTIONS, KeyBindings } from '../src/input/bindings';
+import { BOB_JOYSTICK_KEY, GamepadInput } from '../src/input/GamepadInput';
 import { InputManager } from '../src/input/InputManager';
 import { Keyboard } from '../src/input/keyboard';
 import { KEYBOARD } from '../src/input/inputConfig';
@@ -146,7 +147,7 @@ describe('devices', () => {
       let p = pad(0.6, -1); // twisted right, slider fully forward
       const g = new GamepadInput(() => [p], memoryStorage());
       g.poll();
-      expect(g.read('yaw')).toBeCloseTo((0.6 - 0.1) / 0.9, 9);
+      expect(g.read('yaw')).toBeCloseTo((0.6 - 0.05) / 0.95, 9);
       expect(g.read('throttle')).toBe(1);
       p = pad(-0.05, 1); // twist resting just off centre, slider fully back
       g.poll();
@@ -161,8 +162,8 @@ describe('devices', () => {
       expect(g.read('prerotator')).toBe(1);
     });
 
-    it('uses the trigger as the brakes', () => {
-      const pad = fakePad(ID, [0, 0, 0, 0, 0, 0, 1, 0, 0, 1.286], [1, 0, 0, 0]);
+    it('uses button 12 as the brakes, as in Battle of Britain', () => {
+      const pad = fakePad(ID, [0, 0, 0, 0, 0, 0, 1, 0, 0, 1.286], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
       const g = new GamepadInput(() => [pad], memoryStorage());
       g.poll();
       expect(g.read('brakeLeft')).toBe(1);
@@ -230,7 +231,7 @@ describe('devices', () => {
     const input = new InputManager(keyboard, new GamepadInput(() => [], memoryStorage()), new MouseStick(new EventTarget() as unknown as Window));
     input.keyboardEnabled = true;
     send('keydown', 'ArrowDown'); // stick back
-    send('keydown', 'KeyC'); // right pedal
+    send('keydown', 'KeyX'); // right pedal
     send('keydown', 'Equal'); // throttle up
     send('keydown', 'KeyB');
     for (let i = 0; i < 120; i++) input.update(1 / 120);
@@ -249,5 +250,51 @@ describe('devices', () => {
     m.set(0.01, -0.01);
     expect(m.roll).toBe(0);
     expect(m.pitch).toBe(0);
+  });
+});
+
+describe('Battle of Britain controls', () => {
+  const ID = 'Logitech Extreme 3D Pro (Vendor: 046d Product: c215)';
+  const pad = (axes: number[], buttons: number[] = []) => fakePad(ID, axes, buttons);
+  const neutral = [0, 0, 0, 0, 0, 0.15, 1, 0, 0, 1.286];
+
+  it('copies its joystick settings: neutral, sensitivity, dead zone and buttons', () => {
+    const storage = memoryStorage();
+    storage.setItem(BOB_JOYSTICK_KEY, JSON.stringify({
+      roll: { axis: 0, invert: false, curve: 2, deadzone: 0.05 },
+      pitch: { axis: 1, invert: false, curve: 1, deadzone: 0.05 },
+      yaw: { axis: 5, invert: false, curve: 1, deadzone: 0.2 },
+      throttle: { axis: 6, invert: true },
+      hat: { axis: 9 },
+      buttons: { brake: 4, view: 2 },
+      centres: { 5: 0.15 },
+    }));
+    const g = new GamepadInput(() => [pad(neutral)], storage);
+    g.poll();
+    expect(g.read('yaw')).toBe(0); // the stored neutral
+    expect(g.bindings.roll?.cal.curve).toBe(2);
+    expect(g.bindings.yaw?.cal.deadzone).toBe(0.2);
+    expect(g.bindings.brakeLeft?.index).toBe(4);
+    expect(g.extras.actions.cockpit?.index).toBe(2);
+  });
+
+  it('leaves the throttle alone until the slider is moved', () => {
+    let p = pad(neutral);
+    const input = new InputManager(fakeKeys().keyboard, new GamepadInput(() => [p], memoryStorage()), new MouseStick(new EventTarget() as unknown as Window));
+    input.update(1 / 60);
+    expect(input.source.throttle).toBe('keyboard');
+    p = pad([0, 0, 0, 0, 0, 0, -1, 0, 0, 1.286]);
+    input.update(1 / 60);
+    expect(input.controls.throttle).toBe(1);
+  });
+
+  it('uses its keys, and never binds one key twice', () => {
+    const keys = new KeyBindings();
+    expect(keys.of('yawRight')).toEqual(['KeyX']);
+    expect(keys.of('engineStart')).toEqual(['KeyL']);
+    const all = ACTIONS.flatMap((a) => keys.of(a.id));
+    expect(new Set(all).size).toBe(all.length);
+    expect(keys.bind('engineStart', 'KeyP')).toBe('physicsPause');
+    expect(keys.of('physicsPause')).toEqual(['KeyL']);
   });
 });

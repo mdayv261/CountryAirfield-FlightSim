@@ -380,3 +380,10 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Inland of the 60 km square, high ground is drawn as forest only where it is hilly, so the plains show as farmland.
 - Data: public/region/outer.bin and roads-outer.bin (`npm run fetch-region`, then `npm run build-region`).
 - Known: outer area has 400 m detail, no houses or minor roads; bridges have no collision; Grovedale airfield not drawn (runway direction unknown); frame rate not yet checked on the Mac.
+
+## Cumulus clouds and Battle of Britain controls
+- Works: scattered cumulus (base about 4,000 ft) that follows the viewer, replacing the altocumulus sheet.
+- Works: Controls screen (O) with rebindable keys and joystick buttons; joystick panel (J) with axis choice, reverse, sensitivity, dead zone, set neutral and hat. Separate pedals still supported. Battle of Britain keys and saved joystick settings are copied across.
+- Changed keys: rudder right X (was C), engine L (was E), throttle also W/S, rpm also E/D, mouse stick Shift+J, reset to threshold Shift+G, axis markers Shift+X.
+- Removed: the old calibration screen's "move to bind" and full-sweep "Calibrate" steps.
+- Known: not yet tried with the real joystick; clouds have no shadows and do not drift with the wind.

@@ -25,6 +25,20 @@ export interface Binding {
 
 export type Bindings = Partial<Record<Channel, Binding>>;
 
+export interface ButtonRef {
+  deviceId: string;
+  index: number;
+}
+
+/** Joystick settings beyond the flight channels: buttons that work actions, and the hat axis. */
+export interface Extras {
+  actions: Record<string, ButtonRef>;
+  hatAxis?: number;
+}
+
+/** Where the Battle of Britain sim keeps its joystick settings (both games are served from the same site). */
+export const BOB_JOYSTICK_KEY = 'bob1940.joystick';
+
 type PadSource = () => ReadonlyArray<Gamepad | null>;
 
 const browserPads: PadSource = () =>
@@ -42,6 +56,8 @@ export function shortName(id: string): string {
 export class GamepadInput {
   devices: DeviceSnapshot[] = [];
   bindings: Bindings;
+  extras: Extras = { actions: {} };
+  private wasHeld: Record<string, boolean> = {};
 
   /** Version of the defaults the saved bindings were made with (1 = before profiles existed). */
   private defaultsVersion: number;
@@ -52,6 +68,58 @@ export class GamepadInput {
   ) {
     this.bindings = this.load();
     this.defaultsVersion = this.loadDefaultsVersion();
+    try {
+      const saved = JSON.parse(storage?.getItem(GAMEPAD.extrasKey) ?? 'null') as Extras | null;
+      if (saved?.actions) this.extras = saved;
+    } catch {
+      // Unreadable: start with none.
+    }
+  }
+
+  /** True once for each press of the button that works `action`. */
+  pressed(action: string): boolean {
+    const ref = this.extras.actions[action];
+    const now = !!ref && (this.device(ref.deviceId)?.buttons[ref.index] ?? 0) > 0.5;
+    const was = this.wasHeld[action];
+    this.wasHeld[action] = now;
+    return now && !was;
+  }
+
+  /** True if Battle of Britain joystick settings are saved in this browser. */
+  get hasBattleOfBritain(): boolean {
+    return this.battleOfBritain() !== null;
+  }
+
+  private battleOfBritain(): BobMapping | null {
+    try {
+      const m = JSON.parse(this.storage?.getItem(BOB_JOYSTICK_KEY) ?? 'null') as BobMapping | null;
+      return m?.roll && m.pitch && m.yaw && m.throttle ? m : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Copy the axes, neutral settings, sensitivity, dead zones, hat and buttons set in Battle of Britain. */
+  importBattleOfBritain(d: DeviceSnapshot): boolean {
+    const m = this.battleOfBritain();
+    if (!m) return false;
+    for (const [ch, name] of [['roll', 'roll'], ['pitch', 'pitch'], ['yaw', 'yaw']] as const) {
+      const a = m[name];
+      this.bindings[ch] = {
+        deviceId: d.id,
+        kind: 'axis',
+        index: a.axis,
+        cal: { min: -1, max: 1, centre: m.centres?.[a.axis] ?? 0, deadzone: a.deadzone ?? GAMEPAD.deadzone, invert: a.invert, curve: a.curve ?? 1 },
+      };
+    }
+    this.bindings.throttle = axisBinding(d, m.throttle.axis, 0.02, m.throttle.invert);
+    if (m.hat) this.extras.hatAxis = m.hat.axis;
+    const brake = m.buttons?.brake ?? -1;
+    if (brake >= 0) this.bindings.brakeLeft = this.bindings.brakeRight = buttonBinding(d, brake);
+    const view = m.buttons?.view ?? -1;
+    if (view >= 0) this.extras.actions.cockpit = { deviceId: d.id, index: view };
+    this.save();
+    return true;
   }
 
   /** Read every connected device (call once per frame). */
@@ -86,6 +154,8 @@ export class GamepadInput {
       const profile = profileFor(d);
       if (!profile) continue;
       found = true;
+      if (this.importBattleOfBritain(d)) continue;
+      this.extras.actions = { ...profile.actions?.(d), ...this.extras.actions };
       for (const [ch, b] of Object.entries(profile.bindings(d)) as [Channel, Binding][]) {
         if (!this.bindings[ch]) this.bindings[ch] = b;
       }
@@ -128,7 +198,7 @@ export class GamepadInput {
    */
   hat(): { x: number; y: number } {
     for (const d of this.devices) {
-      const axis = profileFor(d)?.hatAxis;
+      const axis = profileFor(d) ? (this.extras.hatAxis ?? profileFor(d)!.hatAxis) : undefined;
       if (axis !== undefined && d.axes[axis] !== undefined) {
         const h = decodeHatAxis(d.axes[axis]);
         if (h.x !== 0 || h.y !== 0) return h;
@@ -158,6 +228,7 @@ export class GamepadInput {
 
   resetToDefaults(): void {
     this.bindings = {};
+    this.extras = { actions: {} };
     const d = pickDefaultDevice(this.devices);
     if (d) this.applyDefaults(d);
     this.save();
@@ -173,6 +244,8 @@ export class GamepadInput {
     const profile = profileFor(d);
     if (profile) {
       Object.assign(this.bindings, profile.bindings(d));
+      Object.assign(this.extras.actions, profile.actions?.(d));
+      this.importBattleOfBritain(d);
       this.save();
       return;
     }
@@ -202,6 +275,7 @@ export class GamepadInput {
     try {
       this.storage?.setItem(GAMEPAD.defaultsVersionKey, String(this.defaultsVersion));
       this.storage?.setItem(GAMEPAD.storageKey, JSON.stringify(this.bindings));
+      this.storage?.setItem(GAMEPAD.extrasKey, JSON.stringify(this.extras));
     } catch {
       // Storage may be blocked (private window); bindings then last for this session only.
     }
@@ -233,6 +307,8 @@ export class GamepadInput {
 interface DeviceProfile {
   match: RegExp;
   bindings(d: DeviceSnapshot): Bindings;
+  /** Buttons that work actions. */
+  actions?(d: DeviceSnapshot): Record<string, ButtonRef>;
   /** Axis that carries the hat switch, if any. */
   hatAxis?: number;
 }
@@ -266,22 +342,21 @@ const buttonBinding = (d: DeviceSnapshot, index: number): Binding => ({
 
 export const DEVICE_PROFILES: DeviceProfile[] = [
   {
-    // Logitech Extreme 3D Pro: X, Y, then axis 5 = twist (rudder), axis 6 = throttle slider
-    // (reads −1 pushed fully forward, so inverted), axis 9 = hat switch. Trigger (button 0) =
-    // both toe brakes; the sim shares a single brake out with the rudder for steering.
-    // Thumb button (button 1) = gyro prerotator (hold).
+    // Logitech Extreme 3D Pro, set up as in the Battle of Britain sim: X, Y, then axis 5 = twist (rudder),
+    // axis 6 = throttle slider (reads −1 pushed fully forward, so inverted), axis 9 = hat switch.
+    // Button 12 = brakes, button 10 = cockpit / outside view, thumb button 2 = gyro prerotator (hold).
     match: /extreme 3d/i,
     hatAxis: 9,
     bindings: (d) => ({
       roll: axisBinding(d, 0, GAMEPAD.deadzone),
       pitch: axisBinding(d, 1, GAMEPAD.deadzone),
-      // A twist grip has more slop around centre than the stick, so a wider dead zone.
-      yaw: axisBinding(d, 5, 0.1),
+      yaw: axisBinding(d, 5, GAMEPAD.deadzone),
       throttle: axisBinding(d, 6, 0.02, true),
-      brakeLeft: buttonBinding(d, 0),
-      brakeRight: buttonBinding(d, 0),
+      brakeLeft: buttonBinding(d, 11),
+      brakeRight: buttonBinding(d, 11),
       prerotator: buttonBinding(d, 1),
     }),
+    actions: (d) => ({ cockpit: { deviceId: d.id, index: 9 } }),
   },
 ];
 
@@ -305,6 +380,22 @@ export function pickDefaultDevice(devices: DeviceSnapshot[]): DeviceSnapshot | u
     usable.find((d) => FLIGHT_DEVICE.test(d.id)) ??
     usable.find((d) => !NOT_FLIGHT_DEVICE.test(d.id))
   );
+}
+
+interface BobAxis {
+  axis: number;
+  invert: boolean;
+  curve?: number;
+  deadzone?: number;
+}
+interface BobMapping {
+  roll: BobAxis;
+  pitch: BobAxis;
+  yaw: BobAxis;
+  throttle: BobAxis;
+  hat?: { axis: number };
+  buttons?: Record<string, number>;
+  centres?: Record<number, number>;
 }
 
 function safeStorage(): Storage | null {

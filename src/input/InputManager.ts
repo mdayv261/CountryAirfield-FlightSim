@@ -1,3 +1,4 @@
+import { KeyBindings } from './bindings';
 import { CHANNELS, neutralControls, type Channel, type ControlState } from './controls';
 import { GamepadInput } from './GamepadInput';
 import { KeyboardControls } from './KeyboardControls';
@@ -26,8 +27,12 @@ export class InputManager {
   /** Pilot aids, saved between sessions. */
   readonly aids = { autoRudder: false };
 
-  constructor(keys: Keyboard, gamepads = new GamepadInput(), mouse = new MouseStick()) {
-    this.keyboardControls = new KeyboardControls(keys);
+  /** The throttle slider takes over only once it has been moved in this flight (as in Battle of Britain). */
+  private sliderStart: number | null = null;
+  private sliderLive = false;
+
+  constructor(keys: Keyboard, gamepads = new GamepadInput(), mouse = new MouseStick(), bindings = new KeyBindings()) {
+    this.keyboardControls = new KeyboardControls(keys, bindings);
     this.gamepads = gamepads;
     this.mouse = mouse;
     try {
@@ -47,12 +52,23 @@ export class InputManager {
     }
   }
 
+  /** A new flight: a parked slider must not snap the throttle away from the start setting. */
+  newFlight(): void {
+    this.sliderStart = null;
+    this.sliderLive = false;
+  }
+
   update(dt: number): void {
     this.gamepads.poll();
     if (this.keyboardEnabled) this.keyboardControls.update(dt);
     const kb = this.keyboardControls.state;
     for (const ch of CHANNELS) {
-      const joy = this.gamepads.read(ch);
+      let joy = this.gamepads.read(ch);
+      if (ch === 'throttle' && joy !== undefined && this.gamepads.bindings.throttle?.kind === 'axis') {
+        this.sliderStart ??= joy;
+        if (Math.abs(joy - this.sliderStart) > 0.025) this.sliderLive = true;
+        if (!this.sliderLive) joy = undefined;
+      }
       if (joy !== undefined && this.gamepads.bindings[ch]?.kind === 'button') {
         // A joystick button (brakes, prerotator) and its keyboard key both work: take whichever is pressed.
         const key = this.keyboardEnabled ? kb[ch] : 0;

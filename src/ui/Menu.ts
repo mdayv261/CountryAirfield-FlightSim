@@ -1,3 +1,4 @@
+import type { ActionId } from '../input/bindings';
 import { AIRCRAFT, type AircraftId } from '../aircraft';
 import { SETTING_LIMITS, START_POSITIONS, type Settings } from '../core/settings';
 import { WIND_PRESETS, type TurbulenceLevel } from '../physics/windPresets';
@@ -44,6 +45,8 @@ export class Menu {
     private readonly onChange: (what: MenuChange) => void,
     private readonly actions: {
       openControlMapping: () => void;
+      /** The keys bound to an action, as text. */
+      key: (id: ActionId) => string;
       resetDefaults: () => void;
       resetToApron: () => void;
       resetToThreshold: () => void;
@@ -121,10 +124,10 @@ export class Menu {
             <div class="note">Daylight only. Local solar time: the sun is due north at 12:00.</div>
           </fieldset>
           <fieldset><legend>Controls</legend>
-            ${check('kbd', 'Keyboard flight keys (K)', s.controls.keyboardFlight)}
-            ${check('mouse', 'Mouse as stick (J)', s.controls.mouseStick)}
-            ${check('arud', 'Auto-coordinated rudder (U)', s.controls.autoRudder)}
-            <label><span>Joystick and pedals</span> <button id="mapping">Control mapping…</button></label>
+            ${check('kbd', `Keyboard flight keys (${this.actions.key('keyboardFlight')})`, s.controls.keyboardFlight)}
+            ${check('mouse', `Mouse as stick (${this.actions.key('mouseStick')})`, s.controls.mouseStick)}
+            ${check('arud', `Auto-coordinated rudder (${this.actions.key('autoRudder')})`, s.controls.autoRudder)}
+            <label><span>Joystick and pedals</span> <button id="mapping">Controls and joystick…</button></label>
           </fieldset>
           <fieldset><legend>Units (HUD)</legend>
             <label>Altitude <select id="u-alt">${opt('ft', 'feet', s.units.altitude === 'ft')}${opt('m', 'metres', s.units.altitude === 'm')}</select></label>
@@ -144,7 +147,7 @@ export class Menu {
             <div class="note">Sound starts with your first key press or click.</div>
           </fieldset>
         </div>
-        <div class="row"><button id="defaults">Reset to defaults</button><button id="apron">Reset to apron (G)</button><button id="threshold">Reset to threshold (L)</button><button id="pause">Pause (P)</button><button class="primary" id="fly">Fly</button></div>
+        <div class="row"><button id="defaults">Reset to defaults</button><button id="apron">Reset to apron (${this.actions.key('resetApron')})</button><button id="threshold">Reset to threshold (${this.actions.key('resetThreshold')})</button><button id="pause">Pause (${this.actions.key('physicsPause')})</button><button class="primary" id="fly">Fly</button></div>
       </div>`;
     this.wire();
   }
