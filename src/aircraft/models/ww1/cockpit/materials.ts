@@ -23,7 +23,8 @@ export function cockpitMaterials(style: VintageCockpit['style']) {
   const leather = n(style.leather);
   const wall = n(style.wallColour);
   const frame = n(style.frameColour ?? '#9aa3a8');
-  const deck = { pattern: style.deckingPattern ?? 'linen', options: { colour: n(style.decking) } } as const;
+  // 'bare': plain sheet metal in the finish of the aircraft's model, so that it runs into the cowling (the Nieuport).
+  const deck = style.deckingPattern === 'bare' ? {} : { pattern: style.deckingPattern ?? 'linen', options: { colour: n(style.decking) } };
   return {
     leather: matt(leather, { pattern: 'leather', options: { colour: leather }, bump: 1 }),
     plywood: matt(n(style.plywood[0]), { pattern: 'plywood', options: { light: n(style.plywood[0]), dark: n(style.plywood[1]) } }),

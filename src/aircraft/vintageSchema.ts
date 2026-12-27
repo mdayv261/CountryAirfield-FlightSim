@@ -85,7 +85,7 @@ export interface VintageCockpit {
     frame: 'wood' | 'tube';
     frameColour?: HexColour;
     decking: HexColour;
-    deckingPattern?: 'paint' | 'plywood' | 'linen';
+    deckingPattern?: 'paint' | 'plywood' | 'linen' | 'bare';
     deckingGloss?: boolean;
     bezel: HexColour;
     plywood: [HexColour, HexColour];

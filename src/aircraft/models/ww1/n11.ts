@@ -7,6 +7,7 @@
 import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
+import { decking } from './cockpit/parts';
 import { cockpitSpan, anchors, wingPlan, wingY, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
 
 const DOPE = 0xd8c99a; // clear-doped linen or pale yellow overall (S60)
@@ -14,6 +15,7 @@ const METAL = 0xb4b9be; // bare-metal cowling and cheek panels (S60)
 const RED = 0xc0262b;
 const BLUE = 0x23408f;
 const GUNMETAL = 0x2a2c2e;
+const NOSE_END = 0.12; // the metal nose runs back to here (fraction of the length ahead of the CG)
 
 export function createN11(ac: Ww1Aircraft): BuiltModel {
   const v = ac.visual;
@@ -33,19 +35,28 @@ export function createN11(ac: Ww1Aircraft): BuiltModel {
   const W = v.fuselageWidth;
   const cd = v.cowlingDiameter;
   const stations: P.Station[] = [
-    { x: 0.3 * L, w: W * 1.1, h: D * 1.1, y: 0, p: 2 },
-    { x: 0.12 * L, w: W, h: D, y: 0.02, p: 2 },
+    // The metal nose grows smoothly from the fuselage into the round cowling, just inside its rear edge.
+    { x: a.noseX - 0.39, w: cd * 0.94, h: cd * 0.94, y: 0.02, p: 2 },
+    { x: a.noseX - 0.7, w: cd * 0.86, h: cd * 0.905, y: 0.02, p: 2 },
+    { x: a.noseX - 1.05, w: W * 1.12, h: D * 1.04, y: 0.02, p: 2 },
+    { x: NOSE_END * L, w: W, h: D, y: 0.02, p: 2 },
     { x: -0.12 * L, w: W * 0.92, h: D * 0.95, y: 0.02, p: 2 },
     { x: -0.3 * L, w: W * 0.58, h: D * 0.62, y: 0.03, p: 2 },
     { x: -0.48 * L, w: W * 0.28, h: D * 0.32, y: 0.06, p: 2 },
     { x: a.tailEnd, w: 0.06, h: 0.14, y: 0.08 },
   ];
-  group.add(P.fuselageSplit(stations, cockpitSpan(ac), dope, 12));
-  // The horseshoe cowling, open underneath (Sheps, Shavrov), and its small triangular cheek panels.
+  group.add(P.fuselage(stations.filter((s) => s.x >= NOSE_END * L), metal, 16));
+  group.add(P.fuselageSplit(stations.filter((s) => s.x <= NOSE_END * L), cockpitSpan(ac), dope, 12));
+  // The horseshoe cowling, open underneath (Sheps, Shavrov). The nose's swelling sides stand for its cheek panels.
   group.add(P.cylinderX(cd / 2, cd / 2 * 0.95, 0.42, metal, a.noseX - 0.2, 0.02));
   group.add(P.box(0.38, 0.05, cd * 0.4, dark, a.noseX - 0.2, -cd / 2 + 0.03, 0));
-  for (const s of [-1, 1]) group.add(P.strut([a.noseX - 0.42, 0.05, s * cd * 0.45], [0.12 * L, -0.05, s * W * 0.5], 0.3, 0.02, metal));
-  group.add(P.nose(P.box(0.5, 0.02, 0.34, dark, -0.12 * L, D / 2 + 0.01, 0))); // cockpit opening
+  // Seen from outside: the metal decking from the cockpit to the nose, and the cockpit opening. (The
+  // cockpit view draws its own, cockpit/build.ts.)
+  const { opening } = ac.cockpit;
+  group.add(P.nose(decking(stations, opening.front, NOSE_END * L, W * 0.43, null, metal, 4, 12)));
+  const hole = decking(stations, opening.back + 0.05, opening.front, opening.halfWidth * 0.8, null, dark, 4, 8);
+  hole.position.y = 0.006;
+  group.add(P.nose(hole));
 
   // Sesquiplane: the large upper wing with ailerons, the narrow lower wing.
   const [upper, lower] = wingPlan(ac);
