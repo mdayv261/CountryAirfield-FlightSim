@@ -98,6 +98,26 @@ export class SoundSystem {
     if (this.ctx && this.snd) this.engineOsc.setPeriodicWave(this.wave(this.snd.engine.harmonics));
   }
 
+  /** The crunch of a crash: a burst of noise dying away. */
+  crash(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.setValueAtTime(3000, ctx.currentTime);
+    low.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 2);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(1.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 2.2);
+    src.connect(low);
+    low.connect(g);
+    g.connect(this.master);
+    src.start();
+    src.stop(ctx.currentTime + 2.3);
+  }
+
   update(ac: PoweredAircraft, listener: Listener): void {
     const ctx = this.ctx;
     const snd = this.snd;

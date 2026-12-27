@@ -42,6 +42,10 @@ import type { AircraftId } from './aircraft';
 import { SoundSystem } from './audio/SoundSystem';
 import { outsideHearing } from './audio/soundModel';
 import { Menu, type MenuChange } from './ui/Menu';
+import { CrashDetector, Obstacles, sampleHull, type CrashReason } from './physics/crash';
+import { Traffic } from './world/traffic';
+import { treeSolids } from './world/vegetation';
+import { Wreck } from './world/wreck';
 import { AutoQuality, levelFor, QUALITY_LEVELS } from './ui/quality';
 
 const container = document.getElementById('app')!;
@@ -166,6 +170,63 @@ let aircraft = FLEET[fleetIndex].aircraft;
 let aircraftModel = FLEET[fleetIndex].model;
 scene.add(aircraftModel.object);
 physics.add(aircraft);
+type View = AircraftView | 'free';
+/** View keys 1-5 (outside the free camera, whose own viewpoints use 1-6); V cycles. */
+const VIEWS: View[] = ['cockpit', 'chase', 'tower', 'flyby', 'free'];
+let view: View = 'chase';
+const setView = (v: View) => {
+  view = v;
+  if (v !== 'free') aircraftCam.view = v;
+  else {
+    camera.fov = CAMERA.fov.chase;
+    camera.updateProjectionMatrix();
+  }
+  aircraftCam.reset();
+};
+// Things to fly into, and the other traffic.
+const traffic = new Traffic(groundAt);
+scene.add(traffic.object);
+const obstacles = new Obstacles([...world.footprints, ...world.houses], treeSolids(world.trees), traffic.solids);
+const hulls = FLEET.map((f) => sampleHull(f.model.object));
+const detectors = hulls.map((h) => new CrashDetector(h, groundAt, obstacles));
+let wreck: Wreck | null = null;
+let viewBeforeCrash: View | null = null;
+const crashBanner = document.createElement('div');
+Object.assign(crashBanner.style, {
+  position: 'fixed', top: '22%', left: '50%', transform: 'translateX(-50%)', padding: '12px 28px',
+  font: 'bold 30px/1.3 system-ui, sans-serif', color: '#fff', background: 'rgba(150, 20, 10, 0.82)',
+  borderRadius: '8px', pointerEvents: 'none', zIndex: '21', display: 'none', textAlign: 'center',
+});
+container.appendChild(crashBanner);
+/** Break the aircraft where it is: it leaves the physics, and the wreck takes its place. */
+const crash = (reason: CrashReason) => {
+  aircraftModel.update(1, 0);
+  wreck = new Wreck(aircraftModel.object, aircraft.body.velocity, groundAt);
+  scene.add(wreck.object);
+  physics.remove(aircraft);
+  aircraft.powerplant.stop();
+  aircraft.powerplant.omega = 0;
+  aircraft.body.velocity.set(0, 0, 0);
+  aircraftModel.object.visible = false;
+  viewBeforeCrash = view;
+  if (view === 'cockpit') setView('chase');
+  sound.crash();
+  const key = bindings.of('restart').map(keyLabel)[0] ?? '-';
+  crashBanner.innerHTML = `CRASH: ${reason}<div style="font-size:15px;font-weight:normal;margin-top:4px">Press ${key} to restart</div>`;
+  crashBanner.style.display = 'block';
+};
+/** Put a whole aircraft back. */
+const clearCrash = () => {
+  detectors[fleetIndex].reset();
+  if (!wreck) return;
+  wreck.dispose();
+  wreck = null;
+  crashBanner.style.display = 'none';
+  aircraftModel.object.visible = true;
+  physics.add(aircraft);
+  if (viewBeforeCrash) setView(viewBeforeCrash);
+  viewBeforeCrash = null;
+};
 const hud = new Hud(container, aircraft);
 const instruments = new Instruments();
 const windAtAircraft = new THREE.Vector3();
@@ -185,6 +246,8 @@ let spawnIndex = Math.max(0, START_POSITIONS.indexOf(settings.start));
 /** The runway threshold L resets to: the last one used (runway 35 at first). */
 let lastThreshold = Math.max(1, spawnIndex);
 const spawn = (i: number) => {
+  clearCrash();
+  traffic.restart();
   spawnIndex = i;
   const s = SPAWNS[i];
   settings.start = s.name;
@@ -201,6 +264,7 @@ sound.setAircraft(aircraft.data.sound);
 sound.setVolume(settings.sound.volume, settings.sound.muted);
 /** Swap to another aircraft at the same spawn point. */
 const selectAircraft = (i: number) => {
+  clearCrash();
   physics.remove(aircraft);
   scene.remove(aircraftModel.object);
   fleetIndex = i;
@@ -224,19 +288,6 @@ function toeBrakes(c: ControlState): [number, number] {
   const b = c.brakeLeft;
   return [b * Math.min(1, 1 - c.yaw), b * Math.min(1, 1 + c.yaw)];
 }
-type View = AircraftView | 'free';
-/** View keys 1-5 (outside the free camera, whose own viewpoints use 1-6); V cycles. */
-const VIEWS: View[] = ['cockpit', 'chase', 'tower', 'flyby', 'free'];
-let view: View = 'chase';
-const setView = (v: View) => {
-  view = v;
-  if (v !== 'free') aircraftCam.view = v;
-  else {
-    camera.fov = CAMERA.fov.chase;
-    camera.updateProjectionMatrix();
-  }
-  aircraftCam.reset();
-};
 /** Controls and HUD units from the settings. */
 const applyControls = () => {
   input.keyboardEnabled = settings.controls.keyboardFlight;
@@ -362,6 +413,11 @@ const loop = new GameLoop({
     }
     const t0 = performance.now();
     physics.step(dt);
+    if (!loop.paused) traffic.update(dt, aircraft.body.position);
+    if (!wreck) {
+      const reason = detectors[fleetIndex].update(aircraft, dt);
+      if (reason) crash(reason);
+    }
     cpu.physicsMs += performance.now() - t0;
     stepsThisFrame++;
   },
@@ -379,7 +435,8 @@ const loop = new GameLoop({
     if (!menu.isOpen && !controlsScreen.visible) {
       for (const id of JOY_ACTIONS) if (input.gamepads.pressed(id)) handlers[id]?.();
     }
-    aircraftModel.update(alpha, loop.paused ? 0 : dt);
+    if (wreck) wreck.update(loop.paused || menu.isOpen ? 0 : dt, physics.windAt(wreck.object.position, windAtAircraft));
+    else aircraftModel.update(alpha, loop.paused ? 0 : dt);
     if (view === 'free') freeCam.update(dt);
     else {
       aircraftCam.hat = input.gamepads.hat();
@@ -404,7 +461,7 @@ const loop = new GameLoop({
       applyQuality(autoQuality.level);
       console.info(`Graphics: frame rate below 60 fps, quality now "${QUALITY_LEVELS[autoQuality.level].name}"`);
     }
-    sound.update(aircraft, view === 'cockpit' ? { inCockpit: true, gain: 1, doppler: 1 } : { inCockpit: false, ...outside });
+    sound.update(aircraft, wreck ? { inCockpit: false, gain: 0, doppler: 1 } : view === 'cockpit' ? { inCockpit: true, gain: 1, doppler: 1 } : { inCockpit: false, ...outside });
     // The windsock feels the same wind as everything else, at its mast-top height.
     physics.windAt(windsockTop, windsockAir);
     for (const w of windsocks) w.update(windsockAir, now / 1000);
@@ -495,7 +552,7 @@ const handlers: Partial<Record<ActionId, () => void>> = {
   cockpit: () => setView(view === 'cockpit' ? 'chase' : 'cockpit'),
   outside: () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]),
   instruments: () => (hud.enabled = !hud.enabled),
-  engineStart: () => (aircraft.powerplant.running ? aircraft.powerplant.stop() : aircraft.powerplant.start()),
+  engineStart: () => wreck ? undefined : (aircraft.powerplant.running ? aircraft.powerplant.stop() : aircraft.powerplant.start()),
   restart: () => spawn(spawnIndex),
   resetApron: resetToApron,
   resetThreshold: resetToThreshold,
@@ -570,7 +627,7 @@ window.addEventListener('keydown', (e) => {
 // Handy for inspection from the browser console.
 Object.assign(window, {
   sim: {
-    scene, camera, heightfield, freeCam, measure, renderer, physics, block, input, throwBlock, spawn, setView, selectAircraft,
+    traffic, crash, detectors, scene, camera, heightfield, freeCam, measure, renderer, physics, block, input, throwBlock, spawn, setView, selectAircraft,
     settings, menu, sound,
     get aircraft() {
       return aircraft;

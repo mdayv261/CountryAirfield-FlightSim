@@ -93,7 +93,8 @@ function addFuel(b: ColouredMeshBuilder) {
 }
 
 /** Houses of the township, so Tyabb reads correctly from the circuit. */
-function addTown(b: ColouredMeshBuilder) {
+function addTown(b: ColouredMeshBuilder): Footprint[] {
+  const houses: Footprint[] = [];
   const rng = mulberry32(TOWN.seed);
   const pick = <T>(list: T[]) => list[Math.floor(rng() * list.length)];
   for (const [minX, maxX, minZ, maxZ, sx, sz, fill] of TOWN.blocks) {
@@ -104,23 +105,25 @@ function addTown(b: ColouredMeshBuilder) {
         const r = { cx: x + (rng() - 0.5) * 4, cz: z + (rng() - 0.5) * 6, sizeX: wide ? 14 : 9, sizeZ: wide ? 9 : 13 };
         b.box(r.cx, 1.5, r.cz, r.sizeX, 3, r.sizeZ, pick(TOWN.walls));
         addRoof(b, r, 3, 1.5, pick(TOWN.roofs));
+        houses.push({ name: 'house', minX: r.cx - r.sizeX / 2, maxX: r.cx + r.sizeX / 2, minZ: r.cz - r.sizeZ / 2, maxZ: r.cz + r.sizeZ / 2, height: 4.5 });
       }
     }
   }
+  return houses;
 }
 
 /** Roof height of the clubhouse ridge, m. */
 export const clubhouseHeight = () => CLUBHOUSE.storeyHeight * CLUBHOUSE.storeys + CLUBHOUSE.roofRise;
 
 /** All buildings, merged into one vertex-coloured mesh (one draw call). */
-export function createBuildings(): { mesh: THREE.Mesh; footprints: Footprint[] } {
+export function createBuildings(): { mesh: THREE.Mesh; footprints: Footprint[]; houses: Footprint[] } {
   const b = new ColouredMeshBuilder();
   const footprints = [...HANGAR_PLOTS.map((p, k) => addHangar(b, k, simRect(p))), addClubhouse(b)];
   addFuel(b);
-  addTown(b);
+  const houses = addTown(b);
   const mesh = new THREE.Mesh(b.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
   mesh.name = 'buildings';
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  return { mesh, footprints };
+  return { mesh, footprints, houses };
 }

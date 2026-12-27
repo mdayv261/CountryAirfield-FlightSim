@@ -92,6 +92,15 @@ const CANOPY: Record<TreeKind, Array<{ offset: [number, number, number]; radii: 
 };
 const TRUNK = { gum: { height: 0.62, radius: 0.025 }, line: { height: 0.25, radius: 0.03 } };
 
+/** Each tree as a cylinder for collisions: the canopy's reach and the tree's height. */
+export function treeSolids(trees: Tree[]) {
+  return trees.map((t) => {
+    const lobes = CANOPY[t.kind];
+    const reach = Math.max(...lobes.map((l) => Math.hypot(l.offset[0], l.offset[2]) * 0.5 + l.radii[0]));
+    return { x: t.x, y: t.y, z: t.z, radius: reach * t.height * 0.9, height: t.height };
+  });
+}
+
 /** Two instanced meshes (trunks and canopy lobes) for all trees: two draw calls in total. */
 export function createVegetation(trees: Tree[]): THREE.Group {
   const group = new THREE.Group();

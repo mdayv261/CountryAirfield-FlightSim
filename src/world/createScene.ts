@@ -11,7 +11,7 @@ import { toSim, WINDSOCK_POINTS } from './tyabb';
 import { createSky, sunDirection } from './sky';
 import { sunLight, sunPosition } from './sun';
 import { createDamWater, createRegionTerrain, createSkirt, createTerrainMesh, Heightfield } from './terrain';
-import { createVegetation, generateTrees } from './vegetation';
+import { createVegetation, generateTrees, type Tree } from './vegetation';
 import { Windsock } from './windsock';
 
 // Builds the whole world: terrain, airfield, buildings, trees, sky and clouds.
@@ -31,6 +31,8 @@ export interface WorldScene {
   clouds: Clouds;
   towns: Towns;
   footprints: Footprint[];
+  houses: Footprint[];
+  trees: Tree[];
   axisMarker: THREE.Object3D;
   /** Move the sun to a time of day (hours, local solar time): light, shadows and sky glow. */
   setTimeOfDay(hour: number): void;
@@ -80,7 +82,7 @@ export function createScene(aspect: number, hour: number): WorldScene {
   const labels = createLabels();
   scene.add(labels.group);
 
-  const { mesh: buildings, footprints } = createBuildings();
+  const { mesh: buildings, footprints, houses } = createBuildings();
   scene.add(buildings);
   const windsocks = WINDSOCK_POINTS.map((point) => {
     const [x, z] = toSim(point);
@@ -101,7 +103,8 @@ export function createScene(aspect: number, hour: number): WorldScene {
   const windsock = windsocks[0];
   for (const w of windsocks) scene.add(w.object);
 
-  scene.add(createVegetation(generateTrees((x, z) => heightfield.heightAt(x, z))));
+  const trees = generateTrees((x, z) => heightfield.heightAt(x, z));
+  scene.add(createVegetation(trees));
   const clouds = createClouds();
   scene.add(clouds.mesh);
 
@@ -111,7 +114,7 @@ export function createScene(aspect: number, hour: number): WorldScene {
 
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 90000);
   return {
-    scene, camera, clouds, heightfield, windsock, windsocks, labels, towns, footprints, axisMarker, setTimeOfDay, setShadowMapSize };
+    scene, camera, clouds, heightfield, windsock, windsocks, labels, towns, footprints, houses, trees, axisMarker, setTimeOfDay, setShadowMapSize };
 }
 
 /** Directional sun from the northern sky, casting shadows over the airfield area. */
