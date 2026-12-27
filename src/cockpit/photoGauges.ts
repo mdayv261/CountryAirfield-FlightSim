@@ -241,7 +241,7 @@ function compass(c: C, hdg: number, cx: number, cy: number, R: number): void {
   face(c, cx, cy, R);
   const w = R * 1.66;
   const h = R * 0.98;
-  const window = 40;
+  const window = 34; // degrees shown either side: room between the large two-figure numbers
   c.save();
   c.beginPath();
   c.rect(cx - w / 2, cy - h / 2, w, h);
@@ -257,7 +257,7 @@ function compass(c: C, hdg: number, cx: number, cy: number, R: number): void {
     line(c, [x, cy + h / 2], [x, cy + h / 2 - h * (d % 10 === 0 ? 0.26 : 0.15)], R * (d % 10 === 0 ? 0.035 : 0.02));
     if (major) {
       const n = ((d % 360) + 360) % 360;
-      text(c, ({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' } as Record<number, string>)[n] ?? `${n / 10}`, x, cy - h * 0.1, R * 0.42, WHITE, 'normal');
+      text(c, ({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' } as Record<number, string>)[n] ?? `${n / 10}`, x, cy - h * 0.1, R * 0.504, WHITE, 'normal');
     }
   }
   c.restore();

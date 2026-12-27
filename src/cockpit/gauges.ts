@@ -46,6 +46,10 @@ const SLIP_TUBE_DEG = 16;
 const ADI_PITCH_PER_DEG = 0.025;
 /** Wet compass: degrees of card visible either side of the lubber line. */
 const COMPASS_WINDOW_DEG = 35;
+/** Its card is black with white figures and marks, for contrast; figure height as a share of the dial's radius. */
+const COMPASS_CARD = '#050505';
+const COMPASS_INK = '#ffffff';
+const COMPASS_FIGURE = 0.264;
 
 /** Angle of a dial needle for a value, clamped to the scale's stops. */
 export function dialAngle(value: number, min: number, max: number, startDeg: number, endDeg: number): number {
@@ -291,11 +295,11 @@ function compass(ctx: CanvasRenderingContext2D, hdg: number, cx: number, cy: num
   ctx.beginPath();
   ctx.rect(cx - w / 2, cy - h / 2, w, h);
   ctx.clip();
-  ctx.fillStyle = '#e8e2cf';
+  ctx.fillStyle = COMPASS_CARD;
   ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
   const pxPerDeg = w / 2 / COMPASS_WINDOW_DEG;
   const base = Math.floor((hdg - COMPASS_WINDOW_DEG) / 5) * 5;
-  ctx.strokeStyle = '#111';
+  ctx.strokeStyle = COMPASS_INK;
   for (let d = base; d <= hdg + COMPASS_WINDOW_DEG + 5; d += 5) {
     const x = cx - (d - hdg) * pxPerDeg;
     const major = d % 30 === 0;
@@ -307,7 +311,7 @@ function compass(ctx: CanvasRenderingContext2D, hdg: number, cx: number, cy: num
     if (major) {
       const n = ((d % 360) + 360) % 360;
       const name = ({ 0: 'N', 90: 'E', 180: 'S', 270: 'W' } as Record<number, string>)[n] ?? `${n / 10}`;
-      text(ctx, name, x, cy - h * 0.12, R * 0.22, '#111');
+      text(ctx, name, x, cy - h * 0.12, R * COMPASS_FIGURE, COMPASS_INK);
     }
   }
   ctx.restore();

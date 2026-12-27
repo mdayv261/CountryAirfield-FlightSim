@@ -24,6 +24,10 @@
   as the short curved shoe on the same drawing. This one changes the handling on the ground: it stands 16 degrees nose up (about 11 before), so a
   three-point landing is slower (37 kt) and needs some power in the flare. Bring the stick back early in the landing roll or it can ground-loop.
   Frame render 6.9 ms (CPU and GPU, 1280x760).
+- Magnetic compass cards (every aircraft that has one): black with white numerals and graduations, numerals 20 % larger. The Decathlon's card was
+  already black; it now shows 34 degrees either side instead of 40, so the larger numerals do not touch. Test: `tests/compassCard.test.ts`.
+  Cockpit frame render 7–8 ms (CPU and GPU, 1280x760).
+- Known: until a connected joystick is first moved, the browser reports its hat switch as 0, which the cockpit view reads as "look behind".
 - Known: guns are visual only; stall speeds are estimates; landing rolls 239–330 m on grass have no measured figure to compare with;
   the first look inside each cockpit pauses briefly while its textures are painted. AI traffic still uses the first three types.
 - Next: fly each one with the joystick and note anything that feels wrong.
