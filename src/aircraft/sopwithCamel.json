@@ -230,8 +230,8 @@
         "rimRadius": 0.018,
         "frontArch": 0.53
       },
-      "upperWingChord": 0.5,
-      "upperWingRear": 0.5,
+      "upperWingChord": 0.625,
+      "upperWingRear": 0.375,
       "upperWingThickness": 0.5,
       "upperWingSlots": {"length_m": 0.51, "width_m": 0.17, "z_m": 0.13},
       "floorY": -0.2,
@@ -295,7 +295,7 @@
     "Stance: 15.4 degrees nose up on the wheels and tailskid, measured off the maker's drawing D.2035 of 16 July 1918 (BAE Systems Heritage). The skid's side shape follows the same drawing.",
     "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
-    "upperWingChord, upperWingRear, upperWingThickness and upperWingSlots: in the cockpit view only, the upper wing is drawn half as deep and half as thick, its front edge in place, with two open slots above the guns, a third as wide as they are long (owner's choice). The flight model keeps the true wing.",
+    "upperWingChord, upperWingRear, upperWingThickness and upperWingSlots: in the cockpit view only, the upper wing is drawn five eighths as deep and half as thick, its front edge in place, with two open slots above the guns, a third as wide as they are long (owner's choice). The flight model keeps the true wing.",
     "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire."
   ]
 }

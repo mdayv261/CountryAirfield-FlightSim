@@ -40,7 +40,7 @@
 - Albatros D.V: the plain square exhaust pipe that stood up beside the front right strut is removed (owner's request).
 - Albatros D.V panel: the fuel and RPM dials moved 25 mm inward, clear of the leather rim, and the compass enlarged to the SPAD's size (72 mm).
   Test: `tests/albatrosPanel.test.ts`.
-- Sopwith Camel cockpit view: the upper wing is drawn half as deep front to back and half as thick, its front edge in place, with an open slot above
+- Sopwith Camel cockpit view: the upper wing is drawn five eighths as deep front to back (25 % deeper than the half depth first drawn) and half as thick, its front edge in place, with an open slot above
   each gun (0.51 x 0.17 m, a third as wide as long). The full-size wing seen from outside has the same slots in the same place, with cream binding strips so they can be made out. The struts reach the narrower wing. The nose and cowling are 5 % wider, inside and out. Drawing
   only: flight is unchanged. 75 fps in the cockpit (1280x760). Tests: `tests/camelCockpitWing.test.ts`.
 - Sopwith Camel instrument board cut off just below its lowest dial. In the footwell beyond it: a rudder bar (a tube turning on a post, a metal pedal at each
