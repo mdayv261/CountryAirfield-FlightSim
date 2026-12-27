@@ -27,6 +27,12 @@
 - Magnetic compass cards (every aircraft that has one): black with white numerals and graduations, numerals 20 % larger. The Decathlon's card was
   already black; it now shows 34 degrees either side instead of 40, so the larger numerals do not touch. Test: `tests/compassCard.test.ts`.
   Cockpit frame render 7–8 ms (CPU and GPU, 1280x760).
+- Tailskids and tail-down angles of the other five scouts now follow drawings; all five had the same 11 degree estimate. Nose up when parked: Camel
+  15.4 (maker's drawing), Albatros 13.5 (official drawing), SPAD 14.4, Nieuport 16.7 and E.IV 10.8 (modern drawings only). Sources in each data file.
+  They sit close to the stall, so raise the tail on the take-off run, and land on the main wheels with the tail low: held at the full parked angle
+  several metres up, they stall. The test pilot now flares to 11 degrees (the Dr.I still uses its full angle). Tests: `tests/ww1Models.test.ts`,
+  `tests/ww1Performance.test.ts`. The wheels stay where they were; the drawings show them nearer the nose.
+- Fixed: a parked aircraft at idle could creep at about 6 cm/s (seen on the SPAD). Wheels now stick below 0.1 m/s, was 0.05 (`src/physics/gear.ts`).
 - Fokker E.IV cockpit and panel replaced by the Albatros D.V's (owner's choice), moved with the pilot's eye so they look the same from the seat. All
   dials are now on the board, with a compass and slip indicator added. Red lines (1,300 rpm, 116 kt), fuel scale (80 L), guns and gun sights stay the
   Fokker's. The decking swells up to the rim, and the wing panels start outside the cockpit's walls. Drawing only. Frame render 6-7 ms (CPU and GPU,
@@ -44,7 +50,7 @@
   Frame render 7-8 ms (CPU and GPU, 1280x760).
 - Fixed: the cockpit view faced backwards until a connected joystick was first moved. The browser reports 0 for the hat switch until then; only
   readings close to a real hat position now count (`decodeHatAxis`, tested in `tests/views.test.ts`).
-- Known: guns are visual only; stall speeds are estimates; landing rolls 239–330 m on grass have no measured figure to compare with;
+- Known: guns are visual only; stall speeds are estimates; landing rolls about 180–360 m on grass have no measured figure to compare with;
   the first look inside each cockpit pauses briefly while its textures are painted. AI traffic still uses the first three types.
 - Next: fly each one with the joystick and note anything that feels wrong.
 

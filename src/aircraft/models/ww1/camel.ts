@@ -7,7 +7,7 @@
 import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
-import { cockpitSpan, anchors, wingPlan, wingY, strutBay, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
+import { cockpitSpan, anchors, wingPlan, wingY, strutBay, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
 
 const BROWN = 0x7a4b2c; // reddish-brown top surfaces and body (estimate, from a 1918 report on B.6290)
 const CREAM = 0xd8ccaa; // wing undersides
@@ -79,9 +79,7 @@ export function createCamel(ac: Ww1Aircraft): BuiltModel {
     group.add(P.wheel(a.wheelR, 0.12, P.lambert(0x1c1c1c), a.mainX, hubY, s * a.track / 2));
   }
   group.add(P.box(0.04, 0.04, a.track, dark, a.mainX, hubY, 0));
-  const skid = P.strut([a.tailEnd + 0.45, -0.05, 0], [a.tailX, a.tailY, 0], 0.06, 0.05, dark);
-  skid.userData.part = 'skid';
-  group.add(skid);
+  group.add(tailskid(ac, a, dark));
 
   // Markings: roundels, the seven white stripes and the serial.
   const roundel = () => M.roundel(0.3, [0x1f3a7a, 0xf2f2f2, 0xb02020]);

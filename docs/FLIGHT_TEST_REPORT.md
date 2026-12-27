@@ -7,22 +7,22 @@ Speeds are indicated unless marked TAS. "info" rows have no CLAUDE.md target and
 | Aircraft | Test | Target | Measured | Error | Result | Method |
 |---|---|---|---|---|---|---|
 | Air-Bike 103 | Stall speed | 24.0 kt | 24.4 kt | 1.7 % | PASS | idle, wings level, slowing 1 kt/s |
-| Air-Bike 103 | Cruise | 47.0 kt | 49.1 kt | 4.6 % | PASS | level at 75 % power, 984 ft |
-| Air-Bike 103 | Climb rate | 475 fpm | 471 fpm | -0.9 % | PASS | full power, best of 30–45 kt |
-| Air-Bike 103 | Take-off roll | 76 m | 71 m | -6.3 % | PASS | three-point, full power, gravel |
-| Air-Bike 103 | Landing roll | 61 m | 161 m | 164.6 % | ACCEPTED (note 1) | 500 ft circuit, three-point, no brakes |
+| Air-Bike 103 | Cruise | 47.0 kt | 49.1 kt | 4.5 % | PASS | level at 75 % power, 984 ft |
+| Air-Bike 103 | Climb rate | 475 fpm | 470 fpm | -1.1 % | PASS | full power, best of 30–45 kt |
+| Air-Bike 103 | Take-off roll | 76 m | 72 m | -5.9 % | PASS | three-point, full power, gravel |
+| Air-Bike 103 | Landing roll | 61 m | 161 m | 163.9 % | ACCEPTED (note 1) | 500 ft circuit, three-point, no brakes |
 | Super Decathlon 8KCAB | Stall speed | 49.0 kt | 45.9 kt | -6.3 % | PASS | idle, wings level, slowing 1 kt/s |
 | Super Decathlon 8KCAB | Cruise (TAS) | 122.0 kt | 119.3 kt | -2.2 % | PASS | level at 75 % power, 7500 ft |
-| Super Decathlon 8KCAB | Climb rate | 1130 fpm | 1179 fpm | 4.4 % | PASS | full power, best of 44–88 kt |
+| Super Decathlon 8KCAB | Climb rate | 1130 fpm | 1177 fpm | 4.2 % | PASS | full power, best of 44–88 kt |
 | Super Decathlon 8KCAB | Vy (best rate) | 71.0 kt | 76.0 kt | 7.0 % | PASS | speed of best climb rate |
-| Super Decathlon 8KCAB | Vx (best angle) | 50.0 kt | 46.0 kt | -8.0 % | PASS | speed of best climb gradient |
-| Super Decathlon 8KCAB | Take-off roll | 177 m | 177 m | -0.0 % | PASS | three-point, full power, gravel |
-| Super Decathlon 8KCAB | Landing roll | 152 m | 156 m | 2.7 % | PASS | 500 ft circuit, three-point, brakes |
-| Bensen B-8M Gyrocopter | Cruise | 56.0 kt | 55.5 kt | -0.8 % | PASS | level at 45 % power, 984 ft |
-| Bensen B-8M Gyrocopter | Climb rate | 1100 fpm | 1156 fpm | 5.1 % | PASS | full power, best of 35–55 kt |
-| Bensen B-8M Gyrocopter | Max level speed | 82.0 kt | 79.8 kt | -2.6 % | PASS | full power, 1,000 ft |
-| Bensen B-8M Gyrocopter | Take-off roll | 30 m | 30 m | -0.6 % | PASS | prerotated to ~330 rpm, gravel |
-| Bensen B-8M Gyrocopter | Landing roll | — | 27 m | — | info | power-off flare, stick back, half brakes |
+| Super Decathlon 8KCAB | Vx (best angle) | 50.0 kt | 54.0 kt | 8.0 % | PASS | speed of best climb gradient |
+| Super Decathlon 8KCAB | Take-off roll | 177 m | 178 m | 0.5 % | PASS | three-point, full power, gravel |
+| Super Decathlon 8KCAB | Landing roll | 152 m | 158 m | 3.9 % | PASS | 500 ft circuit, three-point, brakes |
+| Bensen B-8M Gyrocopter | Cruise | 56.0 kt | 55.5 kt | -0.9 % | PASS | level at 45 % power, 984 ft |
+| Bensen B-8M Gyrocopter | Climb rate | 1100 fpm | 1154 fpm | 4.9 % | PASS | full power, best of 35–55 kt |
+| Bensen B-8M Gyrocopter | Max level speed | 82.0 kt | 79.8 kt | -2.7 % | PASS | full power, 1,000 ft |
+| Bensen B-8M Gyrocopter | Take-off roll | 30 m | 30 m | -0.3 % | PASS | prerotated to ~330 rpm, gravel |
+| Bensen B-8M Gyrocopter | Landing roll | — | 34 m | — | info | power-off flare, stick back, half brakes |
 
 Accepted deviations:
 1. Air-Bike 103 landing roll: accepted 2026-10-19, reconfirmed 2026-10-20: no brakes, so only drag, rolling resistance and the windmilling prop slow it (0.06–0.08 g); 61 m from a 26 kt touchdown would need about 0.14 g. About 110 m on grass, 160 m on gravel.

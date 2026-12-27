@@ -84,8 +84,8 @@ describe('aircraft at rest on gear', () => {
       // Taildraggers sit nose-up; the tricycle gyro sits nearly level. No sliding off.
       if (data.gear.layout === 'taildragger') {
         expect(pitchDeg(b)).toBeGreaterThan(8);
-        // The Dr.I's short skid sits it lower: about 16.5 degrees, measured on the drawing its data cites.
-        expect(pitchDeg(b)).toBeLessThan(data.id === 'fokkerDr1' ? 17.5 : 14);
+        // The First World War scouts' short skids sit them lower: up to 16.7 degrees, from the drawings their data cites.
+        expect(pitchDeg(b)).toBeLessThan(data.vintage ? 17.7 : 14);
       } else {
         expect(Math.abs(pitchDeg(b))).toBeLessThan(3);
       }

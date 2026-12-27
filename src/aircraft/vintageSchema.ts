@@ -25,7 +25,12 @@ export interface VintageShape {
   /** The true outline of an all-moving rudder with no fixed fin (the Dr.I's). */
   rudder?: RudderOutline;
   /** The true side outline of the tailskid; points are [ahead of, above] where it touches the ground. */
-  tailskid?: { thickness_m: number; outline_m: Array<[number, number]> };
+  tailskid: {
+    thickness_m: number;
+    outline_m: Array<[number, number]>;
+    /** A thin post from the skid up to the end of the fuselage: its two ends. */
+    brace_m?: [[number, number], [number, number]];
+  };
   /** Front of the cowling, m ahead of the centre of gravity (otherwise a share of the length). */
   noseX_m?: number;
   finHeight: number;
@@ -142,10 +147,12 @@ export function vintageProblems(raw: unknown): string[] {
     if (!Array.isArray(v) || v.length < 3 || !v.every(pair)) problems.push('vintage.shape.rudder.outline_m must list at least three [ahead, up] points');
   }
   const skid = isObj(raw.shape) ? raw.shape.tailskid : undefined;
-  if (skid !== undefined) {
-    need(skid, 'vintage.shape.tailskid', ['thickness_m'], 0, 1);
-    const v = isObj(skid) ? skid.outline_m : undefined;
+  need(skid, 'vintage.shape.tailskid', ['thickness_m'], 0, 1);
+  if (isObj(skid)) {
+    const v = skid.outline_m;
     if (!Array.isArray(v) || v.length < 3 || !v.every(pair)) problems.push('vintage.shape.tailskid.outline_m must list at least three [ahead, up] points');
+    const b = skid.brace_m;
+    if (b !== undefined && !(Array.isArray(b) && b.length === 2 && b.every(pair))) problems.push('vintage.shape.tailskid.brace_m must be two [ahead, up] points');
   }
   if (isObj(raw.shape) && raw.shape.noseX_m !== undefined) need(raw.shape, 'vintage.shape', ['noseX_m'], 0, 5);
   if (tail !== undefined) {

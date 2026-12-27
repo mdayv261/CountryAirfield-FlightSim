@@ -7,7 +7,7 @@
 import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
-import { cockpitSpan, anchors, wingPlan, wingY, singleStrut, addSurfaces, addTailplane, addRudder, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
+import { cockpitSpan, anchors, wingPlan, wingY, singleStrut, addSurfaces, addTailplane, addRudder, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
 
 const RED = 0xc4281c; // vermilion (NASM fabric from 425/17)
 const BLACK = 0x111111;
@@ -67,10 +67,7 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
     group.add(P.wheel(a.wheelR, 0.1, P.lambert(0x1c1c1c), a.mainX, hubY, s * a.track / 2));
   }
   // A short curved tailskid, its lowest point where the physics has it touch the ground.
-  const skid = P.profile(v.tailskid!.outline_m, v.tailskid!.thickness_m, dark);
-  skid.position.set(a.tailX, a.tailY, 0);
-  skid.userData.part = 'skid';
-  group.add(skid);
+  group.add(tailskid(ac, a, dark));
 
   // Black crosses with a white border (cross style is an estimate).
   const CROSS_X = -0.255 * L; // between the cockpit and the front of the tailplane

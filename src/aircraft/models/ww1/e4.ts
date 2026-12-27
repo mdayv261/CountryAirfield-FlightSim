@@ -8,7 +8,7 @@ import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
 import { decking } from './cockpit/parts';
-import { cockpitSpan, anchors, wingPlan, wingY, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
+import { cockpitSpan, anchors, wingPlan, wingY, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
 
 const LINEN = 0xd6c79c; // unbleached linen, the commonest E.IV finish (S54)
 const METAL = 0x9ca1a6; // the aluminium cowling and panels
@@ -101,9 +101,7 @@ export function createE4(ac: Ww1Aircraft): BuiltModel {
     group.add(M.onSide(M.sectors(a.wheelR * 0.85, [RED, WHITE, BLACK]), s, a.mainX, hubY, a.track / 2 + 0.056));
   }
   group.add(P.box(0.04, 0.04, a.track, steel, a.mainX, hubY, 0));
-  const skid = P.strut([a.tailEnd + 0.5, 0.0, 0], [a.tailX, a.tailY, 0], 0.05, 0.04, dark);
-  skid.userData.part = 'skid';
-  group.add(skid);
+  group.add(tailskid(ac, a, dark));
 
   // 1915-style crosses (black cross pattee on a white square) on the fuselage, the wing, under the
   // wing and on the rudder; "OB" on the cowling (S54).

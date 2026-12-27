@@ -218,3 +218,16 @@ export function singleStrut(upper: WingPlan, lower: WingPlan, z: number, materia
     chordwise, thin, material,
   ));
 }
+
+/**
+ * The tailskid from its side outline (shape.tailskid), its lowest point where the physics has it
+ * touch the ground. `brace_m` is a thin post from the skid up to the end of the fuselage.
+ */
+export function tailskid(ac: Ww1Aircraft, a: ReturnType<typeof anchors>, material: Material): Mesh {
+  const { outline_m, thickness_m, brace_m } = ac.visual.tailskid;
+  const skid = profile(outline_m, thickness_m, material);
+  if (brace_m) skid.add(strut([...brace_m[0], 0], [...brace_m[1], 0], 0.03, 0.03, material));
+  skid.position.set(a.tailX, a.tailY, 0);
+  skid.userData.part = 'skid';
+  return skid;
+}

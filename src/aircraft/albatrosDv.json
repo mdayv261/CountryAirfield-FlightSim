@@ -45,7 +45,7 @@
       {
         "name": "tailskid",
         "kind": "wheel",
-        "position_m": [0, -0.6066, 4.526],
+        "position_m": [0, -0.4047, 4.402],
         "spring_N_per_m": 26500,
         "damper_Ns_per_m": 1180,
         "travel_m": 0.1,
@@ -216,6 +216,11 @@
       "tailSpan": 3,
       "tailChord": 0.85,
       "finHeight": 0.9,
+      "tailskid": {
+        "thickness_m": 0.06,
+        "outline_m": [[0, 0], [0.06, 0], [0.93, 0.33], [0.91, 0.39], [-0.02, 0.06]],
+        "brace_m": [[0.08, 0.06], [0, 0.5]]
+      },
       "fuselageDepth": 1,
       "fuselageWidth": 0.7,
       "cowlingDiameter": 0.78
@@ -287,6 +292,7 @@
     "Water-cooled engine: the temperature gauge shows the coolant.",
     "rigRoll_Cl and rigYaw_Cn: the airframe rigged to cancel 80 % of the propeller's torque and slipstream swing at cruise.",
     "Tailskid: a sliding shoe (friction 0.4), given 15 degrees of steering with the rudder as a handling aid; no brakes.",
+    "Stance: 13.5 degrees nose up on the wheels and tailskid, measured off the official type-description drawing for Idflieg (Wikimedia Commons). The skid's side shape follows the same drawing.",
     "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
     "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire."

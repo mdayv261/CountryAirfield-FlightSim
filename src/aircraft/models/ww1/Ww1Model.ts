@@ -13,7 +13,7 @@ import { createN11 } from './n11';
 import { box, cylinderX, lambert } from './parts';
 import { createSpad } from './spad';
 
-const BUILDERS: Record<(typeof WW1_IDS)[number], (ac: Ww1Aircraft) => BuiltModel> = {
+export const BUILDERS: Record<(typeof WW1_IDS)[number], (ac: Ww1Aircraft) => BuiltModel> = {
   sopwithCamel: createCamel,
   spadS13: createSpad,
   nieuport11: createN11,

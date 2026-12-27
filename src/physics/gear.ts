@@ -64,9 +64,10 @@ export const GEAR_MODEL = {
    * damped). It stays stuck until holding it would need more than the friction available,
    * or until it slides faster than releaseSpeed. Without this, the smoothed dynamic
    * friction lets a steady sideways force (a slope, a crosswind, a gyro's prerotator torque)
-   * creep the aircraft along indefinitely.
+   * creep the aircraft along indefinitely. stickSpeed equals frictionSmoothing: a force the
+   * ground can hold never creeps faster than that, so a parked aircraft always comes to rest.
    */
-  stickSpeed_mps: 0.05,
+  stickSpeed_mps: 0.1,
   releaseSpeed_mps: 0.3,
   stickHz: 4,
   stickDamping: 0.8,

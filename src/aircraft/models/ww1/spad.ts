@@ -6,7 +6,7 @@
 import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
-import { cockpitSpan, cockpitStrutTwins, anchors, wingPlan, wingY, strutBay, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
+import { cockpitSpan, cockpitStrutTwins, anchors, wingPlan, wingY, strutBay, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
 
 const GREEN = 0x56633a; // upper surfaces and body (Smithsonian: green and brown camouflage)
 const GREY = 0xb3b6ae; // undersurfaces (Smithsonian: gray)
@@ -82,9 +82,7 @@ export function createSpad(ac: Ww1Aircraft): BuiltModel {
     group.add(P.wheel(a.wheelR, 0.12, P.lambert(0x1c1c1c), a.mainX, hubY, s * a.track / 2));
   }
   group.add(P.box(0.04, 0.04, a.track, dark, a.mainX, hubY, 0));
-  const skid = P.strut([a.tailEnd + 0.45, -0.05, 0], [a.tailX, a.tailY, 0], 0.06, 0.05, dark);
-  skid.userData.part = 'skid';
-  group.add(skid);
+  group.add(tailskid(ac, a, dark));
 
   // Markings (Smithsonian): blue shooting-star roundel, red "20", "Smith",
   // small black cross badges, red-white-blue tail stripes.

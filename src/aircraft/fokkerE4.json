@@ -45,7 +45,7 @@
       {
         "name": "tailskid",
         "kind": "wheel",
-        "position_m": [0, -0.5794, 4.65],
+        "position_m": [0, -0.5413, 4.95],
         "spring_N_per_m": 20780,
         "damper_Ns_per_m": 929,
         "travel_m": 0.1,
@@ -205,6 +205,11 @@
       "tailSpan": 3,
       "tailChord": 0.8,
       "finHeight": 1,
+      "tailskid": {
+        "thickness_m": 0.05,
+        "outline_m": [[0, 0], [0.1, 0.02], [0.86, 0.52], [0.84, 0.57], [0.08, 0.07], [0, 0.04]],
+        "brace_m": [[0.2, 0.1], [0.2, 0.6]]
+      },
       "fuselageDepth": 0.9,
       "fuselageWidth": 0.75,
       "cowlingDiameter": 1.15
@@ -277,6 +282,7 @@
     "Rotary engine: the cylinders turn with the propeller, so inertia_kgm2 is large; its gyroscopic pull swings the nose in quick turns.",
     "rigRoll_Cl and rigYaw_Cn: the airframe rigged to cancel 80 % of the propeller's torque and slipstream swing at cruise.",
     "Tailskid: a sliding shoe (friction 0.4), given 15 degrees of steering with the rudder as a handling aid; no brakes.",
+    "Stance: 10.8 degrees nose up on the wheels and tailskid, between two modern drawings that give 9.3 and 12 (flyingmachines.ru); no official drawing was found. The skid's side shape follows the same drawing.",
     "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
     "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",

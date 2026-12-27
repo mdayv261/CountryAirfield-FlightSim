@@ -7,7 +7,7 @@ import { createDr1 } from '../src/aircraft/models/ww1/dr1';
 import { createE4 } from '../src/aircraft/models/ww1/e4';
 import { anchors, wingPlan, ww1Aircraft } from '../src/aircraft/models/ww1/layout';
 import { fuselageAt } from '../src/aircraft/models/ww1/parts';
-import { Ww1Model } from '../src/aircraft/models/ww1/Ww1Model';
+import { BUILDERS, Ww1Model } from '../src/aircraft/models/ww1/Ww1Model';
 import { FixedWingAircraft } from '../src/physics/FixedWingAircraft';
 import { sampleHull } from '../src/physics/crash';
 import { breakApart } from '../src/world/wreck';
@@ -336,23 +336,36 @@ describe("the Fokker Dr.I's length and tailskid", () => {
     expect(-data.propeller!.position_m[2]).toBeCloseTo(a.propX, 3);
     expect(-data.gear.legs.find((l) => l.name === 'nose')!.position_m[2]).toBeCloseTo(a.noseX, 3);
   });
+});
 
-  it('the tailskid is short, starts inside the fuselage and touches where the physics says', () => {
+// Angles in degrees and the skid tip's depth below the propeller shaft in metres, measured off the
+// drawing each data file names. The Albatros's drawn wheels hang 0.18 m lower than the model's, so
+// at the drawn angle its skid is that much shorter.
+describe.each([
+  ['sopwithCamel', 15.4, 0.3], ['spadS13', 14.4, 0.39], ['nieuport11', 16.7, 0.25],
+  ['fokkerDr1', 16.5, 0.44], ['albatrosDv', 13.5, 0.6 - 0.18], ['fokkerE4', 10.8, 0.5],
+] as const)('%s tailskid', (id, angle, depth) => {
+  const ac = ww1Aircraft(AIRCRAFT[id]);
+  const built = BUILDERS[id](ac);
+  built.group.updateMatrixWorld(true);
+  const a = anchors(ac);
+  const [main, , tail] = AIRCRAFT[id].gear.legs;
+
+  it('sits the aircraft at the drawn angle', () => {
+    const got = Math.atan2(tail.position_m[1] - main.position_m[1], tail.position_m[2] - main.position_m[2]) * 180 / Math.PI;
+    expect(Math.abs(got - angle)).toBeLessThan(0.2);
+  });
+
+  it('hangs as far below the shaft as drawn, starts inside the fuselage and touches where the physics says', () => {
+    expect(Math.abs(-tail.position_m[1] - depth)).toBeLessThan(0.1);
     let skid!: THREE.Object3D;
     built.group.traverse((o) => { if (o.userData.part === 'skid') skid = o; });
     const box = new THREE.Box3().setFromObject(skid);
     expect(box.min.y).toBeCloseTo(a.tailY, 3);
     const body = fuselageAt(built.stations, box.max.x);
-    const bottom = body.y - body.h / 2;
-    expect(box.max.y).toBeGreaterThan(bottom);
-    expect(bottom - box.min.y).toBeGreaterThan(0.15);
-    expect(bottom - box.min.y).toBeLessThan(0.28);
-  });
-
-  it('stands about 16 degrees nose up, as on the drawing', () => {
-    const angle = Math.atan2(a.tailY - a.contactY, a.mainX - a.tailX) * 180 / Math.PI;
-    expect(angle).toBeGreaterThan(14.5);
-    expect(angle).toBeLessThan(17.5);
+    const top = a.tailY + Math.max(...ac.visual.tailskid.outline_m.map(([, y]) => y));
+    expect(top).toBeGreaterThan(body.y - body.h / 2);
+    expect(top).toBeLessThan(body.y + body.h / 2);
   });
 });
 

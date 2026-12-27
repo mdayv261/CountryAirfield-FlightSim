@@ -48,6 +48,15 @@ function groundAttitude(id: AircraftId): number {
   return Math.atan2(tail.position_m[1] - main.position_m[1], tail.position_m[2] - main.position_m[2]);
 }
 
+/**
+ * The highest the pilot holds the nose in the air, rad. Most of the scouts sit so steeply that the
+ * parked attitude is close to the stall, so they are landed on the main wheels first, tail low, and
+ * the tail comes down as they slow. (The Dr.I, held off lower with more power, manages the full angle.)
+ */
+const HOLD_OFF_MAX = (11 * Math.PI) / 180;
+const landingAttitude = (id: AircraftId) =>
+  id === 'fokkerDr1' ? groundAttitude(id) : Math.min(groundAttitude(id), HOLD_OFF_MAX);
+
 it('the Fokker Dr.I also lands on its main wheels first, tail up, without a hard knock', () => {
   const D = AIRCRAFT.fokkerDr1;
   const vs = stallKt('fokkerDr1');
@@ -167,7 +176,7 @@ describe.each(WW1_IDS)('%s performance', (id) => {
       climbKt: vs * 1.5,
       circuitKt: vs * 1.6,
       approachKt: vs * LANDING[id].approach,
-      threePointPitch: groundAttitude(id),
+      threePointPitch: landingAttitude(id),
       flareHeight: LANDING[id].flareHeight,
       flareThrottle: LANDING[id].flareThrottle,
       downwindOffset: 900,
