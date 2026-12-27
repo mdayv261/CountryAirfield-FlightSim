@@ -27,6 +27,7 @@
 - Magnetic compass cards (every aircraft that has one): black with white numerals and graduations, numerals 20 % larger. The Decathlon's card was
   already black; it now shows 34 degrees either side instead of 40, so the larger numerals do not touch. Test: `tests/compassCard.test.ts`.
   Cockpit frame render 7–8 ms (CPU and GPU, 1280x760).
+- SPAD S.XIII compass enlarged to the Nieuport's size (72 mm) and raised: centred level with the tops of the RPM and airspeed dials. Test: `tests/spadCompass.test.ts`.
 - Nieuport 11 cockpit replaced by the Sopwith Camel's (rim, panel, dials, stick, throttle), moved with the pilot's eye so it looks the same from
   the seat. No nose guns or hump: the Lewis is on the wing. Red lines (1,300 rpm, 118 kt) and fuel scale (70 L) stay the Nieuport's. The metal nose
   now swells smoothly into the cowling, which replaces the flat cheek panels. Drawing only. Test: `tests/nieuportCockpit.test.ts`.

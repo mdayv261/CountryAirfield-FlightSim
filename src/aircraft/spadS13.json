@@ -168,7 +168,7 @@
       {"kind": "altimeter", "at_m": [0.1748, 0.018], "diameter_m": 0.072},
       {"kind": "cht", "at_m": [-0.184, 0.018], "diameter_m": 0.0576, "min": 0, "max": 120, "label": "WATER °C", "redline": 100},
       {"kind": "fuel", "at_m": [-0.1748, -0.054], "diameter_m": 0.0432, "max": 120},
-      {"kind": "compass", "at_m": [0, -0.0576], "diameter_m": 0.0504}
+      {"kind": "compass", "at_m": [0, 0.063], "diameter_m": 0.072}
     ]
   },
   "sound": {
