@@ -1,3 +1,4 @@
+import { START_FIELDS } from '../world/startPositions';
 import type { ActionId } from '../input/bindings';
 import { AIRCRAFT, type AircraftId } from '../aircraft';
 import { SETTING_LIMITS, START_POSITIONS, type Settings } from '../core/settings';
@@ -108,8 +109,11 @@ export class Menu {
             ${ids.map((id) => `<label class="check"><input type="radio" name="ac" value="${id}"${s.aircraft === id ? ' checked' : ''}> ${AIRCRAFT[id].name}</label>`).join('')}
           </fieldset>
           <fieldset><legend>Start position</legend>
-            <label>Start at <select id="start">${START_POSITIONS.map((p) => opt(p, p === 'apron' ? 'Apron (engine running)' : `Threshold ${p}`, s.start === p)).join('')}</select></label>
-            <div class="note">Changing the aircraft or start position puts you back on the ground there.</div>
+            <label>Airfield <select id="field">${START_FIELDS.map((f) => opt(f, f, s.field === f)).join('')}</select></label>
+            ${s.field === 'Tyabb'
+              ? `<label>Start at <select id="start">${START_POSITIONS.map((p) => opt(p, p === 'apron' ? 'Apron (engine running)' : p === 'hangar' ? 'Hangar (engine running)' : `Threshold ${p}`, s.start === p)).join('')}</select></label>`
+              : `<div class="note">You start ${s.field === 'Phillip Island' ? 'on the runway 35 threshold' : 'in front of a hangar, engine running'}.</div>`}
+            <div class="note">Changing the aircraft, airfield or start position puts you back on the ground there.</div>
           </fieldset>
           <fieldset><legend>Wind</legend>
             <label>Preset <select id="preset">${opt('-1', 'Custom', s.wind.preset < 0)}${WIND_PRESETS.map((p, i) => opt(String(i), p.name, s.wind.preset === i)).join('')}</select></label>
@@ -163,10 +167,17 @@ export class Menu {
         this.onChange('aircraft');
       }),
     );
-    on('start', 'change', (el) => {
-      s.start = el.value as Settings['start'];
+    on('field', 'change', (el) => {
+      s.field = el.value as Settings['field'];
       this.onChange('start');
+      this.render();
     });
+    if (s.field === 'Tyabb') {
+      on('start', 'change', (el) => {
+        s.start = el.value as Settings['start'];
+        this.onChange('start');
+      });
+    }
     on('preset', 'change', (el) => {
       const i = Number(el.value);
       s.wind.preset = i;

@@ -313,15 +313,19 @@ export const SKY = {
 
 export const CLOUDS = {
   seed: 4500,
-  /** Scattered cumulus: flat bases at this height above the field, about 4,000 ft. */
-  base: 1200,
+  /**
+   * Scattered cumulus between 5,000 and 10,000 ft above sea level. Heights here are above
+   * Tyabb (88 ft): flat bases from `base` up, and no top above `ceiling`.
+   */
+  base: 1497,
+  ceiling: 3021,
   /** Size of the repeating cloud field (square), which stays centred on the viewer. */
   extent: 32000,
   /** How far the viewer moves before the field is re-centred, m. */
   recentre: 1000,
   /** Average distance between cloud centres, and the share of places that have a cloud. */
   spacing: 1900,
-  fill: 0.7,
+  fill: 0.35,
   /** Cloud radius, depth (base to top) and number of lobes, from the smallest to the largest. */
   radius: [280, 900] as const,
   depth: [220, 1000] as const,

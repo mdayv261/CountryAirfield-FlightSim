@@ -109,38 +109,66 @@ describe('traffic in motion', () => {
   /** Repeatable "random" numbers. */
   const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
-  it('every airfield has four, with types and purposes picked at random', () => {
+  it('every airfield has four flying (Tyabb four more parked), with random types and purposes', () => {
     const traffic = new Traffic(() => 0, airfields, seeded(7));
-    for (const f of fields) expect(traffic.flyers.filter((q) => q.field.name === f.name)).toHaveLength(4);
+    for (const f of fields) expect(traffic.flyers.filter((q) => q.field.name === f.name)).toHaveLength(f.name === 'Tyabb' ? 8 : 4);
     expect(new Set(traffic.flyers.map((f) => f.kind)).size).toBe(3);
     expect(new Set(traffic.flyers.map((f) => f.role)).size).toBe(2);
     const other = new Traffic(() => 0, airfields, seeded(99));
     expect(other.flyers.map((f) => f.kind + f.role)).not.toEqual(traffic.flyers.map((f) => f.kind + f.role));
   });
 
-  it('visitors depart, rejoin and land; circuit aircraft touch and go; nothing jumps', () => {
-    // Alternate numbers make two circuit aircraft and two visitors.
-    let n = 0;
-    const traffic = new Traffic(() => 0, [], () => [0.1, 0.1, 0.5, 0.1, 0.9, 0.9, 0.5, 0.9][n++ % 8]);
-    const seen = new Map<Flyer, { joins: number; low: number; high: number; last: THREE.Vector3 }>();
+  it('parked aircraft set off, fly, taxi in and park again; nothing jumps or shares a spot', () => {
+    const traffic = new Traffic(() => 0, airfields, seeded(11));
+    const seen = new Map<Flyer, { trips: Set<string>; landed: number; was: boolean; last: THREE.Vector3 }>();
     let west = 0;
-    run(traffic, 2000, null, (f) => {
-      const m = seen.get(f) ?? { joins: 0, low: Infinity, high: 0, last: f.position.clone() };
+    let most = 0;
+    let t = 0;
+    run(traffic, 4000, null, (f) => {
+      const m = seen.get(f) ?? { trips: new Set<string>(), landed: 0, was: f.parked, last: f.position.clone() };
       expect(f.position.distanceTo(m.last)).toBeLessThan(12);
       m.last.copy(f.position);
-      m.joins = Math.max(m.joins, f.joins);
-      m.low = Math.min(m.low, f.position.y);
-      m.high = Math.max(m.high, f.position.y);
+      if (f.parked && !m.was) m.landed++;
+      if (!f.parked && m.was) m.trips.add(f.role);
+      m.was = f.parked;
       seen.set(f, m);
-      if (f.role === 'circuit') west = Math.min(west, f.position.x);
+      if (f.field === TYABB_FIELD) {
+        west = Math.min(west, f.role === 'circuit' && !f.parked ? f.position.x : 0);
+        if (++t % 800 === 0) {
+          const parked = traffic.flyers.filter((q) => q.field === f.field && q.parked);
+          expect(new Set(parked.map((q) => q.spot)).size).toBe(parked.length);
+          most = Math.max(most, traffic.flyers.filter((q) => q.field === f.field && !q.parked).length);
+        }
+      }
     });
-    for (const [f, m] of seen) {
-      expect(m.low).toBeLessThan(3);
-      expect(m.high).toBeGreaterThan(100);
-      if (f.role === 'tour') expect(m.joins).toBeGreaterThan(0);
-    }
+    for (const [f, m] of seen) expect(m.landed, `${f.field.name} ${f.slot} never got home`).toBeGreaterThan(0);
+    expect(new Set([...seen.values()].flatMap((m) => [...m.trips])).size).toBe(2);
+    expect(most).toBeLessThanOrEqual(4);
     // The Tyabb circuit is never flown west of the field.
     expect(west).toBeGreaterThan(-120);
+  }, 60_000);
+
+  it('taildraggers sit tail down when parked or taxiing, and level off only at speed', () => {
+    const traffic = new Traffic(() => 0, [], seeded(3));
+    const nose = new THREE.Vector3();
+    const pitch = (f: Flyer) => (Math.asin(nose.set(0, 0, -1).applyQuaternion(f.orientation).y) * 180) / Math.PI;
+    let slow = 0;
+    let fast = 0;
+    run(traffic, 1500, null, (f) => {
+      if (f.kind === 'gyro' || !f.model) return;
+      const q = f.route[f.index];
+      if (f.parked || q.tag === 'taxi' || q.tag === 'hold' || q.tag === 'stand') {
+        if (f.parked || f.tail === 0) {
+          expect(pitch(f)).toBeGreaterThan(9);
+          slow++;
+        }
+      } else if (q.tag === 'runway' && f.tail === 1 && q.h === 0) {
+        expect(Math.abs(pitch(f))).toBeLessThan(3);
+        fast++;
+      }
+    });
+    expect(slow).toBeGreaterThan(100);
+    expect(fast).toBeGreaterThan(10);
   });
 
   it('goes around, and holds short, while the pilot is on the runway', () => {

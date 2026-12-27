@@ -9,15 +9,17 @@ import { sampleHull, Solid } from '../physics/crash';
 import { FixedWingAircraft } from '../physics/FixedWingAircraft';
 import { Gyroplane } from '../physics/Gyroplane';
 import { RUNWAYS } from './layout';
+import { hangarSpots } from './startPositions';
 import type { RegionAirfield } from './regionAirfields';
 import {
-  circuitRoute, PERFORMANCE, regionField, rulesFor, runwaysInUse, sampleRoute, tourRoute,
+  circuitRoute, circuitTrip, PERFORMANCE, regionField, rulesFor, runwaysInUse, sampleRoute, tourRoute,
   type Field, type Join, type Kind, type RunwayEnd, type Sample,
 } from './trafficRoutes';
 
-// Other aircraft. A few are parked on the Tyabb apron. Every airfield has four flying, each
-// with a type and a purpose picked at random: practising touch-and-go circuits, or taxiing
-// out, departing, and coming back to join the circuit. They follow set routes (they are not flown by the physics).
+// Other aircraft. Every airfield has four, and Tyabb four more that start parked. Each trip's
+// purpose is picked at random: circuit practice (touch-and-goes), or departing and coming back
+// to join the circuit. Afterwards they taxi in and park, on the apron or in front of a hangar,
+// and set off again later. They follow set routes (they are not flown by the physics).
 
 function build(kind: Kind): AircraftModel {
   if (kind === 'gyro') return new GyroModel(new Gyroplane(AIRCRAFT.bensenB8M));
@@ -39,8 +41,12 @@ export const TRAFFIC = {
   climbRate_mps: 6,
   /** Aircraft further than this from the pilot are not drawn, m. */
   drawDistance_m: 9000,
-  /** Time spent parked between trips, s. */
-  standTime_s: 20,
+  /** Shortest and longest time parked between trips, s. */
+  parked_s: [30, 180] as const,
+  /** No more than this many of a field's aircraft are out at once. */
+  maxOut: 4,
+  /** Most touch-and-go circuits in one practice trip. */
+  maxLaps: 4,
   gyroRotorRpm: 330,
 };
 
@@ -49,6 +55,9 @@ export const TYABB_FIELD: Field = {
   runways: [{ ref: '17/35', a: [RUNWAYS.main.cx, RUNWAYS.length / 2], b: [RUNWAYS.main.cx, -RUNWAYS.length / 2] }],
   stands: [[75, -310], [96, -310], [117, -310], [136, -310]],
   taxiways: [],
+  // The stands, the four on the apron, then two in front of the big hangars.
+  spots: [[75, -310], [96, -310], [117, -310], [136, -310], [66, -356], [90, -356], [114, -356], [162, -388], [182, -330], [182, -372]],
+  lanes: [-326, -326, -326, -326, -340, -340, -340, -388, -330, -372],
 };
 
 export interface Wind { fromDeg: number; speedKt: number }
@@ -56,7 +65,16 @@ export interface Wind { fromDeg: number; speedKt: number }
 export interface Flyer {
   field: Field;
   kind: Kind;
+  /** The purpose of this trip: circuit practice, or a departure and return. */
   role: 'circuit' | 'tour';
+  parked: boolean;
+  /** Where it last parked (index into the field's spots), and where this trip ends. */
+  spot: number;
+  dest: number;
+  /** Route index where the full-stop approach begins. */
+  landing: number;
+  /** 0 tail down (sitting on the tailwheel) to 1 tail up (flying attitude). */
+  tail: number;
   /** 0 to 3 at its field; picks the parallel runway where there are two. */
   slot: number;
   /** Order among the field's aircraft with the same role; picks the stand and starting place. */
@@ -75,8 +93,9 @@ export interface Flyer {
   position: THREE.Vector3;
   orientation: THREE.Quaternion;
   model: AircraftModel | null;
-  /** A visitor going around flies one circuit, then picks up its own route again here. */
+  /** While going around it flies one circuit, then picks up its own route again here. */
   resume: Sample[] | null;
+  resumeAt: number;
 }
 
 const KINDS: Kind[] = ['airbike', 'decathlon', 'gyro'];
@@ -92,32 +111,36 @@ export class Traffic {
   private wind: Wind = { fromDeg: 0, speedKt: 0 };
   private readonly euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
-  constructor(private readonly groundAt: (x: number, z: number) => number, airfields: RegionAirfield[] = [], random: () => number = Math.random) {
-    this.fields = [TYABB_FIELD, ...airfields.filter((f) => f.runways.length).map(regionField)];
-    for (const [kind, x, z, heading] of PARKED) {
-      const model = build(kind);
-      const ac = model.aircraft;
-      ac.resetOnGround(x, z, heading, groundAt(x, z));
-      ac.powerplant.stop();
-      model.update(1, 0);
-      this.object.add(model.object);
-      this.addSolid(kind, model.object);
-    }
+  private player: THREE.Vector3 | null = null;
+
+  constructor(private readonly groundAt: (x: number, z: number) => number, airfields: RegionAirfield[] = [], private readonly random: () => number = Math.random) {
+    this.fields = [
+      TYABB_FIELD,
+      ...airfields.filter((f) => f.runways.length).map((f) => {
+        const field = regionField(f);
+        return { ...field, spots: [...field.stands, ...hangarSpots(f)] };
+      }),
+    ];
     for (const field of this.fields) {
       const count = { circuit: 0, tour: 0 };
-      for (let slot = 0; slot < 4; slot++) {
-        const kind = KINDS[Math.floor(random() * KINDS.length)];
+      // Tyabb's four apron aircraft come after its four flying ones.
+      const parked = field === TYABB_FIELD ? PARKED : [];
+      for (let slot = 0; slot < 4 + parked.length; slot++) {
+        const own = parked[slot - 4];
+        const kind = own ? own[0] : KINDS[Math.floor(random() * KINDS.length)];
         const role = random() < 0.5 ? 'circuit' : 'tour';
+        const spot = own ? field.spots!.findIndex((p) => p[0] === own[1] && p[1] === own[2]) : slot;
         this.flyers.push({
-          field, kind, role, slot, order: count[role]++, end: runwaysInUse(field, 0, 0)[0], join: 'downwind', joins: 0, route: [], s: 0, index: 0,
-          wait: 0, lift: 0, bank: 0, heading: 0, speed: 0, position: new THREE.Vector3(), orientation: new THREE.Quaternion(), model: null, resume: null,
+          field, kind, role, slot, order: own ? slot : count[role]++, spot, dest: spot, landing: 0, parked: false, tail: 0,
+          end: runwaysInUse(field, 0, 0)[0], join: 'downwind', joins: 0, route: [], s: 0, index: 0, wait: 0, lift: 0, bank: 0,
+          heading: 0, speed: 0, position: new THREE.Vector3(), orientation: new THREE.Quaternion(), model: null, resume: null, resumeAt: 0,
         });
       }
       this.levels.set(field, groundAt((field.runways[0].a[0] + field.runways[0].b[0]) / 2, (field.runways[0].a[1] + field.runways[0].b[1]) / 2));
     }
+    this.restart();
     // Tyabb's aircraft exist from the start; the others are built when first approached.
     for (const f of this.flyers) if (f.field === TYABB_FIELD) this.ensureModel(f);
-    this.restart();
   }
 
   private addSolid(kind: Kind, object: THREE.Object3D): void {
@@ -150,42 +173,88 @@ export class Traffic {
     return rulesFor(f.field.name).height ?? PERFORMANCE[f.kind].height;
   }
 
-  /** (Re)plan a flyer's route for the runway now in use. */
+  private spotsOf(field: Field): ReadonlyArray<readonly [number, number]> {
+    return field.spots ?? field.stands;
+  }
+
+  /** A free parking spot for the end of a trip: not taken, not booked, and not where you are. */
+  private freeSpot(f: Flyer): number {
+    const spots = this.spotsOf(f.field);
+    const taken = new Set<number>();
+    for (const q of this.flyers) {
+      if (q === f || q.field !== f.field) continue;
+      if (q.route.length) taken.add(q.dest);
+      if (q.parked) taken.add(q.spot);
+    }
+    const you = this.player;
+    const free = spots.map((_, i) => i).filter((i) => !taken.has(i) && !(you && Math.hypot(you.x - spots[i][0], you.z - spots[i][1]) < 14));
+    return free.length ? free[Math.floor(this.random() * free.length)] : f.spot;
+  }
+
+  /** Plan the next trip from where the flyer is parked, for the runway now in use. */
   private plan(f: Flyer): void {
     const inUse = runwaysInUse(f.field, this.wind.fromDeg, this.wind.speedKt);
     const p = PERFORMANCE[f.kind];
+    const spots = this.spotsOf(f.field);
+    const from: [number, number] = [spots[f.spot][0], spots[f.spot][1]];
     f.end = inUse[f.slot % inUse.length];
-    if (f.role === 'circuit') f.route = sampleRoute(circuitRoute(f.end, p, this.height(f)));
-    else {
+    f.dest = this.freeSpot(f);
+    const to: [number, number] = [spots[f.dest][0], spots[f.dest][1]];
+    if (f.role === 'circuit') {
+      const laps = 2 + Math.floor(this.random() * (TRAFFIC.maxLaps - 1));
+      f.route = sampleRoute(circuitTrip(f.field, f.end, p, this.height(f), from, to, laps), false);
+    } else {
       const rules = rulesFor(f.field.name);
       f.join = rules.joins[(f.order + f.joins) % rules.joins.length];
-      f.route = sampleRoute(tourRoute(f.field, f.end, p, this.height(f), f.field.stands[f.order], f.join));
+      f.route = sampleRoute(tourRoute(f.field, f.end, p, this.height(f), from, f.join, to), false);
     }
+    let i = f.route.length - 1;
+    while (i > 0 && f.route[i].tag !== 'final') i--;
+    while (i > 0 && f.route[i - 1].tag === 'final') i--;
+    f.landing = i;
+    f.s = 0;
+    f.index = 0;
   }
 
-  /** Back to the starting picture: circuits spread out, visitors alternately parked and inbound. */
+  private parkedTime(): number {
+    const [lo, hi] = TRAFFIC.parked_s;
+    return lo + this.random() * (hi - lo);
+  }
+
+  /** Back to the starting picture: some flying circuits, some parked, some on their way back in. */
   restart(): void {
     for (const f of this.flyers) {
+      f.route = [];
+      // Tyabb's apron four go back where they started; the rest to the stand of their own number.
+      const own = f.slot >= 4 ? PARKED[f.slot - 4] : undefined;
+      f.spot = own ? this.spotsOf(f.field).findIndex((p) => p[0] === own[1] && p[1] === own[2]) : f.slot;
+      f.parked = !!own || (f.role === 'tour' && f.order % 2 === 0);
+    }
+    for (const f of this.flyers) {
+      const apron = f.slot >= 4;
       f.joins = 0;
       f.resume = null;
       this.plan(f);
-      const total = f.route[f.route.length - 1].s;
-      const sharing = this.flyers.filter((q) => q.field === f.field && q.role === f.role).length;
-      if (f.role === 'circuit') f.s = total * ((0.55 + f.order / sharing) % 1);
-      else if (f.order % 2 === 0) f.s = 0;
-      else {
-        // Every other visitor starts well out, on its way back in.
+      const sharing = this.flyers.filter((q) => q.field === f.field && q.slot < 4 && q.role === f.role).length;
+      f.wait = f.parked ? (apron ? 40 + this.random() * 400 : 5 + f.order * 30) : 0;
+      if (!f.parked && f.role === 'circuit') {
+        // Spread round the first circuit.
+        const from = f.route.findIndex((q) => q.tag === 'air');
+        const to = f.route.findIndex((q, i) => i > from && q.tag === 'final');
+        f.s = f.route[from].s + (f.route[to].s - f.route[from].s) * ((f.order / sharing + 0.2) % 1);
+      } else if (!f.parked) {
+        // Well out, on its way back in.
         let far = 0;
         const c = f.end.threshold;
         for (const q of f.route) if (q.tag === 'air' && Math.hypot(q.x - c[0], q.z - c[1]) > 5500) far = q.s;
         f.s = far - (f.order > 1 ? 2000 : 0);
       }
       f.index = this.indexAt(f, f.s);
-      f.wait = f.role === 'tour' && f.order % 2 === 0 ? 5 + f.order * 30 : 0;
       f.lift = 0;
       f.bank = 0;
       f.speed = f.route[f.index].v;
       f.heading = this.headingAt(f);
+      f.tail = f.route[f.index].h > 0 ? 1 : 0;
       this.place(f, 0);
     }
   }
@@ -202,12 +271,14 @@ export class Traffic {
   }
 
   /** Change route without moving: join it at the matching point on final. */
-  private switchRoute(f: Flyer, route: Sample[]): void {
+  private switchRoute(f: Flyer, route: Sample[], around?: number): void {
     const at = f.route[f.index];
     let best = 0;
     let nearest = Infinity;
     route.forEach((q, i) => {
-      const d = q.tag === 'final' ? Math.hypot(q.x - at.x, q.z - at.z) : Infinity;
+      // `around` picks the right circuit of a trip that has several finals.
+      const near = around === undefined || Math.abs(i - around) < 120;
+      const d = q.tag === 'final' && near ? Math.hypot(q.x - at.x, q.z - at.z) : Infinity;
       if (d < nearest) [nearest, best] = [d, i];
     });
     f.route = route;
@@ -216,16 +287,27 @@ export class Traffic {
     f.index = this.indexAt(f, f.s);
   }
 
-  /** Someone else is already on the way out to the same runway: wait, rather than queue on top of them. */
-  private taxiingOut(f: Flyer): boolean {
-    return this.flyers.some(
-      (q) => q !== f && q.role === 'tour' && q.field === f.field && q.end.number === f.end.number && q.s > 0 && ['stand', 'taxi', 'hold'].includes(q.route[q.index].tag) && q.index < q.route.length / 2,
-    );
+  /** Still on its way out: taxiing from the parking spot to the runway. */
+  private departing(f: Flyer): boolean {
+    const tag = f.route[f.index].tag;
+    return !f.parked && f.s < f.route[f.route.length - 1].s / 2 && (tag === 'stand' || tag === 'taxi' || tag === 'hold');
+  }
+
+  /**
+   * A parked aircraft waits while the field is busy enough or another is taxiing out, and
+   * lets whichever has been ready longest go first.
+   */
+  private mustStayParked(f: Flyer): boolean {
+    const others = this.flyers.filter((q) => q !== f && q.field === f.field);
+    return others.filter((q) => !q.parked).length >= TRAFFIC.maxOut || others.some((q) => this.departing(q) || (q.parked && q.wait < f.wait));
   }
 
   private headingAt(f: Flyer): number {
-    const a = f.route[f.index];
-    const b = f.route[(f.index + 2) % f.route.length];
+    // At the end of a trip, keep the direction it arrived in.
+    const last = f.route.length - 1;
+    const i = f.resume ? f.index : Math.min(f.index, last - 2);
+    const a = f.route[i];
+    const b = f.route[(i + 2) % f.route.length];
     return Math.atan2(b.x - a.x, -(b.z - a.z));
   }
 
@@ -244,7 +326,23 @@ export class Traffic {
     const level = this.levels.get(f.field)!;
     const base = THREE.MathUtils.lerp(here, level, THREE.MathUtils.smoothstep(h, 0, 60));
     const data = f.model?.aircraft.data ?? AIRCRAFT[f.kind === 'gyro' ? 'bensenB8M' : f.kind === 'airbike' ? 'airbike103' : 'decathlon8kcab'];
-    const wheels = -Math.min(...data.gear.legs.map((l) => l.position_m[1]));
+
+    // Taildraggers sit on their tailwheel. The tail comes up as the take-off run gathers
+    // speed, stays up in flight, and settles again as the landing roll slows.
+    const legs = data.gear.legs;
+    const main = legs[0].position_m;
+    const tailLeg = data.gear.layout === 'taildragger' ? legs.find((l) => l.name === 'tailwheel') : undefined;
+    let pitch = 0;
+    let wheels = -Math.min(...legs.map((l) => l.position_m[1]));
+    if (tailLeg) {
+      const sit = Math.atan2(tailLeg.position_m[1] - main[1], tailLeg.position_m[2] - main[2]);
+      const lift = PERFORMANCE[f.kind].lift;
+      const up = h > 0.3 ? 1 : f.route[f.index].tag === 'runway' ? THREE.MathUtils.smoothstep(f.speed, lift * 0.4, lift * 0.75) : 0;
+      f.tail = dt > 0 ? f.tail + THREE.MathUtils.clamp(up - f.tail, -0.7 * dt, 1.2 * dt) : up;
+      pitch = sit * (1 - f.tail);
+      // Height of the centre of gravity with the main wheels on the ground at this attitude.
+      wheels = -(main[1] * Math.cos(pitch) - main[2] * Math.sin(pitch));
+    }
     const y = Math.max(base + h, here + Math.min(h, 80)) + wheels;
 
     const want = this.headingAt(f);
@@ -254,7 +352,7 @@ export class Traffic {
     const bank = h > 3 && dt > 0 ? THREE.MathUtils.clamp(Math.atan(((step / dt) * f.speed) / GRAVITY), -0.6, 0.6) : 0;
     f.bank += (bank - f.bank) * Math.min(1, dt * 3);
     const climb = span > 0 ? Math.atan2(b.h - a.h, span) : 0;
-    this.euler.set(THREE.MathUtils.clamp(climb, -0.25, 0.25), -f.heading, -f.bank);
+    this.euler.set(THREE.MathUtils.clamp(climb, -0.25, 0.25) + pitch, -f.heading, -f.bank);
     f.position.set(x, y, z);
     f.orientation.setFromEuler(this.euler);
     if (f.model) {
@@ -263,8 +361,8 @@ export class Traffic {
       body.orientation.copy(f.orientation);
       body.prevPosition.copy(f.position);
       body.prevOrientation.copy(f.orientation);
-      f.model.aircraft.powerplant.out.propRpm = f.route[f.index].tag === 'stand' ? 0 : 2000;
-      if (f.model.aircraft instanceof Gyroplane) f.model.aircraft.rotor.omega = (TRAFFIC.gyroRotorRpm * Math.PI) / 30;
+      f.model.aircraft.powerplant.out.propRpm = f.parked ? 0 : 2000;
+      if (f.model.aircraft instanceof Gyroplane) f.model.aircraft.rotor.omega = f.parked ? 0 : (TRAFFIC.gyroRotorRpm * Math.PI) / 30;
       f.model.update(1, dt);
     }
   }
@@ -282,6 +380,7 @@ export class Traffic {
    * @param wind the mean wind, which picks the runway in use
    */
   update(dt: number, player: THREE.Vector3 | null, wind?: Wind): void {
+    this.player = player;
     if (wind && (Math.abs(wind.fromDeg - this.wind.fromDeg) >= 1 || Math.abs(wind.speedKt - this.wind.speedKt) >= 1)) {
       this.wind = { fromDeg: wind.fromDeg, speedKt: wind.speedKt };
       const changed = this.fields.some((field) => {
@@ -294,6 +393,7 @@ export class Traffic {
     const busy = new Set<string>();
     const final = new Set<string>();
     for (const f of this.flyers) {
+      if (f.parked) continue;
       const tag = f.route[f.index].tag;
       const key = `${f.field.name} ${f.end.number}`;
       if (tag === 'runway') busy.add(key);
@@ -309,11 +409,16 @@ export class Traffic {
       const key = `${f.field.name} ${f.end.number}`;
       const playerThere = player !== null && this.onRunway(f.end, player);
       let moving = true;
-      if (f.wait > 0) {
+      if (f.parked) {
         f.wait -= dt;
         moving = false;
-      } else if (here.tag === 'stand' && f.s === 0 && this.taxiingOut(f)) moving = false;
-      else if (here.tag === 'hold' && (busy.has(key) || final.has(key) || playerThere)) moving = false;
+        if (f.wait <= 0 && !this.mustStayParked(f)) {
+          // Off again, for a purpose picked at random.
+          f.role = this.random() < 0.5 ? 'circuit' : 'tour';
+          this.plan(f);
+          f.parked = false;
+        }
+      } else if (here.tag === 'hold' && (busy.has(key) || final.has(key) || playerThere)) moving = false;
       else if (here.h === 0 && here.tag !== 'runway' && player !== null) {
         // Taxiing: stop short of the pilot's aircraft.
         const ahead = f.route[(f.index + 2) % f.route.length];
@@ -323,16 +428,18 @@ export class Traffic {
       // Go around: ease up over an occupied runway, and ease back down once past. A visitor
       // then flies a circuit and comes in again, rather than floating down past the far end.
       const taken = playerThere || busy.has(key);
-      if (f.role === 'tour' && here.tag === 'final') {
+      // Only for the approach to a full stop: before a touch-and-go it just passes over.
+      if (here.tag === 'final' && (f.resume || f.index >= f.landing)) {
         if (!f.resume && taken) {
           f.resume = f.route;
+          f.resumeAt = f.index;
           this.switchRoute(f, sampleRoute(circuitRoute(f.end, PERFORMANCE[f.kind], this.height(f))));
           continue;
         }
         // Back on final after the circuit, well short of the threshold, with the runway clear.
         const short = Math.hypot(f.position.x - f.end.threshold[0], f.position.z - f.end.threshold[1]);
         if (f.resume && !taken && f.lift < 1 && short > 250 && f.index < f.route.length / 4) {
-          this.switchRoute(f, f.resume);
+          this.switchRoute(f, f.resume, f.resumeAt);
           f.resume = null;
           continue;
         }
@@ -348,14 +455,16 @@ export class Traffic {
         f.s += f.speed * dt;
         const total = f.route[f.route.length - 1].s;
         if (f.s >= total) {
-          f.s -= total;
-          f.index = 0;
-          if (f.role === 'tour' && !f.resume) {
-            // Home again: wait at the stand, then go out and come back another way.
+          if (f.resume) {
+            f.s -= total;
+            f.index = 0;
+          } else {
+            // Trip over: park here until next time.
+            f.s = total;
+            f.parked = true;
+            f.spot = f.dest;
             f.joins++;
-            this.plan(f);
-            f.wait = TRAFFIC.standTime_s;
-            f.s = 0;
+            f.wait = this.parkedTime();
           }
         }
         while (f.index < f.route.length - 1 && f.route[f.index + 1].s <= f.s) {

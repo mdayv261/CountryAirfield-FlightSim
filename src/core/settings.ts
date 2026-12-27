@@ -5,10 +5,11 @@
 import type { AircraftId } from '../aircraft';
 import type { TurbulenceLevel } from '../physics/windPresets';
 import type { GraphicsSetting } from '../ui/quality';
+import { START_FIELDS, type StartField } from '../world/startPositions';
 
 export const SETTINGS_KEY = 'cfs.settings.v1';
 
-export const START_POSITIONS = ['apron', 'runway 35', 'grass 26', 'runway 17', 'grass 08'] as const;
+export const START_POSITIONS = ['apron', 'runway 35', 'grass 26', 'runway 17', 'grass 08', 'hangar'] as const;
 export type StartPosition = (typeof START_POSITIONS)[number];
 
 /** Display units. Speeds are always knots (CLAUDE.md); these cover the rest of the HUD. */
@@ -22,6 +23,8 @@ export interface UnitSettings {
 
 export interface Settings {
   aircraft: AircraftId;
+  /** Airfield to start from; `start` chooses the spot at Tyabb only. */
+  field: StartField;
   start: StartPosition;
   wind: {
     /** Index into WIND_PRESETS, or -1 for custom values. */
@@ -42,6 +45,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   aircraft: 'airbike103',
+  field: 'Tyabb',
   start: 'runway 35',
   wind: { preset: 1, fromDeg: 0, speedKt: 8, gustKt: 0, turbulence: 'light' },
   timeOfDay: 11,
@@ -78,6 +82,7 @@ export function sanitiseSettings(raw: unknown): Settings {
   const c = isObj(r.controls) ? r.controls : {};
   return {
     aircraft: oneOf(r.aircraft, AIRCRAFT_IDS, d.aircraft),
+    field: oneOf(r.field, START_FIELDS, d.field),
     start: oneOf(r.start, START_POSITIONS, d.start),
     wind: {
       preset: typeof w.preset === 'number' && Number.isInteger(w.preset) && w.preset >= -1 ? w.preset : d.wind.preset,

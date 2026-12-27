@@ -437,3 +437,23 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Code: src/world/trafficRoutes.ts (routes), src/world/traffic.ts (motion), tests/traffic.test.ts.
 - Air-Bike shortened to the published 16 ft (4.88 m), was 5.75 m. Tailwheel moved from 3.5 m to 2.9 m aft of the CG to suit; same ground attitude, flight aerodynamics unchanged.
 - Super Decathlon shortened to the published 22.9 ft (6.98 m), was 7.33 m. Tailwheel moved from 4.6 m to 4.25 m aft of the CG; same ground attitude, aerodynamics unchanged.
+
+## Choice of airfield to start from (27 Dec 2026)
+
+- Menu: Airfield list. Away from Tyabb you start engine running in front of a hangar; Phillip Island (no buildings)
+  starts on the runway 35 threshold. Tyabb keeps its apron and threshold starts and adds a hangar start.
+- Both resets return to that field's start away from Tyabb. Keys 7 8 9 0 still go to the Tyabb thresholds.
+- Kyneton hangars, concrete apron and gravel taxiways are from Mike's description; positions are estimates.
+  Hangars at the other fields are OpenStreetMap building blocks with a door added.
+- Each field's level ground now covers all its aprons and buildings (some aprons were hidden under the terrain).
+- Code: src/world/startPositions.ts, src/world/kyneton.ts. Frame rate not yet checked on a real browser.
+
+## AI taildraggers, higher cloud and busier parking (27 Dec 2026)
+- AI Air-Bike and Super Decathlon sit tail down when parked, taxiing and holding. The tail rises between about 40% and 75% of lift-off speed and settles again in the landing roll. The gyro sits level.
+- Clouds: about half as many, all between 5,000 and 10,000 ft above sea level.
+- Each trip's purpose is random: circuit practice (2 to 4 laps with touch-and-goes) or depart and return. Afterwards the aircraft taxis to a free spot (apron or hangar front), stops its engine for 30 to 180 s, and waits its turn.
+- Tyabb has eight AI aircraft (the four on the apron now fly too); other fields four. No more than four of a field's aircraft are out at once, and one taxis out at a time.
+
+## Sealed runway markings (27 Dec 2026)
+- Every sealed runway on the region airfields now has a threshold line, piano keys (4, 6, 8 or 12 by width: CASA Part 139 MOS 8.17) and its runway number at both ends, with L or R on Moorabbin's parallels (MOS 8.18). Tyabb 17/35 already had them.
+- Code: `src/world/runwayMarkings.ts`, test `tests/runwayMarkings.test.ts`.

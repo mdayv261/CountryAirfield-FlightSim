@@ -25,6 +25,10 @@ export interface Field {
   /** Where the two visiting/departing aircraft park. */
   stands: XZ[];
   taxiways: XZ[][];
+  /** Every place an aircraft can park: the stands, then others (hangar fronts). */
+  spots?: XZ[];
+  /** At Tyabb, the clear east-west lane (z) each spot taxis along to the parallel taxiway. */
+  lanes?: number[];
 }
 
 /** One landing direction of a runway. */
@@ -111,7 +115,7 @@ export function regionField(f: RegionAirfield): Field {
     const n = dist(a, b);
     stand = [(a[0] + b[0]) / 2 - ((b[1] - a[1]) / n) * 50, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / n) * 50];
   }
-  return { name: f.name, runways, stands: [0, 1, 2, 3].map((i): XZ => [stand[0] + 14 * i, stand[1] + 14 * i]), taxiways: f.taxiways };
+  return { name: f.name, runways, stands: f.stands ?? [0, 1, 2, 3].map((i): XZ => [stand[0] + 14 * i, stand[1] + 14 * i]), taxiways: f.taxiways };
 }
 
 /** Both landing directions of a strip, with the numbers painted on each end. */
@@ -296,6 +300,11 @@ export function alongTaxiways(taxiways: XZ[][], from: XZ, to: XZ): XZ[] | null {
   return path;
 }
 
+function tyabbLane(field: Field, stand: XZ): number {
+  const i = field.spots?.findIndex((q) => q[0] === stand[0] && q[1] === stand[1]) ?? -1;
+  return field.lanes?.[i] ?? stand[1];
+}
+
 /** Ground path from a stand to the holding point beside a runway's threshold. */
 export function taxiPath(field: Field, end: RunwayEnd, stand: XZ): XZ[] {
   // Which side of the runway the stand is on.
@@ -306,7 +315,9 @@ export function taxiPath(field: Field, end: RunwayEnd, stand: XZ): XZ[] {
     // The parallel taxiway east of 17/35.
     const x = 50;
     const hold: XZ = [28, end.threshold[1]];
-    return [stand, [x, stand[1]], [x, end.threshold[1]], hold];
+    const lane = tyabbLane(field, stand);
+    const out: XZ[] = lane === stand[1] ? [stand] : [stand, [stand[0], lane]];
+    return [...out, [x, lane], [x, end.threshold[1]], hold];
   }
   const hold = inCircuit(end, 20, w * 35);
   const mapped = alongTaxiways(field.taxiways, stand, hold);
@@ -317,8 +328,13 @@ export function taxiPath(field: Field, end: RunwayEnd, stand: XZ): XZ[] {
 
 /** Ground path from where a visitor turns off the runway back to its stand. */
 export function taxiBack(field: Field, off: XZ, stand: XZ): XZ[] {
-  if (field.name === 'Tyabb') return [[50, off[1]], [50, stand[1]]];
-  return alongTaxiways(field.taxiways, off, stand) ?? [];
+  if (field.name === 'Tyabb') {
+    const lane = tyabbLane(field, stand);
+    const back: XZ[] = [[50, off[1]], [50, lane], [stand[0], lane]];
+    return lane === stand[1] ? back.slice(0, 2).concat([stand]) : [...back, stand];
+  }
+  const mapped = alongTaxiways(field.taxiways, off, stand);
+  return mapped ? [...mapped, stand] : [stand];
 }
 
 const ground = (p: XZ, v: number, tag: Tag): Waypoint => ({ x: p[0], z: p[1], h: 0, v, tag });
@@ -340,7 +356,7 @@ function transit(centre: XZ, from: Waypoint, to: Waypoint, h: number, v: number)
  * The whole trip of a visiting aircraft, as one closed route: taxi out, hold, take off,
  * depart, come back along an inbound radial, join, land and taxi in.
  */
-export function tourRoute(field: Field, end: RunwayEnd, p: Performance, H: number, stand: XZ, join: Join): Waypoint[] {
+export function tourRoute(field: Field, end: RunwayEnd, p: Performance, H: number, stand: XZ, join: Join, park: XZ = stand): Waypoint[] {
   const L = used(end);
   const out = taxiPath(field, end, stand);
   const hold = out[out.length - 1];
@@ -362,8 +378,37 @@ export function tourRoute(field: Field, end: RunwayEnd, p: Performance, H: numbe
     at(TOUCHDOWN_M, 0, 0, p.approach, 'runway'),
     at(L * 0.45, 0, 0, p.approach * 0.45, 'runway'),
     off,
-    ...taxiBack(field, [off.x, off.z], stand).map((q) => ground(q, p.taxi, 'taxi')),
+    ...taxiBack(field, [off.x, off.z], park).map((q) => ground(q, p.taxi, 'taxi')),
   ];
+}
+
+/** Circuit practice as one trip: taxi out, `laps` circuits with touch-and-goes between, land and park. */
+export function circuitTrip(field: Field, end: RunwayEnd, p: Performance, H: number, stand: XZ, park: XZ, laps: number): Waypoint[] {
+  const L = used(end);
+  const out = taxiPath(field, end, stand);
+  const at = (u: number, w: number, h: number, v: number, tag: Tag = 'air') => point(end, u, w, h, v, tag);
+  const route: Waypoint[] = [
+    ground(stand, p.taxi, 'stand'),
+    ...out.slice(1, -1).map((q) => ground(q, p.taxi, 'taxi')),
+    ground(out[out.length - 1], p.taxi, 'hold'),
+    at(8, 0, 0, p.taxi, 'runway'),
+    at(60, 0, 0, p.taxi * 1.5, 'runway'),
+    at(L * 0.35, 0, 0, p.lift * 0.8, 'runway'),
+  ];
+  for (let lap = 0; lap < laps; lap++) {
+    route.push(
+      ...climbOut(end, p),
+      at(L + 700, p.width * 0.35, H * 0.65, p.climb),
+      at(L + 500, p.width, H * 0.92, p.cruise),
+      at(L * 0.5, p.width, H, p.cruise),
+      ...downwindToFlare(end, p, H),
+      at(TOUCHDOWN_M, 0, 0, p.approach, 'runway'),
+    );
+    if (lap < laps - 1) route.push(at(L * 0.4, 0, 0, p.lift * 0.85, 'runway'));
+  }
+  const off = at(L * 0.75, 0, 0, p.taxi, 'taxi');
+  route.push(at(L * 0.45, 0, 0, p.approach * 0.45, 'runway'), off, ...taxiBack(field, [off.x, off.z], park).map((q) => ground(q, p.taxi, 'taxi')));
+  return route;
 }
 
 export interface Sample { x: number; z: number; h: number; v: number; tag: Tag; s: number }
@@ -371,13 +416,13 @@ export interface Sample { x: number; z: number; h: number; v: number; tag: Tag; 
 const SPACING_M = 15;
 
 /** Turn waypoints into closely spaced samples: smooth in the air, straight on the ground. */
-export function sampleRoute(route: Waypoint[]): Sample[] {
+export function sampleRoute(route: Waypoint[], closed = true): Sample[] {
   const n = route.length;
   const curve = new THREE.CatmullRomCurve3(route.map((w) => new THREE.Vector3(w.x, w.h, w.z)), true, 'centripetal');
   const out: Sample[] = [];
   const p = new THREE.Vector3();
   let s = 0;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
     const a = route[i];
     const b = route[(i + 1) % n];
     const straight = a.h === 0 && b.h === 0;
@@ -391,8 +436,10 @@ export function sampleRoute(route: Waypoint[]): Sample[] {
       out.push({ x: p.x, z: p.z, h: Math.max(0, p.y), v: a.v + (b.v - a.v) * f, tag: a.tag, s });
     }
   }
-  // Close the loop, so the route's length includes the last step back to the start.
+  // Close the loop (or finish on the last waypoint), so the length includes the last step.
   const last = out[out.length - 1];
-  out.push({ ...out[0], s: s + Math.hypot(out[0].x - last.x, out[0].z - last.z) });
+  const end = closed ? out[0] : { ...route[n - 1], h: Math.max(0, route[n - 1].h) };
+  const total = s + Math.hypot(end.x - last.x, end.z - last.z);
+  out.push({ x: end.x, z: end.z, h: end.h, v: end.v, tag: end.tag, s: total });
   return out;
 }

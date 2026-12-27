@@ -15,8 +15,8 @@ export interface CloudLobe {
 }
 
 /**
- * Scattered fair-weather cumulus: separate clouds with flat bases at one height (the
- * condensation level) and lumpy, cauliflower tops. Clouds are placed on a jittered grid with
+ * Scattered fair-weather cumulus: separate clouds with flat bases at various heights
+ * and lumpy, cauliflower tops. Clouds are placed on a jittered grid with
  * gaps between them. Each has a ring of wide lobes sitting on the base and smaller lobes
  * piled towards the middle.
  */
@@ -40,6 +40,8 @@ export function generateCloudLobes(): CloudLobe[] {
       const R = between(CLOUDS.radius, size);
       const depth = between(CLOUDS.depth, size) * (0.8 + 0.2 * rng());
       const count = Math.round(between(CLOUDS.lobes, size));
+      // Each cloud has its own base height, low enough that its top stays under the ceiling.
+      const base = CLOUDS.base + rng() * Math.max(0, CLOUDS.ceiling - depth - CLOUDS.base);
       for (let l = 0; l < count; l++) {
         // The first half of the lobes form the flat base; the rest build the top.
         const level = l < count / 2 ? 0 : rng();
@@ -50,7 +52,7 @@ export function generateCloudLobes(): CloudLobe[] {
         const room = depth - ry * (1 + CLOUDS.baseSquash);
         lobes.push({
           x: cx + Math.cos(ang) * dist,
-          y: CLOUDS.base + ry * CLOUDS.baseSquash + level * room,
+          y: base + ry * CLOUDS.baseSquash + level * room,
           z: cz + Math.sin(ang) * dist,
           rx: r,
           ry,

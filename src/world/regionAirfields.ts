@@ -3,8 +3,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FIELD_ELEVATION_M } from '../core/constants';
-import { MARKERS, SURFACES } from './layout';
+import { HANGAR, MARKERS, SURFACES } from './layout';
+import { withKyneton } from './kyneton';
 import { smoothstep } from './noise';
+import { runwayMarkings } from './runwayMarkings';
+import { hangarStart, toPolygon } from './startPositions';
 
 type Point = [number, number];
 
@@ -18,6 +21,10 @@ export interface RegionAirfield {
   aprons: Point[][];
   buildings: Array<{ height: number; outline: Point[] }>;
   tower: Point | null;
+  /** Where the other aircraft park, if not on the first apron's middle. */
+  stands?: Point[];
+  /** Surfaces with their own tyre friction (others roll like grass). */
+  paved?: { concreteAprons: boolean; gravelTaxiways: boolean };
 }
 
 /** Ground around a field eases from level back to its true height over this distance, m. */
@@ -33,11 +40,34 @@ export async function loadAirfields(url: string): Promise<RegionAirfield[]> {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${res.status}`);
-    return (await res.json()) as RegionAirfield[];
+    return prepareAirfields((await res.json()) as RegionAirfield[]);
   } catch (e) {
     console.warn('Airfields not loaded:', e);
     return [];
   }
+}
+
+/** Room levelled beyond the outermost apron or building, m. */
+const MARGIN = 30;
+
+/**
+ * The loaded fields, ready to use: Kyneton as Mike describes it, and each field's level area
+ * grown to take in all its aprons and buildings (some lay on sloping ground, which hid them).
+ */
+export function prepareAirfields(fields: RegionAirfield[]): RegionAirfield[] {
+  return withKyneton(fields).map((f) => {
+    const points = [...f.aprons.flat(), ...f.buildings.flatMap((b) => b.outline)];
+    const xs = points.map((p) => p[0]);
+    const zs = points.map((p) => p[1]);
+    const { minX, maxX, minZ, maxZ } = f.flat;
+    const flat = {
+      minX: Math.min(minX, ...xs.map((x) => x - MARGIN)),
+      maxX: Math.max(maxX, ...xs.map((x) => x + MARGIN)),
+      minZ: Math.min(minZ, ...zs.map((z) => z - MARGIN)),
+      maxZ: Math.max(maxZ, ...zs.map((z) => z + MARGIN)),
+    };
+    return { ...f, flat };
+  });
 }
 
 /**
@@ -62,6 +92,17 @@ export function onSealedRunway(x: number, z: number): boolean {
     const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(x - x0 - t * dx, z - z0 - t * dz) <= r.width / 2;
   })));
+}
+
+/** Friction surface of a field's concrete apron or gravel taxiway, if the point is on one. */
+export function regionPavement(x: number, z: number): 'asphalt' | 'gravel' | null {
+  for (const f of current) {
+    if (!f.paved) continue;
+    if (f.paved.concreteAprons && f.aprons.some((a) => toPolygon([x, z], a) === 0)) return 'asphalt';
+    const onTaxiway = f.taxiways.some((t) => t.length > 1 && toPolygon([x, z], [...t, ...[...t].reverse()]) <= 4);
+    if (f.paved.gravelTaxiways && onTaxiway) return 'gravel';
+  }
+  return null;
 }
 
 /** A flat strip along a line, at height y. */
@@ -105,7 +146,7 @@ export function createRegionAirfields(): THREE.Group {
     const runways = (kind: 'grass' | 'sealed', lift: number) =>
       f.runways.filter((r) => r.surface === kind).flatMap((r) => strip(r.line, r.width, y + lift));
 
-    add(near, f.aprons.map((a) => block(a, y + 0.04)), SURFACES.apron);
+    add(near, f.aprons.map((a) => block(a, y + 0.04)), f.paved?.concreteAprons ? SURFACES.concrete : SURFACES.apron);
     add(near, f.taxiways.flatMap((t) => strip(t, 8, y + 0.06)), SURFACES.taxiway);
     add(near, runways('grass', 0.08), SURFACES.grassLight);
     add(near, runways('sealed', 0.1), SURFACES.asphalt);
@@ -115,12 +156,7 @@ export function createRegionAirfields(): THREE.Group {
       const [a, b] = [r.line[0], r.line[r.line.length - 1]];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const [ux, uz] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
-      if (r.surface === 'sealed') {
-        // Dashed centreline.
-        for (let s = 60; s < len - 60; s += 50) {
-          marks.push(...strip([[a[0] + ux * s, a[1] + uz * s], [a[0] + ux * (s + 30), a[1] + uz * (s + 30)]], 0.9, y + 0.14));
-        }
-      } else {
+      if (r.surface !== 'sealed') {
         // White edge cones, which are what make a grass strip visible from the air.
         for (let s = 0; s <= len; s += MARKERS.coneSpacing) {
           for (const side of [-1, 1]) {
@@ -133,6 +169,8 @@ export function createRegionAirfields(): THREE.Group {
       }
     }
     add(near, marks, MARKERS.colour);
+    // Threshold lines, piano keys, runway numbers and centrelines on the sealed runways.
+    add(near, runwayMarkings(f.runways).flatMap((m) => strip([m.a, m.b], m.width, y + 0.14)), SURFACES.marking);
 
     const walls = f.buildings.map((b) => block(b.outline, y, b.height));
     if (f.tower) {
@@ -141,6 +179,21 @@ export function createRegionAirfields(): THREE.Group {
       walls.push(new THREE.BoxGeometry(9, 4, 9).translate(x, y + 16, z).toNonIndexed());
     }
     add(near, walls, 0xc9c5bb);
+
+    // Hangar doors: on every Kyneton hangar, and behind your parking spot at the other fields.
+    const door = hangarStart(f)?.door;
+    const doors = f.name === 'Kyneton'
+      ? f.buildings.map((b) => {
+          const east = Math.max(...b.outline.map((p) => p[0]));
+          return { x: east, z: b.outline.reduce((s, p) => s + p[1], 0) / b.outline.length, heading: 90 };
+        })
+      : door ? [door] : [];
+    add(near, doors.map((d) => {
+      const g = new THREE.BoxGeometry(10, 3.2, 0.3);
+      g.rotateY((-d.heading * Math.PI) / 180);
+      g.translate(d.x, y + 1.6, d.z);
+      return g.toNonIndexed();
+    }), HANGAR.door);
 
     // Far away the coarser terrain can stand a little above the true level, so lift the strips.
     add(far, runways('grass', 5), SURFACES.grassLight);

@@ -1,5 +1,6 @@
 import { loadRegion, setRegion } from './world/region';
 import { loadTowns } from './world/towns';
+import { fieldStart, tyabbHangarStart } from './world/startPositions';
 import { getAirfields, loadAirfields, setAirfields } from './world/regionAirfields';
 import { loadRoads, setOuterRoads, setRoads } from './world/roads';
 import * as THREE from 'three';
@@ -241,24 +242,38 @@ const SPAWNS: Array<{ name: StartPosition; x: number; z: number; heading: number
   { name: 'grass 26', x: RUNWAYS.cross.cx + crossHalf, z: RUNWAYS.cross.cz, heading: 270 },
   { name: 'runway 17', x: RUNWAYS.main.cx, z: -half, heading: 180 },
   { name: 'grass 08', x: RUNWAYS.cross.cx - crossHalf, z: RUNWAYS.cross.cz, heading: 90 },
+  { name: 'hangar', ...tyabbHangarStart() },
 ];
 let spawnIndex = Math.max(0, START_POSITIONS.indexOf(settings.start));
 /** The runway threshold L resets to: the last one used (runway 35 at first). */
-let lastThreshold = Math.max(1, spawnIndex);
+let lastThreshold = spawnIndex >= 1 && spawnIndex <= 4 ? spawnIndex : 1;
+const place = (x: number, z: number, heading: number) => {
+  aircraft.resetOnGround(x, z, heading, groundAt(x, z));
+  input.keyboardControls.state.throttle = 0;
+  input.newFlight();
+  aircraftCam.reset();
+  instruments.reset();
+};
+/** Start at one of the Tyabb positions. */
 const spawn = (i: number) => {
   clearCrash();
   traffic.restart();
   spawnIndex = i;
   const s = SPAWNS[i];
   settings.start = s.name;
-  if (i > 0) lastThreshold = i;
-  aircraft.resetOnGround(s.x, s.z, s.heading, groundAt(s.x, s.z));
-  input.keyboardControls.state.throttle = 0;
-  input.newFlight();
-  aircraftCam.reset();
-  instruments.reset();
+  settings.field = 'Tyabb';
+  if (i >= 1 && i <= 4) lastThreshold = i;
+  place(s.x, s.z, s.heading);
 };
-spawn(spawnIndex);
+/** Start at the airfield and position chosen in the menu. */
+const spawnHere = () => {
+  const away = settings.field === 'Tyabb' ? null : fieldStart(getAirfields(), settings.field);
+  if (!away) return spawn(Math.max(0, START_POSITIONS.indexOf(settings.start)));
+  clearCrash();
+  traffic.restart();
+  place(away.x, away.z, away.heading);
+};
+spawnHere();
 const sound = new SoundSystem();
 sound.setAircraft(aircraft.data.sound);
 sound.setVolume(settings.sound.volume, settings.sound.muted);
@@ -274,7 +289,7 @@ const selectAircraft = (i: number) => {
   scene.add(aircraftModel.object);
   hud.setAircraft(aircraft);
   sound.setAircraft(aircraft.data.sound);
-  spawn(spawnIndex);
+  spawnHere();
   if (view === 'flyby' || view === 'tower') aircraftCam.reset();
 };
 /**
@@ -325,13 +340,16 @@ pauseBanner.innerHTML = 'PAUSED<div style="font-size:14px;font-weight:normal;mar
 container.appendChild(pauseBanner);
 
 /** Reset to the apron (G), or to the last runway threshold used (L). */
+// Away from Tyabb both resets go back to that field's own start.
 const resetToApron = () => {
-  spawn(0);
+  if (settings.field === 'Tyabb') spawn(0);
+  else spawnHere();
   autoQuality.hold();
   saveNow();
 };
 const resetToThreshold = () => {
-  spawn(lastThreshold);
+  if (settings.field === 'Tyabb') spawn(lastThreshold);
+  else spawnHere();
   autoQuality.hold();
   saveNow();
 };
@@ -342,7 +360,7 @@ const menu = new Menu(
   settings,
   (what: MenuChange) => {
     if (what === 'aircraft') selectAircraft(Math.max(0, FLEET_IDS.indexOf(settings.aircraft)));
-    else if (what === 'start') spawn(Math.max(0, START_POSITIONS.indexOf(settings.start)));
+    else if (what === 'start') spawnHere();
     else if (what === 'wind') applyWind();
     else if (what === 'time') world.setTimeOfDay(settings.timeOfDay);
     else if (what === 'units') hud.units = settings.units;
@@ -369,7 +387,7 @@ const menu = new Menu(
       applyControls();
       applyGraphics();
       selectAircraft(Math.max(0, FLEET_IDS.indexOf(settings.aircraft)));
-      spawn(Math.max(0, START_POSITIONS.indexOf(settings.start)));
+      spawnHere();
       saveNow();
     },
   },
@@ -504,7 +522,7 @@ function statusLines(): string[] {
   );
   const ac = aircraft.state;
   lines.push(
-    `${aircraft.data.name} (${SPAWNS[spawnIndex].name}) view ${view}: ${mpsToKt(ac.ias).toFixed(0)} kt, ${aircraft.powerplant.out.engineRpm.toFixed(0)} rpm, fuel ${aircraft.fuelL.toFixed(1)} L`,
+    `${aircraft.data.name} (${settings.field === 'Tyabb' ? SPAWNS[spawnIndex].name : settings.field}) view ${view}: ${mpsToKt(ac.ias).toFixed(0)} kt, ${aircraft.powerplant.out.engineRpm.toFixed(0)} rpm, fuel ${aircraft.fuelL.toFixed(1)} L`,
   );
   if (blockMesh.object.parent) {
     const wheels = block.gear.states.slice(0, 3);
@@ -553,7 +571,7 @@ const handlers: Partial<Record<ActionId, () => void>> = {
   outside: () => setView(VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length]),
   instruments: () => (hud.enabled = !hud.enabled),
   engineStart: () => wreck ? undefined : (aircraft.powerplant.running ? aircraft.powerplant.stop() : aircraft.powerplant.start()),
-  restart: () => spawn(spawnIndex),
+  restart: spawnHere,
   resetApron: resetToApron,
   resetThreshold: resetToThreshold,
   measure: () => measure.mark(),

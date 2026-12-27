@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createClouds, generateCloudLobes } from '../src/world/clouds';
+import { FIELD_ELEVATION_M } from '../src/core/constants';
 import { CLOUDS, DAM, SKY, VEGETATION } from '../src/world/layout';
 import { sunDirection } from '../src/world/sky';
 import { sunLight, sunPosition } from '../src/world/sun';
@@ -39,15 +40,17 @@ describe('scattered cumulus', () => {
   const lobes = generateCloudLobes();
   const clouds = new Set(lobes.map((l) => `${l.cx},${l.cz}`));
 
-  it('has flat bases at one height and tops within the cloud depth', () => {
+  it('lies between 5,000 and 10,000 ft above sea level', () => {
+    const feet = (y: number) => (y + FIELD_ELEVATION_M) / 0.3048;
     for (const l of lobes) {
-      expect(l.y - l.ry * CLOUDS.baseSquash).toBeGreaterThanOrEqual(CLOUDS.base - 1e-6);
-      expect(l.y + l.ry).toBeLessThanOrEqual(CLOUDS.base + CLOUDS.depth[1] + 1e-6);
+      expect(feet(l.y - l.ry * CLOUDS.baseSquash)).toBeGreaterThanOrEqual(4999);
+      expect(feet(l.y + l.ry)).toBeLessThanOrEqual(10001);
     }
   });
 
   it('is scattered: separate clouds leaving most of the sky clear', () => {
-    expect(clouds.size).toBeGreaterThan(100);
+    expect(clouds.size).toBeGreaterThan(60);
+    expect(clouds.size).toBeLessThan(140); // half the earlier number
     const area = [...clouds].length * Math.PI * ((CLOUDS.radius[0] + CLOUDS.radius[1]) / 2) ** 2;
     expect(area / CLOUDS.extent ** 2).toBeLessThan(0.45);
   });
