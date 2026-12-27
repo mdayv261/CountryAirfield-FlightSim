@@ -4,7 +4,7 @@ import { AIRCRAFT, WW1_IDS } from '../src/aircraft';
 import { validateAircraftData } from '../src/aircraft/schema';
 import { createDr1 } from '../src/aircraft/models/ww1/dr1';
 import { createE4 } from '../src/aircraft/models/ww1/e4';
-import { wingPlan, ww1Aircraft } from '../src/aircraft/models/ww1/layout';
+import { anchors, wingPlan, ww1Aircraft } from '../src/aircraft/models/ww1/layout';
 import { fuselageAt } from '../src/aircraft/models/ww1/parts';
 import { Ww1Model } from '../src/aircraft/models/ww1/Ww1Model';
 import { FixedWingAircraft } from '../src/physics/FixedWingAircraft';
@@ -261,6 +261,43 @@ describe("the Fokker Dr.I's rudder", () => {
       const behind = -x - back;
       expect(z).toBeGreaterThan(behind * Math.tan(swing) + 0.02);
     }
+  });
+});
+
+describe("the Fokker Dr.I's length and tailskid", () => {
+  const data = AIRCRAFT.fokkerDr1;
+  const parked = new Ww1Model(new FixedWingAircraft(data));
+  const built = createDr1(ww1Aircraft(data));
+  built.group.updateMatrixWorld(true);
+  const a = anchors(ww1Aircraft(data));
+
+  it('is as long as documented, within 1 %', () => {
+    parked.object.updateMatrixWorld(true);
+    const size = bounds(shown(parked.object)).getSize(new THREE.Vector3());
+    expect(Math.abs(size.z / data.vintage!.length_m - 1)).toBeLessThan(0.01);
+  });
+
+  it('the propeller and nose are where the physics has them', () => {
+    expect(-data.propeller!.position_m[2]).toBeCloseTo(a.propX, 3);
+    expect(-data.gear.legs.find((l) => l.name === 'nose')!.position_m[2]).toBeCloseTo(a.noseX, 3);
+  });
+
+  it('the tailskid is short, starts inside the fuselage and touches where the physics says', () => {
+    let skid!: THREE.Object3D;
+    built.group.traverse((o) => { if (o.userData.part === 'skid') skid = o; });
+    const box = new THREE.Box3().setFromObject(skid);
+    expect(box.min.y).toBeCloseTo(a.tailY, 3);
+    const body = fuselageAt(built.stations, box.max.x);
+    const bottom = body.y - body.h / 2;
+    expect(box.max.y).toBeGreaterThan(bottom);
+    expect(bottom - box.min.y).toBeGreaterThan(0.15);
+    expect(bottom - box.min.y).toBeLessThan(0.28);
+  });
+
+  it('stands about 16 degrees nose up, as on the drawing', () => {
+    const angle = Math.atan2(a.tailY - a.contactY, a.mainX - a.tailX) * 180 / Math.PI;
+    expect(angle).toBeGreaterThan(14.5);
+    expect(angle).toBeLessThan(17.5);
   });
 });
 

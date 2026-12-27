@@ -45,7 +45,7 @@
       {
         "name": "tailskid",
         "kind": "wheel",
-        "position_m": [0, -0.7648, 3.577],
+        "position_m": [0, -0.4445, 3.262],
         "spring_N_per_m": 18300,
         "damper_Ns_per_m": 818,
         "travel_m": 0.1,
@@ -72,7 +72,7 @@
       {
         "name": "nose",
         "kind": "skid",
-        "position_m": [0, -0.77, -2.077],
+        "position_m": [0, -0.77, -1.747],
         "spring_N_per_m": 100000,
         "damper_Ns_per_m": 3000,
         "travel_m": 0.05
@@ -121,7 +121,7 @@
   },
   "propeller": {
     "pitch_m": 3.33,
-    "position_m": [0, 0, -2.127],
+    "position_m": [0, 0, -1.797],
     "J": [0, 0.2156, 0.4312, 0.6469, 0.7547, 0.8625, 0.9703, 1.078, 1.186, 1.294, 1.402, 1.617],
     "CT": [0.1117, 0.1117, 0.09586, 0.07937, 0.07195, 0.06451, 0.05629, 0.03666, 0.01574, -0.004722, -0.02597, -0.07083],
     "CP": [0.07042, 0.07042, 0.07042, 0.07042, 0.07042, 0.07042, 0.07042, 0.0577, 0.03818, 0.01697, -0.004242, -0.05091],
@@ -225,6 +225,11 @@
           [-0.388, -0.109], [-0.289, -0.129], [-0.157, -0.151], [-0.058, -0.17], [0, -0.175]
         ]
       },
+      "tailskid": {
+        "thickness_m": 0.05,
+        "outline_m": [[0, 0], [0.074, 0.041], [0.206, 0.19], [0.322, 0.305], [0.272, 0.338], [0.14, 0.206], [0.091, 0.132], [0.008, 0.083], [-0.058, 0.083], [-0.079, 0.058], [-0.058, 0.017]]
+      },
+      "noseX_m": 1.747,
       "finHeight": 0.663,
       "fuselageDepth": 0.85,
       "fuselageWidth": 0.68,
@@ -233,8 +238,8 @@
     "guns": {
       "type": "lmg0815",
       "muzzles_m": [
-        [1.73, 0.59, -0.17],
-        [1.73, 0.59, 0.17]
+        [1.4, 0.59, -0.17],
+        [1.4, 0.59, 0.17]
       ]
     },
     "propChord_m": 0.17,
@@ -250,7 +255,7 @@
       },
       "floorY": -0.2,
       "decking": {
-        "to": 1.4,
+        "to": 1.07,
         "halfWidth": 0.45,
         "hump": {
           "height": 0.03,
@@ -272,7 +277,7 @@
         "barHalfWidth": 0.24
       },
       "windscreen": null,
-      "sight": {"kind": "gunRings", "x": 1.43, "ringRadius": 0.0385},
+      "sight": {"kind": "gunRings", "x": 1.1, "ringRadius": 0.0385},
       "deckFittings": {
         "boltStripX": -0.36,
         "fillerCap": [-0.15, -0.1],
@@ -315,6 +320,8 @@
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
     "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",
     "Tailplane: outline from the British Air Technical Services general arrangement drawing of a Fokker Triplane (Imperial War Museum, Q 68990). Written on it: tailplane 6 ft 7 in wide at the hinge (2.007 m) and 4 ft 0 in deep (1.219 m); 8 ft 10 in over the elevators (2.692 m), which reach 1 ft 4 in (0.406 m) behind the hinge. The horns and curves are measured off the drawing. The front corners are carried on into the fuselage, which is a little slimmer here than on the drawing. Height, tilt and thickness are estimates.",
-    "Rudder: outline measured off the side view of the same drawing, to its written sizes: 2 ft 9 1/2 in long (0.85 m) and 2 ft 9 in high (0.84 m), with the balance area reaching 7 1/2 in (0.19 m) ahead of the hinge. The hinge is 0.10 m behind the elevators'. The fuselage ends at the hinge, as drawn. Thickness is an estimate."
+    "Rudder: outline measured off the side view of the same drawing, to its written sizes: 2 ft 9 1/2 in long (0.85 m) and 2 ft 9 in high (0.84 m), with the balance area reaching 7 1/2 in (0.19 m) ahead of the hinge. The hinge is 0.10 m behind the elevators'. The fuselage ends at the hinge, as drawn. Thickness is an estimate.",
+    "Nose: the front of the cowling is placed so that the aircraft is its documented 5.77 m long from propeller to rudder; the propeller, the nose contact point and the guns go with it.",
+    "Tailskid: outline and position measured off the side view of the same drawing: a short curved shoe about 0.2 m below the fuselage. The contact point in the undercarriage data is its lowest point, so the aircraft stands about 16 degrees nose up. Its width is an estimate."
   ]
 }

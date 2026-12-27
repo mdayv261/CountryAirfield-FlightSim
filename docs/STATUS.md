@@ -20,6 +20,10 @@
   Frame render 6.8 ms (CPU and GPU, 1280x760).
 - Dr.I rudder redrawn nearly round (0.85 m long, 0.84 m high, balance area ahead of the hinge) from the same drawing. The fuselage now ends at
   the rudder hinge and its last metre is deeper, as drawn. Drawing only. Frame render 5.8 ms (CPU and GPU, 1280x760).
+- Dr.I nose shortened 0.33 m, so the model is its documented 5.77 m long; propeller, nose contact point and guns moved with it. Tailskid redrawn
+  as the short curved shoe on the same drawing. This one changes the handling on the ground: it stands 16 degrees nose up (about 11 before), so a
+  three-point landing is slower (37 kt) and needs some power in the flare. Bring the stick back early in the landing roll or it can ground-loop.
+  Frame render 6.9 ms (CPU and GPU, 1280x760).
 - Known: guns are visual only; stall speeds are estimates; landing rolls 239–330 m on grass have no measured figure to compare with;
   the first look inside each cockpit pauses briefly while its textures are painted. AI traffic still uses the first three types.
 - Next: fly each one with the joystick and note anything that feels wrong.

@@ -36,7 +36,8 @@ const LANDING: Record<(typeof WW1_IDS)[number], { approach: number; flareHeight:
   sopwithCamel: { approach: 1.35, flareHeight: 5, flareThrottle: 0.15 },
   spadS13: { approach: 1.35, flareHeight: 6, flareThrottle: 0.2 },
   nieuport11: { approach: 1.35, flareHeight: 6, flareThrottle: 0.2 },
-  fokkerDr1: { approach: 1.35, flareHeight: 6, flareThrottle: 0.2 },
+  // Sits 16 degrees nose up, close to its stalling angle, so it is held off lower and with more power.
+  fokkerDr1: { approach: 1.35, flareHeight: 3, flareThrottle: 0.35 },
   albatrosDv: { approach: 1.35, flareHeight: 6, flareThrottle: 0.25 },
   fokkerE4: { approach: 1.35, flareHeight: 7, flareThrottle: 0.35 },
 };
@@ -46,6 +47,23 @@ function groundAttitude(id: AircraftId): number {
   const [main, , tail] = AIRCRAFT[id].gear.legs;
   return Math.atan2(tail.position_m[1] - main.position_m[1], tail.position_m[2] - main.position_m[2]);
 }
+
+it('the Fokker Dr.I also lands on its main wheels first, tail up, without a hard knock', () => {
+  const D = AIRCRAFT.fokkerDr1;
+  const vs = stallKt('fokkerDr1');
+  const { world, ac } = makeWorld(D);
+  const r = flyCircuit(world, ac, { x: RUNWAYS.grass.cx, dir: 1 }, {
+    climbKt: vs * 1.5, circuitKt: vs * 1.6, approachKt: vs * 1.35,
+    threePointPitch: groundAttitude('fokkerDr1') - (5 * Math.PI) / 180, // five degrees short of sitting on the skid
+    flareHeight: 6, flareThrottle: 0.2, downwindOffset: 900, baseDistance: 2000,
+    stickBackKt: vs * 0.9, // tail down early: held up until slow, there is no skid to steer with and it ground-loops
+  });
+  console.info(`Dr.I wheels first: ${r.touchdownKt.toFixed(0)} kt, ${r.touchdownSink.toFixed(2)} m/s, load ${r.touchdownLoad.toFixed(1)}, roll ${r.landingRoll.toFixed(0)} m`);
+  expect(r.stopped).toBe(true);
+  expect(r.wingOrNoseStrike).toBe(false);
+  expect(r.touchdownSink).toBeLessThan(1.8);
+  expect(r.touchdownLoad).toBeLessThan(3);
+}, LONG);
 
 describe.each(WW1_IDS)('%s performance', (id) => {
   const D = AIRCRAFT[id];

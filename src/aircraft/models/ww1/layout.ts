@@ -57,6 +57,7 @@ export const cockpitSpan = (ac: Ww1Aircraft): [number, number] => [ac.cockpit.op
 
 export function anchors(ac: Ww1Aircraft) {
   const L = ac.length;
+  const noseX = ac.visual.noseX_m ?? 0.36 * L;
   const { legs } = ac.data.gear;
   const [main, , tail] = legs;
   const mainX = -main.position_m[2];
@@ -68,8 +69,8 @@ export function anchors(ac: Ww1Aircraft) {
   const mainY = main.position_m[1] + ((1 - tailShare) * W) / 2 / main.spring_N_per_m;
   return {
     L,
-    noseX: 0.36 * L, // front of the cowling
-    propX: 0.36 * L + 0.05, // propeller plane
+    noseX, // front of the cowling
+    propX: noseX + 0.05, // propeller plane
     tailEnd: -0.65 * L, // rear of the fuselage
     contactY: mainY,
     mainX,

@@ -66,7 +66,9 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
     group.add(P.strut([a.mainX - 0.15, -D / 2 + 0.1, s * 0.12], [a.mainX, hubY, s * a.track / 2], 0.07, 0.04, red));
     group.add(P.wheel(a.wheelR, 0.1, P.lambert(0x1c1c1c), a.mainX, hubY, s * a.track / 2));
   }
-  const skid = P.strut([stern + 0.12, -0.1, 0], [a.tailX, a.tailY, 0], 0.06, 0.05, dark);
+  // A short curved tailskid, its lowest point where the physics has it touch the ground.
+  const skid = P.profile(v.tailskid!.outline_m, v.tailskid!.thickness_m, dark);
+  skid.position.set(a.tailX, a.tailY, 0);
   skid.userData.part = 'skid';
   group.add(skid);
 

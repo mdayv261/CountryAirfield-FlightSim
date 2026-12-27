@@ -24,6 +24,10 @@ export interface VintageShape {
   tailplane?: TailplaneOutline;
   /** The true outline of an all-moving rudder with no fixed fin (the Dr.I's). */
   rudder?: RudderOutline;
+  /** The true side outline of the tailskid; points are [ahead of, above] where it touches the ground. */
+  tailskid?: { thickness_m: number; outline_m: Array<[number, number]> };
+  /** Front of the cowling, m ahead of the centre of gravity (otherwise a share of the length). */
+  noseX_m?: number;
   finHeight: number;
   fuselageDepth: number;
   fuselageWidth: number;
@@ -132,6 +136,13 @@ export function vintageProblems(raw: unknown): string[] {
     const v = isObj(rudder) ? rudder.outline_m : undefined;
     if (!Array.isArray(v) || v.length < 3 || !v.every(pair)) problems.push('vintage.shape.rudder.outline_m must list at least three [ahead, up] points');
   }
+  const skid = isObj(raw.shape) ? raw.shape.tailskid : undefined;
+  if (skid !== undefined) {
+    need(skid, 'vintage.shape.tailskid', ['thickness_m'], 0, 1);
+    const v = isObj(skid) ? skid.outline_m : undefined;
+    if (!Array.isArray(v) || v.length < 3 || !v.every(pair)) problems.push('vintage.shape.tailskid.outline_m must list at least three [ahead, up] points');
+  }
+  if (isObj(raw.shape) && raw.shape.noseX_m !== undefined) need(raw.shape, 'vintage.shape', ['noseX_m'], 0, 5);
   if (tail !== undefined) {
     need(tail, 'vintage.shape.tailplane', ['incidence_deg', 'thickness_m', 'gap_m'], 0, 10);
     const t = isObj(tail) ? tail : {};
