@@ -125,9 +125,27 @@ function southThreshold(f: RegionAirfield): Start {
   return { x: s[0] + ux * 8, z: s[1] + uz * 8, heading: ((Math.atan2(ux, -uz) * 180) / Math.PI + 360) % 360 };
 }
 
+/** Essendon: on the apron, in front of the doors of the hangar nearest the control tower. */
+function towerHangarStart(f: RegionAirfield): Start | null {
+  if (!f.tower) return null;
+  const [tx, tz] = f.tower;
+  const doors = f.buildings.flatMap((b) => {
+    const shape = hangarShape(f, b.outline);
+    const d = shape && doorFace(f, b.outline, shape);
+    return d ? [d] : [];
+  });
+  const starts = doors.map(({ x, z, heading }): Start => {
+    const rad = (heading * Math.PI) / 180;
+    return { x: x + Math.sin(rad) * IN_FRONT, z: z - Math.cos(rad) * IN_FRONT, heading, door: { x, z, heading } };
+  });
+  const toTower = (s: Start) => Math.hypot(s.x - tx, s.z - tz);
+  const onApron = starts.filter((s) => f.aprons.some((a) => toPolygon([s.x, s.z], a) === 0));
+  return onApron.sort((a, b) => toTower(a) - toTower(b))[0] ?? null;
+}
+
 /** The start at an airfield other than Tyabb; null if the field did not load. */
 export function fieldStart(fields: RegionAirfield[], name: string): Start | null {
   const f = fields.find((a) => a.name === name);
   if (!f) return null;
-  return hangarStart(f) ?? southThreshold(f);
+  return (name === 'Essendon' ? towerHangarStart(f) : null) ?? hangarStart(f) ?? southThreshold(f);
 }

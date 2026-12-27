@@ -68,6 +68,9 @@ export interface Flyer {
   /** The purpose of this trip: circuit practice, or a departure and return. */
   role: 'circuit' | 'tour';
   parked: boolean;
+  /** Broken in a collision: out of the traffic until repaired. */
+  wrecked: boolean;
+  solid: Solid | null;
   /** Where it last parked (index into the field's spots), and where this trip ends. */
   spot: number;
   dest: number;
@@ -131,7 +134,7 @@ export class Traffic {
         const role = random() < 0.5 ? 'circuit' : 'tour';
         const spot = own ? field.spots!.findIndex((p) => p[0] === own[1] && p[1] === own[2]) : slot;
         this.flyers.push({
-          field, kind, role, slot, order: own ? slot : count[role]++, spot, dest: spot, landing: 0, parked: false, tail: 0,
+          field, kind, role, slot, order: own ? slot : count[role]++, spot, dest: spot, landing: 0, parked: false, wrecked: false, solid: null, tail: 0,
           end: runwaysInUse(field, 0, 0)[0], join: 'downwind', joins: 0, route: [], s: 0, index: 0, wait: 0, lift: 0, bank: 0,
           heading: 0, speed: 0, position: new THREE.Vector3(), orientation: new THREE.Quaternion(), model: null, resume: null, resumeAt: 0,
         });
@@ -143,7 +146,7 @@ export class Traffic {
     for (const f of this.flyers) if (f.field === TYABB_FIELD) this.ensureModel(f);
   }
 
-  private addSolid(kind: Kind, object: THREE.Object3D): void {
+  private addSolid(kind: Kind, object: THREE.Object3D): Solid {
     let hull = this.hulls.get(kind);
     if (!hull) {
       // Sampled with the model at the origin, so it can be shared by every aircraft of this type.
@@ -152,7 +155,9 @@ export class Traffic {
       hull = sampleHull(fresh.object);
       this.hulls.set(kind, hull);
     }
-    this.solids.push(new Solid(hull, object.position, object.quaternion));
+    const solid = new Solid(hull, object.position, object.quaternion);
+    this.solids.push(solid);
+    return solid;
   }
 
   private ensureModel(f: Flyer): AircraftModel {
@@ -160,8 +165,32 @@ export class Traffic {
     f.model = build(f.kind);
     this.object.add(f.model.object);
     if (f.route.length) this.place(f, 0);
-    this.addSolid(f.kind, f.model.object);
+    f.solid = this.addSolid(f.kind, f.model.object);
     return f.model;
+  }
+
+  /**
+   * Take the aircraft that was collided with out of the traffic. Returns its model and velocity
+   * (world, m/s) for the wreck, or null if it is not one of ours.
+   */
+  knockDown(solid: Solid): { object: THREE.Object3D; velocity: THREE.Vector3 } | null {
+    const f = this.flyers.find((q) => q.solid === solid);
+    if (!f?.model || f.wrecked) return null;
+    f.wrecked = true;
+    f.model.object.visible = false;
+    this.solids.splice(this.solids.indexOf(solid), 1);
+    const speed = f.parked ? 0 : f.speed;
+    return { object: f.model.object, velocity: new THREE.Vector3(Math.sin(f.heading) * speed, 0, -Math.cos(f.heading) * speed) };
+  }
+
+  /** Put every wrecked aircraft back into the traffic. */
+  repair(): void {
+    for (const f of this.flyers) {
+      if (!f.wrecked) continue;
+      f.wrecked = false;
+      f.model!.object.visible = true;
+      this.solids.push(f.solid!);
+    }
   }
 
   /** The flying aircraft that have been built, Tyabb's first. */
@@ -182,7 +211,7 @@ export class Traffic {
     const spots = this.spotsOf(f.field);
     const taken = new Set<number>();
     for (const q of this.flyers) {
-      if (q === f || q.field !== f.field) continue;
+      if (q === f || q.field !== f.field || q.wrecked) continue;
       if (q.route.length) taken.add(q.dest);
       if (q.parked) taken.add(q.spot);
     }
@@ -303,7 +332,7 @@ export class Traffic {
    * lets whichever has been ready longest go first.
    */
   private mustStayParked(f: Flyer): boolean {
-    const others = this.flyers.filter((q) => q !== f && q.field === f.field);
+    const others = this.flyers.filter((q) => q !== f && q.field === f.field && !q.wrecked);
     return others.filter((q) => !q.parked).length >= TRAFFIC.maxOut || others.some((q) => this.departing(q) || (q.parked && q.wait < f.wait));
   }
 
@@ -398,7 +427,7 @@ export class Traffic {
     const busy = new Set<string>();
     const final = new Set<string>();
     for (const f of this.flyers) {
-      if (f.parked) continue;
+      if (f.parked || f.wrecked) continue;
       const tag = f.route[f.index].tag;
       const key = `${f.field.name} ${f.end.number}`;
       if (tag === 'runway') busy.add(key);
@@ -406,6 +435,7 @@ export class Traffic {
     }
 
     for (const f of this.flyers) {
+      if (f.wrecked) continue;
       const near = player === null || Math.hypot(player.x - f.position.x, player.z - f.position.z) < TRAFFIC.drawDistance_m;
       if (near && !f.model) this.ensureModel(f);
       if (f.model) f.model.object.visible = near;

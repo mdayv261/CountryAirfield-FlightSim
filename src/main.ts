@@ -188,9 +188,21 @@ const setView = (v: View) => {
 const traffic = new Traffic(groundAt, getAirfields());
 scene.add(traffic.object);
 const obstacles = new Obstacles([...world.footprints, ...world.houses], treeSolids(world.trees), traffic.solids);
-const hulls = FLEET.map((f) => sampleHull(f.model.object));
+/** The gyro is drawn larger from outside than in the cockpit. */
+const showOutside = (model: object, outside: boolean) => {
+  if (model instanceof GyroModel) model.setExternal(outside);
+};
+// Your own aircraft is crash-tested at life size, so its landing flare is unchanged.
+const hulls = FLEET.map((f) => {
+  showOutside(f.model, false);
+  const hull = sampleHull(f.model.object);
+  showOutside(f.model, true);
+  return hull;
+});
 const detectors = hulls.map((h) => new CrashDetector(h, groundAt, obstacles));
 let wreck: Wreck | null = null;
+/** The other aircraft, when the crash was a collision. */
+let otherWreck: Wreck | null = null;
 let viewBeforeCrash: View | null = null;
 const crashBanner = document.createElement('div');
 Object.assign(crashBanner.style, {
@@ -201,9 +213,15 @@ Object.assign(crashBanner.style, {
 container.appendChild(crashBanner);
 /** Break the aircraft where it is: it leaves the physics, and the wreck takes its place. */
 const crash = (reason: CrashReason) => {
+  showOutside(aircraftModel, true);
   aircraftModel.update(1, 0);
   wreck = new Wreck(aircraftModel.object, aircraft.body.velocity, groundAt);
   scene.add(wreck.object);
+  const other = reason === 'Collided with an aircraft' && obstacles.struck ? traffic.knockDown(obstacles.struck) : null;
+  if (other) {
+    otherWreck = new Wreck(other.object, other.velocity, groundAt);
+    scene.add(otherWreck.object);
+  }
   physics.remove(aircraft);
   aircraft.powerplant.stop();
   aircraft.powerplant.omega = 0;
@@ -222,6 +240,9 @@ const clearCrash = () => {
   if (!wreck) return;
   wreck.dispose();
   wreck = null;
+  otherWreck?.dispose();
+  otherWreck = null;
+  traffic.repair();
   crashBanner.style.display = 'none';
   aircraftModel.object.visible = true;
   physics.add(aircraft);
@@ -453,8 +474,12 @@ const loop = new GameLoop({
     if (!menu.isOpen && !controlsScreen.visible) {
       for (const id of JOY_ACTIONS) if (input.gamepads.pressed(id)) handlers[id]?.();
     }
+    otherWreck?.update(loop.paused || menu.isOpen ? 0 : dt, physics.windAt(otherWreck.object.position, windAtAircraft));
     if (wreck) wreck.update(loop.paused || menu.isOpen ? 0 : dt, physics.windAt(wreck.object.position, windAtAircraft));
-    else aircraftModel.update(alpha, loop.paused ? 0 : dt);
+    else {
+      showOutside(aircraftModel, view !== 'cockpit');
+      aircraftModel.update(alpha, loop.paused ? 0 : dt);
+    }
     if (view === 'free') freeCam.update(dt);
     else {
       aircraftCam.hat = input.gamepads.hat();

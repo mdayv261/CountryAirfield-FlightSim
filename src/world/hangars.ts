@@ -83,7 +83,10 @@ export function hangarShape(f: RegionAirfield, outline: Point[]): Shape | null {
   return near ? r : null;
 }
 
-/** Doors go on the long side (any side if nearly square) facing the apron, not another wall. */
+/**
+ * Doors go on the long side (any side if nearly square) facing the apron, not another wall.
+ * At Essendon the row along the apron opens onto it from the end walls, so any side will do there.
+ */
 export function doorFace(f: RegionAirfield, outline: Point[], r: Shape): Face {
   const [c, s] = [Math.cos(r.angle), Math.sin(r.angle)];
   const side = (nx: number, nz: number, depth: number, span: number) => ({
@@ -91,7 +94,7 @@ export function doorFace(f: RegionAirfield, outline: Point[], r: Shape): Face {
     heading: ((Math.atan2(nx, -nz) * 180) / Math.PI + 360) % 360, out: [nx, nz],
   });
   const faces = [side(-s, c, r.width, r.length), side(s, -c, r.width, r.length)];
-  if (r.length / r.width < 1.25) faces.push(side(c, s, r.length, r.width), side(-c, -s, r.length, r.width));
+  if (r.length / r.width < 1.25 || f.name === 'Essendon') faces.push(side(c, s, r.length, r.width), side(-c, -s, r.length, r.width));
   const paved = [...f.taxiways, ...f.aprons.map((a) => [...a, a[0]])];
   const lines = paved.length ? paved : f.runways.map((q) => q.line);
   const scored = faces.map((face) => {

@@ -123,6 +123,8 @@ export class Obstacles {
   }
 
   private nearby: Box[] | null = null;
+  /** The aircraft the last collision was with, so that it can be broken too. */
+  struck: Solid | null = null;
 
   /** Narrow the buildings to those within reach of a point, ahead of testing many points near it. */
   focus(centre: THREE.Vector3, reach: number): void {
@@ -138,7 +140,11 @@ export class Obstacles {
       for (let j = -1; j <= 1; j++)
         for (const t of this.poles.get(`${cx + i},${cz + j}`) ?? [])
           if (p.y >= t.y && p.y <= t.y + t.height && (p.x - t.x) ** 2 + (p.z - t.z) ** 2 <= t.radius ** 2) return 'Hit a tree';
-    for (const a of this.aircraft) if (a.contains(p)) return 'Collided with an aircraft';
+    for (const a of this.aircraft)
+      if (a.contains(p)) {
+        this.struck = a;
+        return 'Collided with an aircraft';
+      }
     return null;
   }
 
@@ -179,6 +185,7 @@ export class CrashDetector {
       this.peakG = Math.max(this.peakG, this.landingG);
       if (this.landingG > CRASH.landingG) return 'Heavy landing';
     }
+    this.obstacles.struck = null;
     this.obstacles.focus(ac.body.position, this.reach);
     for (const q of this.hull) {
       ac.body.pointToWorld(q, this.p);

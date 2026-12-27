@@ -30,7 +30,12 @@ const C = {
  */
 const KEEL_Y = -0.7;
 
+/** Seen from outside, the gyro is drawn this much larger than life (it looked too small). */
+export const GYRO_EXTERNAL_SCALE = 1.15;
+
 export class GyroModel extends AircraftModel {
+  /** Everything drawn, so it can be enlarged about the ground under the wheels. */
+  private readonly airframe = new THREE.Group();
   /** Pilot's eye: at the front of the helmet, in the open seat ahead of the mast. */
   readonly eye = v(0, 0.15, -0.45);
   readonly chase = { back: 10, up: 3.2 };
@@ -131,6 +136,18 @@ export class GyroModel extends AircraftModel {
     this.rotorGroup.add(head, this.rotorSpin, this.rotorDisc);
     this.rotorGroup.position.set(...HUB);
     this.object.add(this.rotorGroup);
+
+    this.airframe.add(...this.object.children);
+    this.object.add(this.airframe);
+    this.setExternal(true);
+  }
+
+  /** Enlarged when seen from outside; life size from the pilot's seat. The wheels stay put. */
+  setExternal(external: boolean): void {
+    const s = external ? GYRO_EXTERNAL_SCALE : 1;
+    const wheelBottom = Math.min(...data.gear.legs.map((l) => l.position_m[1]));
+    this.airframe.scale.setScalar(s);
+    this.airframe.position.y = wheelBottom * (1 - s);
   }
 
   protected override animate(frameDt: number): void {

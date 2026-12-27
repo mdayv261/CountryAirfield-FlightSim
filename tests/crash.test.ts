@@ -168,4 +168,47 @@ describe('mid-air collisions', () => {
         }
     expect(missed).toEqual([]);
   });
+
+  it('breaks the other aircraft too, on the ground or in the air, until repaired', () => {
+    const traffic = new Traffic(flat, [], () => 0);
+    const obstacles = new Obstacles([], [], traffic.solids);
+    const { ac } = makeWorld(AIRCRAFT.decathlon8kcab);
+    const detector = new CrashDetector(sampleHull(new DecathlonModel(ac as FixedWingAircraft).object), () => -1000, obstacles);
+    for (const parked of [true, false]) {
+      const flyer = traffic.flyers.find((f) => f.model && f.parked === parked)!;
+      ac.body.reset(flyer.position.clone(), flyer.orientation.clone());
+      expect(detector.update(ac, dt)).toBe('Collided with an aircraft');
+      const count = traffic.solids.length;
+      const struck = obstacles.struck!;
+      const other = traffic.knockDown(struck)!;
+      expect(other.object.visible).toBe(false);
+      expect(traffic.solids).not.toContain(struck);
+      expect(traffic.knockDown(struck)).toBeNull();
+      expect(new Wreck(other.object, other.velocity, flat).parts).toBeGreaterThanOrEqual(3);
+      // It no longer moves or comes back into view.
+      const was = traffic.flyers.filter((f) => f.wrecked).map((f) => f.position.clone());
+      for (let i = 0; i < 100; i++) traffic.update(0.1, null);
+      expect(traffic.flyers.filter((f) => f.wrecked).map((f) => f.position)).toEqual(was);
+      expect(other.object.visible).toBe(false);
+      traffic.repair();
+      expect(traffic.solids.length).toBe(count);
+      expect(other.object.visible).toBe(true);
+      traffic.restart();
+    }
+  });
+});
+
+describe('gyro external size', () => {
+  it('is 15% larger from outside, with the wheels in the same place', () => {
+    const model = modelOf(AIRCRAFT.bensenB8M, makeWorld(AIRCRAFT.bensenB8M).ac) as GyroModel;
+    const box = () => {
+      model.object.updateMatrixWorld(true);
+      return new THREE.Box3().setFromObject(model.object);
+    };
+    const big = box();
+    model.setExternal(false);
+    const life = box();
+    expect((big.max.x - big.min.x) / (life.max.x - life.min.x)).toBeCloseTo(1.15, 2);
+    expect(big.min.y).toBeCloseTo(life.min.y, 2);
+  });
 });

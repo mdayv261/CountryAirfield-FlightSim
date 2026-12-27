@@ -46,3 +46,15 @@ describe('Melbourne and Essendon airports', () => {
     for (const j of f.airport!.jets) expect(Math.hypot(j.x - s.x, j.z - s.z)).toBeGreaterThan(20);
   });
 });
+
+describe('Essendon start', () => {
+  it('is on the apron, in front of the hangar nearest the control tower, clear of buildings', () => {
+    const fields = prepareAirfields(JSON.parse(readFileSync('public/region/airfields.json', 'utf8')));
+    const f = fields.find((a) => a.name === 'Essendon')!;
+    const s = fieldStart(fields, 'Essendon')!;
+    expect(Math.hypot(s.x - f.tower![0], s.z - f.tower![1])).toBeLessThan(80);
+    expect(f.aprons.some((a) => toPolygon([s.x, s.z], a) === 0)).toBe(true);
+    for (const b of f.buildings) expect(toPolygon([s.x, s.z], b.outline)).toBeGreaterThan(7);
+  });
+});
+
