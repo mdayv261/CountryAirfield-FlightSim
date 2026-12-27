@@ -27,6 +27,8 @@
 - Magnetic compass cards (every aircraft that has one): black with white numerals and graduations, numerals 20 % larger. The Decathlon's card was
   already black; it now shows 34 degrees either side instead of 40, so the larger numerals do not touch. Test: `tests/compassCard.test.ts`.
   Cockpit frame render 7–8 ms (CPU and GPU, 1280x760).
+- Albatros D.V panel: the fuel and RPM dials moved 25 mm inward, clear of the leather rim, and the compass enlarged to the SPAD's size (72 mm).
+  Test: `tests/albatrosPanel.test.ts`.
 - SPAD S.XIII cockpit view: the top wing is drawn half as deep front to back, with its front edge where it was, so it is a slim bar with sky above
   instead of filling the top third of the view. The struts reach the narrower wing. Outside view and flight unchanged. Frame render about 6 ms
   (CPU and GPU, 1280x760). Test: `tests/spadCockpitWing.test.ts`.

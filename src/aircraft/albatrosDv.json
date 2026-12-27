@@ -163,12 +163,12 @@
     "lookDown_deg": 8,
     "art": "dialsOnly",
     "gauges": [
-      {"kind": "fuel", "at_m": [-0.2247, -0.0288], "diameter_m": 0.072, "max": 100},
+      {"kind": "fuel", "at_m": [-0.2, -0.0288], "diameter_m": 0.072, "max": 100},
       {"kind": "altimeter", "at_m": [-0.08349, -0.009], "diameter_m": 0.115},
-      {"kind": "compass", "at_m": [0, 0.0594], "diameter_m": 0.0468},
+      {"kind": "compass", "at_m": [0, 0.055], "diameter_m": 0.072},
       {"kind": "asi", "at_m": [0.08349, -0.009], "diameter_m": 0.115, "max": 140, "redline": 116},
       {"kind": "slip", "at_m": [0, -0.063], "diameter_m": 0.036},
-      {"kind": "tacho", "at_m": [0.2247, -0.0288], "diameter_m": 0.072, "max": 1800, "redline": 1550}
+      {"kind": "tacho", "at_m": [0.2, -0.0288], "diameter_m": 0.072, "max": 1800, "redline": 1550}
     ]
   },
   "sound": {
