@@ -202,8 +202,19 @@
     "shape": {
       "chord": 1,
       "stagger": 0.15,
-      "tailSpan": 2.6,
-      "tailChord": 0.7,
+      "tailSpan": 2.692,
+      "tailChord": 1.625,
+      "tailplane": {
+        "hinge_m": [-3.145, 0.13],
+        "incidence_deg": 3.5,
+        "thickness_m": 0.035,
+        "gap_m": 0.015,
+        "fixed_m": [[0, 0], [1.003, 0], [1.003, 0.318], [0.28, 1.219], [0.15, 1.381], [0, 1.381]],
+        "elevator_m": [
+          [0.13, 0], [1.003, 0], [1.003, 0.318], [1.274, -0.02], [1.325, -0.1], [1.346, -0.18], [1.335, -0.27], [1.285, -0.35],
+          [1.22, -0.395], [1.14, -0.406], [0.53, -0.406], [0.45, -0.385], [0.39, -0.35], [0.14, -0.09]
+        ]
+      },
       "finHeight": 0.9,
       "fuselageDepth": 0.85,
       "fuselageWidth": 0.68,
@@ -292,6 +303,7 @@
     "Tailskid: a sliding shoe (friction 0.4), given 15 degrees of steering with the rudder as a handling aid; no brakes.",
     "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
-    "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire."
+    "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",
+    "Tailplane: outline from the British Air Technical Services general arrangement drawing of a Fokker Triplane (Imperial War Museum, Q 68990). Written on it: tailplane 6 ft 7 in wide at the hinge (2.007 m) and 4 ft 0 in deep (1.219 m); 8 ft 10 in over the elevators (2.692 m), which reach 1 ft 4 in (0.406 m) behind the hinge. The horns and curves are measured off the drawing. The front corners are carried on into the fuselage, which is a little slimmer here than on the drawing. Height, tilt and thickness are estimates."
   ]
 }

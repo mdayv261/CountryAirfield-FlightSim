@@ -1,11 +1,11 @@
 // Where things go on an aircraft model, worked out from the aircraft's data: its dimensions and
 // the undercarriage the physics uses, so a parked aircraft touches the grass where it should.
 
-import type { Group, Material, Mesh, BoxGeometry } from 'three';
+import { Group, type Material, type Mesh, type BoxGeometry } from 'three';
 import type { AircraftData, GaugeData, FreeGaugeData } from '../../schema';
-import type { VintageCockpit, VintageData, VintageShape } from '../../vintageSchema';
+import type { TailplaneOutline, VintageCockpit, VintageData, VintageShape } from '../../vintageSchema';
 import { GRAVITY } from '../../../core/constants';
-import { strut, hinged, nose, cockpitOnly, type Cut, type P3, type Station } from './parts';
+import { strut, hinged, nose, planform, cockpitOnly, type Cut, type P3, type Station } from './parts';
 
 /** A gun: its muzzle in model axes. */
 export interface Mount { x: number; y: number; z: number }
@@ -123,6 +123,31 @@ export function addSurfaces(group: Group, list: Group[], plan: WingPlan, cut: Cu
       colors, material, part, side,
     });
     pivot.children[0].rotation.x = -side * plan.dihedral; // the surface slopes with its wing
+    group.add(pivot);
+    list.push(pivot);
+  }
+}
+
+// A flat tailplane and its two elevators, drawn to their true outline (the data's `tailplane`).
+export function addTailplane(group: Group, list: Group[], t: TailplaneOutline, color: number): void {
+  const tilt = (t.incidence_deg * Math.PI) / 180;
+  const [hingeX, hingeY] = t.hinge_m;
+  const mirrored = [...t.fixed_m].reverse().filter(([z]) => z > 0).map(([z, x]): [number, number] => [-z, x]);
+  const fixed = planform([...t.fixed_m, ...mirrored], t.thickness_m, color);
+  fixed.position.set(hingeX, hingeY, 0);
+  fixed.rotation.z = tilt;
+  fixed.userData.part = 'tail';
+  group.add(fixed);
+  // The elevators stop `gap` short of the fixed part: behind its hinge edge, and outboard of its tip.
+  const tip = Math.max(...t.fixed_m.map(([z]) => z));
+  const clear = ([z, x]: [number, number]): [number, number] => [z === tip ? z + t.gap_m : z, x === 0 ? -t.gap_m : x];
+  for (const side of [-1, 1]) {
+    const pivot = new Group();
+    pivot.position.set(hingeX, hingeY, 0);
+    pivot.userData = { part: 'elevator', side };
+    const surface = planform(t.elevator_m.map(clear).map(([z, x]): [number, number] => [side * z, x]), t.thickness_m, color);
+    surface.rotation.z = tilt; // in line with the fixed part when the stick is central
+    pivot.add(surface);
     group.add(pivot);
     list.push(pivot);
   }

@@ -1,13 +1,13 @@
 // Fokker Dr.I, marked as Richthofen's red 425/17. Silhouette: three short
 // wings stacked up the front of a short, slab-sided fuselage (the middle wing
-// at the top of the fuselage), no fixed fin, a comma-shaped rudder, a round
-// rotary cowling and a broad aerofoil axle between the wheels.
+// at the top of the fuselage), no fixed fin, a comma-shaped rudder, a
+// triangular tailplane, a round rotary cowling and a broad aerofoil axle between the wheels.
 // Marking sources and doubts: docs/AIRCRAFT_DATA.md ("Liveries").
 
 import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
-import { cockpitSpan, anchors, wingPlan, wingY, singleStrut, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
+import { cockpitSpan, anchors, wingPlan, wingY, singleStrut, addSurfaces, addTailplane, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
 
 const RED = 0xc4281c; // vermilion (NASM fabric from 425/17)
 const BLACK = 0x111111;
@@ -51,11 +51,9 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
     group.add(rear);
   }
 
-  // Tail: tailplane and a comma-shaped rudder (no fixed fin).
-  const tailPlan = { x: -0.55 * L, y: 0.08, span: v.tailSpan, chord: v.tailChord, dihedral: 0 };
-  const ELEVATOR = { from: 0.08, to: 0.88, depth: 0.4 };
-  group.add(P.wing({ ...tailPlan, thickness: 0.05, tip: 'round', part: 'tail', ...redWing(), cuts: [ELEVATOR] }));
-  addSurfaces(group, controls.elevators, tailPlan, ELEVATOR, 0.05, null, wingMat, 'elevator');
+  // Tail: a triangular tailplane whose elevators have horns running forward along its sloping
+  // edges, and a comma-shaped rudder (no fixed fin).
+  addTailplane(group, controls.elevators, v.tailplane!, RED);
   const fh = v.finHeight;
   // No fixed fin: the whole outline is the rudder, hinged at its front edge.
   const tailSurfaces = P.finAndRudder([[-0.55 * L, 0.1], [-0.58 * L, fh * 0.9], [-0.61 * L, fh + 0.1], [-0.645 * L, fh * 0.9], [-0.65 * L, fh * 0.4], [-0.645 * L, 0.06]], -0.545 * L, 0.04, red, red);
@@ -75,9 +73,13 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
   group.add(skid);
 
   // Black crosses with a white border (cross style is an estimate).
+  const CROSS_X = -0.255 * L; // between the cockpit and the front of the tailplane
   const sideZ = (x: number) => P.fuselageAt(stations, x).w / 2;
+  const taper = Math.atan((sideZ(CROSS_X + 0.25) - sideZ(CROSS_X - 0.25)) / 0.5);
   for (const s of [-1, 1]) {
-    group.add(M.onSide(M.cross(0.5, BLACK, 0xf2f2f2), s, -0.3 * L, 0.02, sideZ(-0.3 * L)));
+    const cross = M.onSide(M.cross(0.5, BLACK, 0xf2f2f2), s, CROSS_X, 0.02, sideZ(CROSS_X));
+    cross.rotation.y -= s * taper; // lie along the tapering side
+    group.add(cross);
     group.add(M.onWing(M.cross(0.7, BLACK, 0xf2f2f2), true, upper.x, wingY(upper, s * 2.3), s * 2.3));
     group.add(M.onWing(M.cross(0.7, BLACK, 0xf2f2f2), false, lower.x, wingY(lower, s * 1.9), s * 1.9));
   }

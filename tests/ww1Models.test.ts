@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT, WW1_IDS } from '../src/aircraft';
 import { validateAircraftData } from '../src/aircraft/schema';
+import { createDr1 } from '../src/aircraft/models/ww1/dr1';
 import { createE4 } from '../src/aircraft/models/ww1/e4';
 import { wingPlan, ww1Aircraft } from '../src/aircraft/models/ww1/layout';
+import { fuselageAt } from '../src/aircraft/models/ww1/parts';
 import { Ww1Model } from '../src/aircraft/models/ww1/Ww1Model';
 import { FixedWingAircraft } from '../src/physics/FixedWingAircraft';
 import { sampleHull } from '../src/physics/crash';
@@ -151,6 +153,67 @@ describe("the Fokker E.IV's dials", () => {
       const ray = new THREE.Raycaster(model.eye, to.clone().normalize(), 0, to.length() - 0.08);
       expect(ray.intersectObjects(solid, false), g.kind).toHaveLength(0);
     }
+  });
+});
+
+describe("the Fokker Dr.I's tailplane", () => {
+  const built = createDr1(ww1Aircraft(AIRCRAFT.fokkerDr1));
+  built.group.updateMatrixWorld(true);
+  let fixed!: THREE.Mesh;
+  built.group.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.userData.part === 'tail') fixed = o;
+  });
+  const size = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o);
+  /** Width across the fixed part at a distance ahead of its hinge, by looking down on it. */
+  const widthAt = (ahead: number) => {
+    const x = fixed.position.x + ahead;
+    let half = 0;
+    for (let z = 0; z < 1.5; z += 0.005) if (new THREE.Raycaster(new THREE.Vector3(x, 3, z), new THREE.Vector3(0, -1, 0)).intersectObject(fixed).length) half = z;
+    return 2 * half;
+  };
+
+  it('has the dimensions written on the drawing', () => {
+    const tail = size(fixed);
+    for (const e of built.controls.elevators) tail.union(size(e));
+    expect(tail.max.z - tail.min.z).toBeCloseTo(2.692, 2); // 8 ft 10 in over the elevators
+    expect(fixed.position.x - tail.min.x).toBeCloseTo(0.406, 2); // 1 ft 4 in behind the hinge
+    expect(widthAt(0.01)).toBeCloseTo(2.007, 1); // 6 ft 7 in at the hinge
+    expect((tail.max.z - tail.min.z) / AIRCRAFT.fokkerDr1.geometry.span_m!).toBeCloseTo(0.374, 2); // in scale with the 7.19 m wing
+  });
+
+  it('is a triangle: it narrows steadily to the front, where it runs into the fuselage', () => {
+    const widths = [0.4, 0.6, 0.8, 1.0, 1.2].map(widthAt);
+    const steps = widths.slice(1).map((w, i) => widths[i] - w);
+    for (const s of steps) expect(s).toBeCloseTo(steps[0], 1);
+    expect(steps[0]).toBeGreaterThan(0.25);
+    const front = size(fixed);
+    const body = fuselageAt(built.stations, front.max.x);
+    expect(widthAt(front.max.x - fixed.position.x - 0.005)).toBeLessThan(body.w); // no blunt edge showing
+    expect(front.max.y).toBeLessThan(body.y + body.h / 2);
+  });
+
+  it('the elevators clear the fixed part, and move together with the stick', () => {
+    const ac = new FixedWingAircraft(AIRCRAFT.fokkerDr1);
+    const model = new Ww1Model(ac);
+    const trailingEdge = () => {
+      model.update(1, 0);
+      model.object.updateMatrixWorld(true);
+      const v = new THREE.Vector3();
+      let y = -Infinity;
+      for (const m of shown(model.object)) {
+        const p = m.geometry.getAttribute('position');
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).sub(model.object.position);
+          if (Math.abs(v.x) > 0.6 && v.z > 3.4) y = Math.max(y, v.y);
+        }
+      }
+      return y;
+    };
+    const rest = trailingEdge();
+    ac.pilot.elevator = 1;
+    expect(trailingEdge()).toBeGreaterThan(rest + 0.05); // stick back: trailing edges up
+    ac.pilot.elevator = -1;
+    expect(trailingEdge()).toBeLessThan(rest - 0.05);
   });
 });
 

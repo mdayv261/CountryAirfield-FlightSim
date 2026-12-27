@@ -6,7 +6,7 @@
 import {
   BufferGeometry, Color, Float32BufferAttribute, Mesh, BoxGeometry, CylinderGeometry, ConeGeometry,
   Group, Shape, ExtrudeGeometry, MeshLambertMaterial, Vector3, Quaternion, DoubleSide,
-  type Material, type MeshLambertMaterialParameters,
+  type Material, type MeshLambertMaterialParameters, Matrix4,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -265,6 +265,26 @@ export function profile(points: Array<[number, number]>, thickness: number, mate
   const g = new ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 4 });
   g.translate(0, 0, z - thickness / 2);
   return new Mesh(g, material);
+}
+
+// A flat surface seen from above: points are [z, x], extruded to `thickness` about y = 0.
+// The underside is brightened like a wing's (see FABRIC_GLOW).
+export function planform(points: Array<[number, number]>, thickness: number, color: number): Mesh {
+  const shape = new Shape();
+  points.forEach(([z, x], i) => (i === 0 ? shape.moveTo(z, x) : shape.lineTo(z, x)));
+  const g = new ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false }).toNonIndexed();
+  g.translate(0, 0, -thickness / 2);
+  // The shape's own axes (z, x, thickness) become the model's x forward, y up, z right.
+  g.applyMatrix4(new Matrix4().makeBasis(new Vector3(0, 0, 1), new Vector3(1, 0, 0), new Vector3(0, 1, 0)));
+  const normal = g.getAttribute('normal');
+  const c = new Color(color);
+  const shades: number[] = [];
+  for (let i = 0; i < normal.count; i++) {
+    const k = normal.getY(i) < -0.5 ? FABRIC_GLOW : 1;
+    shades.push(c.r * k, c.g * k, c.b * k);
+  }
+  g.setAttribute('color', new Float32BufferAttribute(shades, 3));
+  return new Mesh(g, vertexColoured());
 }
 
 // ---- Struts, wheels, propeller ---------------------------------------------

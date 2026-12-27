@@ -20,10 +20,27 @@ export interface VintageShape {
   wingHeight?: number;
   tailSpan: number;
   tailChord: number;
+  /** The true outline of a tailplane that is not a plain wing shape (the Dr.I's triangle). */
+  tailplane?: TailplaneOutline;
   finHeight: number;
   fuselageDepth: number;
   fuselageWidth: number;
   cowlingDiameter: number;
+}
+
+/** Right half of a flat tailplane, seen from above. Points are [out from the centre line, ahead of the hinge], m. */
+export interface TailplaneOutline {
+  /** The elevator hinge: x and y. */
+  hinge_m: [number, number];
+  /** Tilt, front edge up. */
+  incidence_deg: number;
+  thickness_m: number;
+  /** Clearance between the elevators and the fixed part. */
+  gap_m: number;
+  /** The fixed part, from the centre line out. */
+  fixed_m: Array<[number, number]>;
+  /** One elevator, with any horn that runs forward past the end of the fixed part. */
+  elevator_m: Array<[number, number]>;
 }
 
 export interface VintageCockpit {
@@ -97,6 +114,17 @@ export function vintageProblems(raw: unknown): string[] {
   if (!Array.isArray(raw.wingStack) || raw.wingStack.length < 1 || raw.wingStack.length > 3) problems.push('vintage.wingStack must list one to three wings');
   else raw.wingStack.forEach((w, i) => need(w, `vintage.wingStack[${i}]`, ['span', 'height'], 0, 20));
   need(raw.shape, 'vintage.shape', ['chord', 'stagger', 'tailSpan', 'tailChord', 'finHeight', 'fuselageDepth', 'fuselageWidth', 'cowlingDiameter'], 0, 5);
+  const tail = isObj(raw.shape) ? raw.shape.tailplane : undefined;
+  if (tail !== undefined) {
+    need(tail, 'vintage.shape.tailplane', ['incidence_deg', 'thickness_m', 'gap_m'], 0, 10);
+    const t = isObj(tail) ? tail : {};
+    const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every((x) => finite(x) && Math.abs(x) <= 10);
+    if (!pair(t.hinge_m)) problems.push('vintage.shape.tailplane.hinge_m must be [x, y]');
+    for (const k of ['fixed_m', 'elevator_m']) {
+      const v = t[k];
+      if (!Array.isArray(v) || v.length < 3 || !v.every(pair)) problems.push(`vintage.shape.tailplane.${k} must list at least three [out, ahead] points`);
+    }
+  }
   const guns = isObj(raw.guns) ? raw.guns : {};
   if (!['vickers', 'lmg0815', 'lewis'].includes(guns.type as string)) problems.push('vintage.guns.type must be vickers, lmg0815 or lewis');
   if (!Array.isArray(guns.muzzles_m) || !guns.muzzles_m.every(triple)) problems.push('vintage.guns.muzzles_m must list [x, y, z] points');
