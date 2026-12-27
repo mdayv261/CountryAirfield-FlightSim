@@ -11,9 +11,9 @@ const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, 
 /** West edge of the apron, where the hangar doors are. */
 const DOORS_X = -65691;
 /** Hangar centres, north to south. */
-const HANGAR_Z = [-114699.5, -114686.5, -114673.5, -114660.5];
-const HANGAR = { width: 12, depth: 12, height: 4 };
-/** Parking spots for the other aircraft: south of the hangar row, out of your way. */
+const HANGAR_Z = [-114694, -114668, -114642, -114616];
+const HANGAR = { width: 24, depth: 12, height: 4 };
+/** Parking spots for the other aircraft: out on the apron at its south end. */
 const STAND_X = -65668;
 const STAND_Z = [-114646, -114633, -114620, -114607];
 /** From the mapped taxiway, parallel to the runway, to the 18 (north) threshold. */

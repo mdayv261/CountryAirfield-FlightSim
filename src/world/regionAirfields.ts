@@ -3,11 +3,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FIELD_ELEVATION_M } from '../core/constants';
-import { HANGAR, MARKERS, SURFACES } from './layout';
+import { MARKERS, SURFACES } from './layout';
+import { addClubroomMesh, clubroomSite, replaceWithClubroom, type Site } from './clubroom';
+import { addHangarMesh, doorFace, hangarShape } from './hangars';
+import { ColouredMeshBuilder } from './meshBuilder';
 import { withKyneton } from './kyneton';
 import { smoothstep } from './noise';
 import { runwayMarkings } from './runwayMarkings';
-import { hangarStart, toPolygon } from './startPositions';
+import { toPolygon } from './hangars';
 
 type Point = [number, number];
 
@@ -24,6 +27,7 @@ export interface RegionAirfield {
   /** Where the other aircraft park, if not on the first apron's middle. */
   stands?: Point[];
   /** Surfaces with their own tyre friction (others roll like grass). */
+  clubroom?: Site;
   paved?: { concreteAprons: boolean; gravelTaxiways: boolean };
 }
 
@@ -55,7 +59,7 @@ const MARGIN = 30;
  * grown to take in all its aprons and buildings (some lay on sloping ground, which hid them).
  */
 export function prepareAirfields(fields: RegionAirfield[]): RegionAirfield[] {
-  return withKyneton(fields).map((f) => {
+  const levelled = withKyneton(fields).map((f) => {
     const points = [...f.aprons.flat(), ...f.buildings.flatMap((b) => b.outline)];
     const xs = points.map((p) => p[0]);
     const zs = points.map((p) => p[1]);
@@ -68,6 +72,8 @@ export function prepareAirfields(fields: RegionAirfield[]): RegionAirfield[] {
     };
     return { ...f, flat };
   });
+  // A clubroom like Tyabb's at every field that has buildings.
+  return levelled.map(replaceWithClubroom).map((f): RegionAirfield => (f.clubroom ? f : { ...f, clubroom: clubroomSite(f) ?? undefined }));
 }
 
 /**
@@ -172,28 +178,34 @@ export function createRegionAirfields(): THREE.Group {
     // Threshold lines, piano keys, runway numbers and centrelines on the sealed runways.
     add(near, runwayMarkings(f.runways).flatMap((m) => strip([m.a, m.b], m.width, y + 0.14)), SURFACES.marking);
 
-    const walls = f.buildings.map((b) => block(b.outline, y, b.height));
+    // Hangar-sized buildings by the apron get the hangar style; offices and sheds stay plain.
+    const hangars = new ColouredMeshBuilder();
+    const walls: THREE.BufferGeometry[] = [];
+    let count = 0;
+    for (const b of f.buildings) {
+      const shape = hangarShape(f, b.outline);
+      if (shape) addHangarMesh(hangars, shape, y, b.height, doorFace(f, b.outline, shape), count++);
+      else walls.push(block(b.outline, y, b.height));
+    }
+    if (count) {
+      const mesh = new THREE.Mesh(hangars.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+      mesh.receiveShadow = true;
+      near.add(mesh);
+    }
     if (f.tower) {
       const [x, z] = f.tower;
       walls.push(new THREE.BoxGeometry(5, 14, 5).translate(x, y + 7, z).toNonIndexed());
       walls.push(new THREE.BoxGeometry(9, 4, 9).translate(x, y + 16, z).toNonIndexed());
     }
     add(near, walls, 0xc9c5bb);
-
-    // Hangar doors: on every Kyneton hangar, and behind your parking spot at the other fields.
-    const door = hangarStart(f)?.door;
-    const doors = f.name === 'Kyneton'
-      ? f.buildings.map((b) => {
-          const east = Math.max(...b.outline.map((p) => p[0]));
-          return { x: east, z: b.outline.reduce((s, p) => s + p[1], 0) / b.outline.length, heading: 90 };
-        })
-      : door ? [door] : [];
-    add(near, doors.map((d) => {
-      const g = new THREE.BoxGeometry(10, 3.2, 0.3);
-      g.rotateY((-d.heading * Math.PI) / 180);
-      g.translate(d.x, y + 1.6, d.z);
-      return g.toNonIndexed();
-    }), HANGAR.door);
+    if (f.clubroom) {
+      const club = new ColouredMeshBuilder();
+      const { x, z, angle } = f.clubroom;
+      addClubroomMesh(club, new THREE.Matrix4().makeRotationY(angle).setPosition(x, y, z));
+      const mesh = new THREE.Mesh(club.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+      mesh.receiveShadow = true;
+      near.add(mesh);
+    }
 
     // Far away the coarser terrain can stand a little above the true level, so lift the strips.
     add(far, runways('grass', 5), SURFACES.grassLight);

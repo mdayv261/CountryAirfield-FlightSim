@@ -6,8 +6,10 @@ import { simRect } from './layout';
 import type { RegionAirfield } from './regionAirfields';
 import { regionField, runwaysInUse, taxiPath } from './trafficRoutes';
 import { HANGAR_PLOTS } from './tyabb';
+import { doorFace, hangarShape, toLines, toPolygon, toSegment } from './hangars';
 
 type Point = [number, number];
+export { toPolygon };
 
 export interface Start {
   x: number;
@@ -20,6 +22,7 @@ export interface Start {
 /** The airfields in the menu, home first. */
 export const START_FIELDS = [
   'Tyabb', 'Moorabbin', 'Tooradin', 'Phillip Island', 'Point Cook', 'Avalon', 'Bacchus Marsh', 'Riddells Creek', 'Kyneton',
+  'Koo Wee Rup',
 ] as const;
 export type StartField = (typeof START_FIELDS)[number];
 
@@ -43,31 +46,6 @@ export function tyabbHangarStart(): Start {
   return { x, z: z + IN_FRONT, heading: 180 };
 }
 
-function toSegment([x, z]: Point, a: Point, b: Point): number {
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-  return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
-}
-
-function inside([x, z]: Point, poly: Point[]): boolean {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, zi] = poly[i];
-    const [xj, zj] = poly[j];
-    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) hit = !hit;
-  }
-  return hit;
-}
-
-/** Distance from a point to a polygon (0 inside it). */
-export function toPolygon(p: Point, poly: Point[]): number {
-  return inside(p, poly) ? 0 : Math.min(...poly.map((a, i) => toSegment(p, a, poly[(i + 1) % poly.length])));
-}
-
-const toLines = (p: Point, lines: Point[][]) =>
-  Math.min(Infinity, ...lines.flatMap((l) => l.slice(1).map((b, k) => toSegment(p, l[k], b))));
-
 /**
  * Every "in front of a hangar" spot, best first: just outside one wall of a building, on or
  * near the apron, clear of other buildings, runways and the other aircraft, nose pointing away.
@@ -76,11 +54,16 @@ function hangarCandidates(f: RegionAirfield): Start[] {
   const stands = regionField(f).stands;
   const found: Array<Start & { score: number }> = [];
   for (const b of f.buildings) {
+    // In front of a hangar's doors if it has any; otherwise any wall of a building will do.
+    const shape = hangarShape(f, b.outline);
     const xs = b.outline.map((p) => p[0]);
     const zs = b.outline.map((p) => p[1]);
     const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
     const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
-    const faces: Array<[number, number, number]> = [[cx, z0, 0], [x1, cz, 90], [cx, z1, 180], [x0, cz, 270]];
+    const doors = shape && doorFace(f, b.outline, shape);
+    const faces: Array<[number, number, number]> = doors
+      ? [[doors.x, doors.z, doors.heading]]
+      : [[cx, z0, 0], [x1, cz, 90], [cx, z1, 180], [x0, cz, 270]];
     for (const [x, z, heading] of faces) {
       const rad = (heading * Math.PI) / 180;
       const p: Point = [x + Math.sin(rad) * IN_FRONT, z - Math.cos(rad) * IN_FRONT];
@@ -95,7 +78,7 @@ function hangarCandidates(f: RegionAirfield): Start[] {
       if (f.runways.some((r) => toLines(p, [r.line]) < r.width / 2 + FROM_RUNWAY)) continue;
       // Prefer a wall facing the apron, then one close to a taxiway.
       const apron = Math.min(1000, ...f.aprons.map((a) => toPolygon(p, a)));
-      const score = apron * 3 + Math.min(1000, toLines(p, f.taxiways));
+      const score = apron * 3 + Math.min(1000, toLines(p, f.taxiways)) + (doors ? 0 : 1e6);
       found.push({ x: p[0], z: p[1], heading, door: { x, z, heading }, score });
     }
   }

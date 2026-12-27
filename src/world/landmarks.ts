@@ -25,6 +25,7 @@ export const LANDMARKS: Landmark[] = [
   mark('Moorabbin Airport', -37.9779, 145.1003),
   mark('Tyabb Airfield', -38.2668, 145.1795),
   mark('Tooradin Airfield', -38.216, 145.4235),
+  mark('Koo Wee Rup Airfield', -38.1689, 145.4867),
   mark('Phillip Island Airstrip', -38.524, 145.3275),
   mark('HMAS Cerberus', -38.3817, 145.2008),
   mark('West Head Gunnery Range', -38.4835, 145.029),

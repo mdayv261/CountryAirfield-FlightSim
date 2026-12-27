@@ -457,3 +457,15 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 ## Sealed runway markings (27 Dec 2026)
 - Every sealed runway on the region airfields now has a threshold line, piano keys (4, 6, 8 or 12 by width: CASA Part 139 MOS 8.17) and its runway number at both ends, with L or R on Moorabbin's parallels (MOS 8.18). Tyabb 17/35 already had them.
 - Code: `src/world/runwayMarkings.ts`, test `tests/runwayMarkings.test.ts`.
+
+## One hangar style everywhere (27 Dec 2026)
+- Hangars at every airfield, Tyabb included, have a pitched roof and four main doors. Code: `src/world/hangars.ts`.
+- At the mapped airfields a building becomes a hangar if it is at least 12 x 10 m, roughly rectangular and by an apron or taxiway; offices, sheds and odd shapes stay plain blocks. Mapped size and position are kept.
+- Kyneton's four hangars widened from 12 m to 24 m so four doors fit sensibly.
+- Hangar starts and AI parking are in front of hangar doors. The mapped airfields' buildings are still not solid for crashes.
+
+## Clubrooms and Koo Wee Rup (27 Dec 2026)
+- Every airfield with buildings has a clubroom like Tyabb's (`src/world/clubroom.ts`), on clear ground near your starting hangar with the veranda facing the runway. Positions are chosen by the program, not mapped. Phillip Island has none (no buildings).
+- New airfield: Koo Wee Rup. One grass strip (09/27), two hangars and a grass apron from OpenStreetMap, checked against Google satellite imagery, which shows the one strip.
+- Fixed: a go-around could shift an AI aircraft about 20 m sideways; it now changes route only when the approaches are in line.
+- Moorabbin's clubroom replaces the mapped building just north of the control tower (Mike's choice).

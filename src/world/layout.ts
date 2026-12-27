@@ -118,8 +118,6 @@ export const HANGAR = {
   /** A footprint at least this wide both ways counts as a big hangar, m. */
   bigSpan: 22,
   ridgeRise: 1.6,
-  /** One door bay about every this many metres. */
-  doorBay: 13,
   walls: [0xc4c7c9, 0xd9d8d2, 0xd9cfb4, 0xb7c0c4],
   roofs: [0xd7d9da, 0xa9adb0, 0xc6cacc, 0x8d959a],
   door: 0x6d7378,

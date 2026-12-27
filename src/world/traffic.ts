@@ -270,8 +270,11 @@ export class Traffic {
     return lo;
   }
 
-  /** Change route without moving: join it at the matching point on final. */
-  private switchRoute(f: Flyer, route: Sample[], around?: number): void {
+  /**
+   * Change route without moving: join it at the matching point on final. Refused (false) while
+   * the two approaches are not yet in line, so an aircraft never jumps sideways.
+   */
+  private switchRoute(f: Flyer, route: Sample[], around?: number): boolean {
     const at = f.route[f.index];
     let best = 0;
     let nearest = Infinity;
@@ -281,10 +284,12 @@ export class Traffic {
       const d = q.tag === 'final' && near ? Math.hypot(q.x - at.x, q.z - at.z) : Infinity;
       if (d < nearest) [nearest, best] = [d, i];
     });
-    f.route = route;
     const q = route[best];
+    if (Math.abs((q.x - at.x) * -f.end.dir[1] + (q.z - at.z) * f.end.dir[0]) > 5) return false;
+    f.route = route;
     f.s = q.s + (at.x + (f.s - at.s) * f.end.dir[0] - q.x) * f.end.dir[0] + (at.z + (f.s - at.s) * f.end.dir[1] - q.z) * f.end.dir[1];
     f.index = this.indexAt(f, f.s);
+    return true;
   }
 
   /** Still on its way out: taxiing from the parking spot to the runway. */
@@ -431,15 +436,17 @@ export class Traffic {
       // Only for the approach to a full stop: before a touch-and-go it just passes over.
       if (here.tag === 'final' && (f.resume || f.index >= f.landing)) {
         if (!f.resume && taken) {
-          f.resume = f.route;
-          f.resumeAt = f.index;
-          this.switchRoute(f, sampleRoute(circuitRoute(f.end, PERFORMANCE[f.kind], this.height(f))));
-          continue;
+          const trip = f.route;
+          const at = f.index;
+          if (this.switchRoute(f, sampleRoute(circuitRoute(f.end, PERFORMANCE[f.kind], this.height(f))))) {
+            f.resume = trip;
+            f.resumeAt = at;
+            continue;
+          }
         }
         // Back on final after the circuit, well short of the threshold, with the runway clear.
         const short = Math.hypot(f.position.x - f.end.threshold[0], f.position.z - f.end.threshold[1]);
-        if (f.resume && !taken && f.lift < 1 && short > 250 && f.index < f.route.length / 4) {
-          this.switchRoute(f, f.resume, f.resumeAt);
+        if (f.resume && !taken && f.lift < 1 && short > 250 && f.index < f.route.length / 4 && this.switchRoute(f, f.resume, f.resumeAt)) {
           f.resume = null;
           continue;
         }

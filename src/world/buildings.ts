@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { CLUBHOUSE, HANGAR, TOWN, simRect, type GroundRect } from './layout';
+import { addClubroomMesh } from './clubroom';
+import { addHangarMesh } from './hangars';
 import { ColouredMeshBuilder, prismGeometry } from './meshBuilder';
 import { mulberry32 } from './noise';
 import { FUEL_POINT, HANGAR_PLOTS, toSim } from './tyabb';
@@ -27,24 +29,16 @@ function addRoof(b: ColouredMeshBuilder, r: GroundRect, y: number, rise: number,
   b.add(g, colour, t(r.cx, y, r.cz));
 }
 
-/** Hangar: walls, gable roof, a door in each bay on the side facing the taxiway. */
+/** Hangar: walls, pitched roof, four doors on the side facing the taxiway. */
 function addHangar(b: ColouredMeshBuilder, k: number, r: GroundRect): Footprint {
   const wall = Math.min(r.sizeX, r.sizeZ) >= HANGAR.bigSpan ? HANGAR.bigWallHeight : HANGAR.rowWallHeight;
-  b.box(r.cx, wall / 2, r.cz, r.sizeX, wall, r.sizeZ, HANGAR.walls[k % HANGAR.walls.length]);
-  addRoof(b, r, wall, HANGAR.ridgeRise, HANGAR.roofs[k % HANGAR.roofs.length]);
   const eastWest = r.sizeZ >= r.sizeX; // long side runs north-south: doors face east or west
-  const length = eastWest ? r.sizeZ : r.sizeX;
-  const bays = Math.max(1, Math.round(length / HANGAR.doorBay));
-  const bay = length / bays;
-  for (let i = 0; i < bays; i++) {
-    const along = -length / 2 + bay * (i + 0.5);
-    if (eastWest) {
-      const face = r.cx > 0 ? -1 : 1; // towards runway 17/35
-      b.box(r.cx + face * (r.sizeX / 2 + 0.05), wall * 0.42, r.cz + along, 0.1, wall * 0.84, bay * 0.82, HANGAR.door);
-    } else {
-      b.box(r.cx + along, wall * 0.42, r.cz + r.sizeZ / 2 + 0.05, bay * 0.82, wall * 0.84, 0.1, HANGAR.door);
-    }
-  }
+  const shape = { cx: r.cx, cz: r.cz, length: Math.max(r.sizeX, r.sizeZ), width: Math.min(r.sizeX, r.sizeZ), angle: eastWest ? Math.PI / 2 : 0 };
+  const toRunway = r.cx > 0 ? -1 : 1;
+  const face = eastWest
+    ? { x: r.cx + (toRunway * r.sizeX) / 2, z: r.cz, heading: toRunway > 0 ? 90 : 270, span: r.sizeZ }
+    : { x: r.cx, z: r.cz + r.sizeZ / 2, heading: 180, span: r.sizeX };
+  addHangarMesh(b, shape, 0, wall, face, k);
   return {
     name: `hangar-${k + 1}`,
     minX: r.cx - r.sizeX / 2,
@@ -59,28 +53,14 @@ function addHangar(b: ColouredMeshBuilder, k: number, r: GroundRect): Footprint 
 function addClubhouse(b: ColouredMeshBuilder): Footprint {
   const c = CLUBHOUSE;
   const r = c.plot;
-  const wall = c.storeyHeight * c.storeys;
-  const west = r.cx - r.sizeX / 2;
-  b.box(r.cx, wall / 2, r.cz, r.sizeX, wall, r.sizeZ, c.walls);
-  addRoof(b, r, wall, c.roofRise, c.roof);
-  for (let dz = -10; dz <= 10; dz += 4) {
-    b.box(west - 0.05, 1.5, r.cz + dz, 0.1, 1.3, 2.2, c.window);
-    b.box(west - 0.05, c.storeyHeight + 1.6, r.cz + dz, 0.1, 1.4, 2.8, c.window);
-  }
-  const vx = west - c.verandaDepth / 2;
-  b.box(vx, 0.15, r.cz, c.verandaDepth, 0.3, r.sizeZ, c.deck);
-  for (let k = 0; k < c.verandaPosts; k++) {
-    const z = r.cz - r.sizeZ / 2 + 0.15 + (k * (r.sizeZ - 0.3)) / (c.verandaPosts - 1);
-    b.box(west - c.verandaDepth + 0.15, c.storeyHeight / 2, z, 0.15, c.storeyHeight, 0.15, c.trim);
-  }
-  b.box(vx, c.storeyHeight, r.cz, c.verandaDepth, 0.15, r.sizeZ + 0.3, c.roof);
+  addClubroomMesh(b, new THREE.Matrix4().makeTranslation(r.cx, 0, r.cz));
   return {
     name: 'clubhouse',
-    minX: west - c.verandaDepth,
+    minX: r.cx - r.sizeX / 2 - c.verandaDepth,
     maxX: r.cx + r.sizeX / 2,
     minZ: r.cz - r.sizeZ / 2,
     maxZ: r.cz + r.sizeZ / 2,
-    height: wall + c.roofRise,
+    height: c.storeyHeight * c.storeys + c.roofRise,
   };
 }
 

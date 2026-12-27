@@ -254,6 +254,8 @@ const FIELDS = [
   { name: 'Moorabbin', lat: -37.9779, lon: 145.1003, reach: 1300 },
   // Grass, as Mike remembers it (the operator now lists 04/22 as bitumen).
   { name: 'Tooradin', lat: -38.216, lon: 145.4235, reach: 900, surface: 'grass' },
+  // One grass strip in OpenStreetMap (unnumbered); 09/27 from its magnetic bearing of about 088.
+  { name: 'Koo Wee Rup', lat: -38.1689, lon: 145.4867, reach: 600, ref: '09/27' },
   // Mike's description of the former grass runway: 17/35 (182 deg true), 900 m. Position is estimated.
   { name: 'Phillip Island', lat: -38.5207, lon: 145.328, reach: 600, strip: { ref: '17/35', bearing: 182, length: 900, width: 30 },
     // Centred 380 m south of today's heliport so the strip clears the main road.
@@ -277,7 +279,7 @@ const airfields = FIELDS.map((f) => {
   const of = (kind) => near.filter((e) => e.tags.aeroway === kind);
   // Only numbered runways (such as 09/27) at the outer fields; others are private strips nearby.
   let runways = of('runway').filter((e) => !f.outer || /\d\d[LR]?\/\d\d/.test(e.tags.ref ?? '')).map((e) => ({
-    ref: e.tags.ref ?? '',
+    ref: f.ref ?? e.tags.ref ?? '',
     surface: f.surface ?? (e.tags.surface === 'grass' ? 'grass' : 'sealed'),
     width: Number(e.tags.width) || (e.tags.surface === 'grass' ? 18 : 24),
     line: simplify(e.pts, 1),
