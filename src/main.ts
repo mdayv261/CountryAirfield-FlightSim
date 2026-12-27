@@ -1,6 +1,6 @@
 import { loadRegion, setRegion } from './world/region';
 import { loadTowns } from './world/towns';
-import { loadAirfields, setAirfields } from './world/regionAirfields';
+import { getAirfields, loadAirfields, setAirfields } from './world/regionAirfields';
 import { loadRoads, setOuterRoads, setRoads } from './world/roads';
 import * as THREE from 'three';
 import { GameLoop } from './core/GameLoop';
@@ -184,7 +184,7 @@ const setView = (v: View) => {
   aircraftCam.reset();
 };
 // Things to fly into, and the other traffic.
-const traffic = new Traffic(groundAt);
+const traffic = new Traffic(groundAt, getAirfields());
 scene.add(traffic.object);
 const obstacles = new Obstacles([...world.footprints, ...world.houses], treeSolids(world.trees), traffic.solids);
 const hulls = FLEET.map((f) => sampleHull(f.model.object));
@@ -413,7 +413,7 @@ const loop = new GameLoop({
     }
     const t0 = performance.now();
     physics.step(dt);
-    if (!loop.paused) traffic.update(dt, aircraft.body.position);
+    if (!loop.paused) traffic.update(dt, aircraft.body.position, physics.wind.reported);
     if (!wreck) {
       const reason = detectors[fleetIndex].update(aircraft, dt);
       if (reason) crash(reason);

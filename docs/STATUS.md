@@ -414,3 +414,23 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Traffic (src/world/traffic.ts): four parked aircraft, two flying touch-and-go circuits on 17/35 which go around if the runway is occupied. Not covered: collisions with buildings or trees at other airfields and landmarks; traffic does not react to you in the air.
 - Mid-air fix: each aircraft's collision cells now fill their neighbours, so glancing wing strikes are no longer missed between sample points.
 - Traffic circuit moved east of the field (user: Tyabb 17/35 circuits are always east, never west).
+
+## AI traffic at every airfield (27 Dec 2026)
+
+- Four aircraft at each of the nine airfields. Type (Air-Bike, gyro, Super-Decathlon) and
+  purpose are picked at random each time the game loads. Purpose is either touch-and-go
+  circuits, or taxi, take off, depart, return, join, land full stop and taxi in.
+- Joins (rules from Mike): Tyabb downwind, crosswind and overhead, no long final; Kyneton, Point Cook
+  and Bacchus Marsh no long final (downwind, crosswind, overhead); Moorabbin long final or
+  downwind; Avalon and the rest all four.
+- Moorabbin uses both parallels. Arrivals: 35L from the SW, 35R from the SE, 17R from the NW,
+  17L from the NE.
+- Runway follows the wind setting. Right-hand circuits: Tyabb 35; Tooradin 04, 32; Kyneton 18,
+  27; Point Cook 04, 08, 35; Moorabbin 17R/13R/35R/31R. Others left-hand (Avalon 36 right).
+  Tyabb never uses 08/26.
+- AI aircraft use at most 1,000 m of a long runway. One that goes around flies slower until
+  it is down to the glide again, so it does not stay locked behind the same aircraft.
+- Grovedale: no airfield was ever drawn (now housing). The suburb label is kept.
+- Phillip Island is a heliport in ERSA; the game keeps Mike's historical grass strip.
+- Aircraft are only drawn within 9 km. Real frame rate not yet measured.
+- Code: src/world/trafficRoutes.ts (routes), src/world/traffic.ts (motion), tests/traffic.test.ts.

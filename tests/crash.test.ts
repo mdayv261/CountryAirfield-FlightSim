@@ -123,34 +123,6 @@ describe('crash rules', () => {
     });
   });
 
-  it('traffic circuits at height, and goes around when the runway is occupied', () => {
-    const traffic = new Traffic(flat);
-    const run = (player: THREE.Vector3) => {
-      traffic.restart();
-      let lowest = Infinity;
-      for (let t = 0; t < 400; t += 0.1) {
-        traffic.update(0.1, player);
-        for (const o of traffic.flying) if (Math.abs(o.position.x) < 30 && Math.abs(o.position.z) < 400) lowest = Math.min(lowest, o.position.y);
-      }
-      return lowest;
-    };
-    expect(run(new THREE.Vector3(-500, 1, 0))).toBeLessThan(3); // touch and go
-    // Tyabb circuits are always flown east of the field (+x), never west.
-    traffic.restart();
-    let west = 0;
-    let east = 0;
-    for (let t = 0; t < 400; t += 0.5) {
-      traffic.update(0.5, null);
-      for (const o of traffic.flying) {
-        west = Math.min(west, o.position.x);
-        east = Math.max(east, o.position.x);
-      }
-    }
-    expect(west).toBeGreaterThan(-60);
-    expect(east).toBeGreaterThan(800);
-    expect(run(new THREE.Vector3(0, 1, 300))).toBeGreaterThan(30);
-  });
-
   it('a wreck is torn into several pieces that come to rest on the ground', () => {
     const { ac } = makeWorld(AIRCRAFT.decathlon8kcab);
     const model = new DecathlonModel(ac as FixedWingAircraft);
@@ -173,7 +145,7 @@ describe('crash rules', () => {
 
 describe('mid-air collisions', () => {
   it('catches wingtips overlapping by a few metres, from any direction', () => {
-    const traffic = new Traffic(flat);
+    const traffic = new Traffic(flat, [], () => 0); // every flyer an Air-Bike in the circuit
     const { ac } = makeWorld(AIRCRAFT.decathlon8kcab);
     const detector = new CrashDetector(sampleHull(new DecathlonModel(ac as FixedWingAircraft).object), () => -1000, new Obstacles([], [], traffic.solids));
     const other = traffic.flying[0]; // the Air-Bike: the two half spans total about 9 m
