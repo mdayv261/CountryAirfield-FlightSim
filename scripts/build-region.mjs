@@ -310,6 +310,84 @@ const airfields = FIELDS.map((f) => {
     tower: of('tower')[0]?.pts[0] ?? null,
   };
 });
+// Melbourne (Tullamarine) and Essendon airports, from their own download. Elevations are the
+// aerodrome elevations on the Airservices Australia charts (MMLAD01, MENAD01).
+const AIRPORTS = [
+  { name: 'Melbourne', south: true, feet: 434, taxiwayWidth: 23, jet: 38 },
+  { name: 'Essendon', south: false, feet: 282, taxiwayWidth: 15, jet: 20 },
+];
+const TYABB_FT = 88;
+const raw = await elements('airports.json');
+const xz = (g) => g.map(toSimXZ).map(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]);
+const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+const toOutline = (p, outline) => Math.min(...outline.slice(1).map((b, i) => {
+  const a = outline[i], dx = b[0] - a[0], dz = b[1] - a[1];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return gap(p, [a[0] + t * dx, a[1] + t * dz]);
+}));
+for (const port of AIRPORTS) {
+  // The download holds one box per airport; 37.70 south is between them.
+  const items = raw.filter((e) => ((e.geometry?.[0] ?? e.members?.[0]?.geometry?.[0] ?? e).lat < -37.70) !== port.south)
+    .map((e) => ({ tags: e.tags ?? {}, pts: e.geometry ? xz(e.geometry) : e.lat ? xz([e]) : [],
+      rings: (e.members ?? []).filter((m) => m.role === 'outer' && m.geometry).map((m) => xz(m.geometry)) }));
+  const of = (...kinds) => items.filter((e) => kinds.includes(e.tags.aeroway));
+  // Essendon's tower is mapped as a man-made tower, not as an aeroway tower.
+  const isTower = (e) => e.tags.aeroway === 'tower' || (e.tags.man_made === 'tower' && /control tower/i.test(e.tags.name ?? ''));
+  const runways = of('runway').map((e) => ({ ref: e.tags.ref, surface: 'sealed', width: Number(e.tags.width) || 45, line: simplify(e.pts, 1) }));
+  const aprons = of('apron').flatMap((e) => (e.rings.length ? e.rings : [e.pts])).filter((p) => p.length > 3);
+  const terminals = of('terminal').filter((e) => e.pts.length > 3)
+    .map((e) => ({ height: parseFloat(e.tags.height) || 12, outline: e.pts }));
+  const bridges = of('jet_bridge').map((e) => e.pts);
+  // Buildings on or beside the aprons only; the downloaded boxes also take in streets of houses.
+  const airside = items.filter((e) => e.pts.length > 3 && (e.tags.building || e.tags.aeroway === 'hangar')
+    && !['terminal', 'tower', 'jet_bridge'].includes(e.tags.aeroway) && !isTower(e)
+    && aprons.some((a) => toOutline(e.pts[0], a) < 120));
+  const isHangar = (e) => e.tags.aeroway === 'hangar' || e.tags.building === 'hangar';
+  // Parked jets: at the end of each mapped parking line that is beside a terminal or air bridge,
+  // nose in. `heading` is radians clockwise from north; (x, z) is the middle of the aircraft.
+  const beside = [...bridges.flat(), ...terminals.flatMap((t) => t.outline)];
+  const reach = (p) => Math.min(...beside.map((q) => gap(p, q)));
+  const jets = [];
+  for (const e of of('parking_position')) {
+    let stop, from;
+    if (e.pts.length > 1) {
+      const [a, b] = [e.pts[0], e.pts[e.pts.length - 1]];
+      [stop, from] = reach(a) < reach(b) ? [a, e.pts[1]] : [b, e.pts[e.pts.length - 2]];
+    } else if (port.name === 'Essendon') {
+      // Essendon's bays are single points: nose towards the nearest point of the terminal.
+      stop = e.pts[0];
+      const near = beside.reduce((m, q) => (gap(stop, q) < gap(stop, m) ? q : m));
+      from = [stop[0] * 2 - near[0], stop[1] * 2 - near[1]];
+    } else continue;
+    if (reach(stop) > (port.name === 'Essendon' ? 150 : 60) || gap(stop, from) < 1) continue;
+    const heading = Math.atan2(stop[0] - from[0], -(stop[1] - from[1]));
+    const back = e.pts.length > 1 ? port.jet / 2 : 0;
+    const [x, z] = [stop[0] - Math.sin(heading) * back, stop[1] + Math.cos(heading) * back];
+    if (terminals.some((t) => toOutline([x, z], t.outline) < port.jet / 2)) continue;
+    if (jets.some((j) => Math.hypot(j.x - x, j.z - z) < port.jet * 1.05)) continue;
+    jets.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, heading: Math.round(heading * 1000) / 1000 });
+  }
+  const towers = items.filter((e) => isTower(e) && e.pts.length);
+  const tower = towers.find((e) => !/old/i.test(e.tags.name ?? '')) ?? towers[0];
+  const all = runways.flatMap((r) => r.line);
+  const xs = all.map((p) => p[0]), zs = all.map((p) => p[1]);
+  airfields.push({
+    name: port.name,
+    elevation: Math.round((26.8 + (port.feet - TYABB_FT) * 0.3048) * 10) / 10,
+    flat: { minX: Math.min(...xs) - 500, maxX: Math.max(...xs) + 500, minZ: Math.min(...zs) - 500, maxZ: Math.max(...zs) + 500 },
+    runways,
+    taxiways: of('taxiway', 'taxilane').map((e) => simplify(e.pts, 1)),
+    aprons,
+    buildings: airside.filter(isHangar).map((e) => ({ height: 8, outline: e.pts })),
+    // The middle of its footprint (the outline repeats its first point at the end).
+    tower: tower ? [0, 1].map((k) => Math.round((tower.pts.slice(1).reduce((s, p) => s + p[k], 0) / (tower.pts.length - 1)) * 10) / 10) : null,
+    airport: {
+      taxiwayWidth: port.taxiwayWidth, jetLength: port.jet, terminals, bridges, jets,
+      towerHeight: Number(tower?.tags.height) || Number(tower?.tags['building:levels']) * 4 || 25,
+      blocks: airside.filter((e) => !isHangar(e)).map((e) => ({ height: parseFloat(e.tags.height) || 5, outline: e.pts })),
+    },
+  });
+}
 await writeFile(new URL('airfields.json', OUT), JSON.stringify(airfields));
 for (const a of airfields) {
   console.log(`${a.name}: ${a.runways.map((r) => `${r.ref} ${r.surface}`).join(', ')}; ${a.buildings.length} buildings; ${a.elevation} m`);

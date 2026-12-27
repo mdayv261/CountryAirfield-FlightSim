@@ -77,6 +77,12 @@ JOBS.push(
       'way["highway"="raceway"];nwr["sport"="horse_racing"];nwr["shop"="mall"];);out geom qt;') },
 );
 
+// Melbourne (Tullamarine) and Essendon airports: pavement, terminals, air bridges and buildings.
+const AIRPORTS = ['-37.700,144.805,-37.640,144.875', '-37.740,144.885,-37.715,144.915'].map((b) =>
+  `nwr["aeroway"~"^(runway|taxiway|taxilane|apron|terminal|tower|jet_bridge|gate|parking_position|hangar)$"](${b});way["building"](${b});`);
+JOBS.push({ file: 'airports.json', label: 'Melbourne and Essendon airports',
+  ...query(`[out:json][timeout:180];(${AIRPORTS.join('')});out geom qt;`) });
+
 const size = async (url) => (await stat(url).catch(() => null))?.size ?? 0;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

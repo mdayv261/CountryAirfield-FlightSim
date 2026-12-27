@@ -111,7 +111,7 @@ describe('traffic in motion', () => {
 
   it('every airfield has four flying (Tyabb four more parked), with random types and purposes', () => {
     const traffic = new Traffic(() => 0, airfields, seeded(7));
-    for (const f of fields) expect(traffic.flyers.filter((q) => q.field.name === f.name)).toHaveLength(f.name === 'Tyabb' ? 8 : 4);
+    for (const f of fields.filter((q) => !airfields.some((a) => a.name === q.name && a.airport))) expect(traffic.flyers.filter((q) => q.field.name === f.name)).toHaveLength(f.name === 'Tyabb' ? 8 : 4);
     expect(new Set(traffic.flyers.map((f) => f.kind)).size).toBe(3);
     expect(new Set(traffic.flyers.map((f) => f.role)).size).toBe(2);
     const other = new Traffic(() => 0, airfields, seeded(99));

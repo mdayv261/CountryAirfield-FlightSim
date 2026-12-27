@@ -8,11 +8,12 @@ import { addClubroomMesh, clubroomSite, replaceWithClubroom, type Site } from '.
 import { addHangarMesh, doorFace, hangarShape } from './hangars';
 import { ColouredMeshBuilder } from './meshBuilder';
 import { withKyneton } from './kyneton';
+import { createAirportBuildings, type Airport } from './airports';
 import { withKooWeeRup } from './kooWeeRup';
 import { withGrassTaxiways } from './grassTaxiways';
 import { smoothstep } from './noise';
 import { runwayMarkings } from './runwayMarkings';
-import { toPolygon } from './hangars';
+import { toLines, toPolygon } from './hangars';
 
 type Point = [number, number];
 
@@ -23,6 +24,8 @@ export interface RegionAirfield {
   flat: { minX: number; maxX: number; minZ: number; maxZ: number };
   runways: Array<{ ref: string; surface: 'grass' | 'sealed'; width: number; line: Point[] }>;
   taxiways: Point[][];
+  /** Set for Melbourne and Essendon: sealed pavement, terminals and parked jets. */
+  airport?: Airport;
   aprons: Point[][];
   buildings: Array<{ height: number; outline: Point[] }>;
   tower: Point | null;
@@ -62,7 +65,7 @@ const MARGIN = 30;
  */
 export function prepareAirfields(fields: RegionAirfield[]): RegionAirfield[] {
   const levelled = withKooWeeRup(withKyneton(fields)).map((f) => {
-    const points = [...f.aprons.flat(), ...f.buildings.flatMap((b) => b.outline)];
+    const points = [...f.aprons.flat(), ...[...f.buildings, ...(f.airport?.terminals ?? [])].flatMap((b) => b.outline)];
     const xs = points.map((p) => p[0]);
     const zs = points.map((p) => p[1]);
     const { minX, maxX, minZ, maxZ } = f.flat;
@@ -75,7 +78,7 @@ export function prepareAirfields(fields: RegionAirfield[]): RegionAirfield[] {
     return { ...f, flat };
   });
   // A clubroom like Tyabb's at every field that has buildings.
-  return levelled.map(replaceWithClubroom).map(standardGrass).map((f): RegionAirfield => (f.clubroom ? f : { ...f, clubroom: clubroomSite(f) ?? undefined }))
+  return levelled.map(replaceWithClubroom).map(standardGrass).map((f): RegionAirfield => (f.clubroom || f.airport ? f : { ...f, clubroom: clubroomSite(f) ?? undefined }))
     // Last, so that drawing taxiways does not move any building.
     .map(withGrassTaxiways);
 }
@@ -107,6 +110,10 @@ export function onSealedRunway(x: number, z: number): boolean {
 /** Friction surface of a field's concrete apron or gravel taxiway, if the point is on one. */
 export function regionPavement(x: number, z: number): 'asphalt' | 'gravel' | null {
   for (const f of current) {
+    if (f.airport) {
+      const on = f.aprons.some((a) => toPolygon([x, z], a) === 0) || toLines([x, z], f.taxiways) <= f.airport.taxiwayWidth / 2;
+      if (on) return 'asphalt';
+    }
     if (!f.paved) continue;
     if (f.paved.concreteAprons && f.aprons.some((a) => toPolygon([x, z], a) === 0)) return 'asphalt';
     const onTaxiway = f.taxiways.some((t) => t.length > 1 && toPolygon([x, z], [...t, ...[...t].reverse()]) <= 4);
@@ -180,7 +187,7 @@ export function createRegionAirfields(): THREE.Group {
       f.runways.filter((r) => r.surface === kind).flatMap((r) => strip(r.line, r.width, y + lift));
 
     add(near, f.aprons.map((a) => block(a, y + 0.04)), f.paved?.concreteAprons ? SURFACES.concrete : SURFACES.apron);
-    add(near, f.taxiways.flatMap((t) => strip(t, 8, y + 0.06)), SURFACES.taxiway);
+    add(near, f.taxiways.flatMap((t) => strip(t, f.airport?.taxiwayWidth ?? 8, y + 0.06)), f.airport ? SURFACES.road : SURFACES.taxiway);
     for (const [shade, colour] of [SURFACES.grassLight, SURFACES.grassDark].entries()) {
       // A hair's height between crossing strips stops them flickering.
       add(near, f.runways.filter((r) => r.surface === 'grass').flatMap((r, i) => stripes(r.line, r.width, y + 0.08 + i * 0.004, shade)), colour);
@@ -222,7 +229,8 @@ export function createRegionAirfields(): THREE.Group {
       mesh.receiveShadow = true;
       near.add(mesh);
     }
-    if (f.tower) {
+    if (f.airport) near.add(...createAirportBuildings(f.airport, f.tower, y));
+    else if (f.tower) {
       const [x, z] = f.tower;
       walls.push(new THREE.BoxGeometry(5, 14, 5).translate(x, y + 7, z).toNonIndexed());
       walls.push(new THREE.BoxGeometry(9, 4, 9).translate(x, y + 16, z).toNonIndexed());
@@ -244,7 +252,11 @@ export function createRegionAirfields(): THREE.Group {
     const lod = new THREE.LOD();
     lod.position.set(cx, 0, cz);
     for (const [g, from] of [[near, 0], [far, 17000]] as const) {
-      for (const child of g.children) (child as THREE.Mesh).geometry.translate(-cx, 0, -cz);
+      for (const child of g.children) {
+        // Instanced jets are placed by their own matrices, so move the mesh rather than its shape.
+        if (child instanceof THREE.InstancedMesh) child.position.set(-cx, 0, -cz);
+        else (child as THREE.Mesh).geometry.translate(-cx, 0, -cz);
+      }
       lod.addLevel(g, from);
     }
     all.add(lod);

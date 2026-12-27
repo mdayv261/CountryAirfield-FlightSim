@@ -116,7 +116,7 @@ export class Traffic {
   constructor(private readonly groundAt: (x: number, z: number) => number, airfields: RegionAirfield[] = [], private readonly random: () => number = Math.random) {
     this.fields = [
       TYABB_FIELD,
-      ...airfields.filter((f) => f.runways.length).map((f) => {
+      ...airfields.filter((f) => f.runways.length && !f.airport).map((f) => {
         const field = regionField(f);
         return { ...field, spots: [...field.stands, ...hangarSpots(f)] };
       }),

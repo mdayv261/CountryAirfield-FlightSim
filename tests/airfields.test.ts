@@ -36,8 +36,8 @@ function* along(line: [number, number][]): Generator<[number, number]> {
 }
 
 describe('other airfields', () => {
-  it('has all eight', () => {
-    expect(fields.map((f) => f.name)).toEqual(['Avalon', 'Bacchus Marsh', 'Riddells Creek', 'Kyneton', 'Point Cook', 'Moorabbin', 'Tooradin', 'Koo Wee Rup', 'Phillip Island']);
+  it('has them all', () => {
+    expect(fields.map((f) => f.name)).toEqual(['Avalon', 'Bacchus Marsh', 'Riddells Creek', 'Kyneton', 'Point Cook', 'Moorabbin', 'Tooradin', 'Koo Wee Rup', 'Phillip Island', 'Melbourne', 'Essendon']);
   });
 
   it('has dry, level runways', () => {

@@ -10,7 +10,7 @@ const fields = prepareAirfields(JSON.parse(readFileSync('public/region/airfields
 
 describe('clubrooms', () => {
   it('every airfield with buildings has one, clear of buildings, runways and your start', () => {
-    for (const f of fields.filter((q) => q.buildings.length)) {
+    for (const f of fields.filter((q) => q.buildings.length && !q.airport)) {
       expect(f.clubroom, f.name).toBeDefined();
       const s = fieldStart(fields, f.name)!;
       for (const p of sitePoints(f.clubroom!)) {

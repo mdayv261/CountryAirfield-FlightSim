@@ -26,6 +26,31 @@ const GLYPHS: Record<string, Stroke[]> = {
   L: digit('fed'), R: [...digit('abfeg'), [0.6, 2, 2, 0]],
 };
 
+/**
+ * The thick "aiming point" stripes and thin "touchdown zone" stripes either side of the centreline,
+ * after CASA Part 139 MOS 8.22 to 8.25; only for
+ * sealed runways at least 30 m wide and 1,500 m long. `from` is metres in from the threshold and `offset` is the
+ * middle of the stripe either side of the centreline.
+ */
+export function distanceMarkings(width: number, length: number): Array<{ from: number; length: number; width: number; offset: number; aiming: boolean }> {
+  // Mapped centrelines can end a few metres short (Essendon 17/35 is 1,503 m, mapped 1,493 m).
+  if (width < 30 || length < 1490) return [];
+  // Width of each thick stripe, and the gap between the inner edges of the pair.
+  const [thick, gap] = width >= 45 ? [9, 23] : [6, 17];
+  const thin = 3;
+  const aim = length < 800 ? 150 : length < 1200 ? 250 : length < 2400 ? 300 : 400;
+  const aimLength = length < 800 ? 30 : length < 2400 ? 45 : 60;
+  const out = [{ from: aim, length: aimLength, width: thick, offset: gap / 2 + thick / 2, aiming: true }];
+  const furthest = length < 900 ? 300 : length < 1200 ? 450 : length < 1500 ? 600 : length < 2400 ? 750 : 900;
+  const marks = length < 900 ? [300] : [150, 300, 450, 600, 750, 900].filter((d) => d <= furthest);
+  for (const from of marks) {
+    // None beside the aiming point, and the middle of the runway is left clear.
+    if (Math.abs(from - aim) <= 50 || (from > 150 && from + 22.5 > length / 2 - 275)) continue;
+    out.push({ from, length: 22.5, width: thin, offset: gap / 2 + thin / 2, aiming: false });
+  }
+  return out;
+}
+
 /** All the paint for one airfield's sealed runways. */
 export function runwayMarkings(runways: ReadonlyArray<{ ref: string; surface: string; width: number; line: Point[] }>): Bar[] {
   const sealed = runways.filter((r) => r.surface === 'sealed');
@@ -58,6 +83,9 @@ export function runwayMarkings(runways: ReadonlyArray<{ ref: string; surface: st
           }
         });
       };
+      for (const m of distanceMarkings(width, length)) {
+        for (const side of [-1, 1]) bar(side * m.offset, m.from, side * m.offset, m.from + m.length, m.width);
+      }
       // Parallel runways: the letter sits below the number, as the pilot sees it.
       const letter = name.replace(/[0-9]/g, '');
       if (letter) write(letter, CHAR.from);

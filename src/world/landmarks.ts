@@ -56,6 +56,8 @@ export const LANDMARKS: Landmark[] = [
   mark('St Kilda', -37.8638, 144.9816),
   mark('Melbourne', -37.8142, 144.9656),
   mark('Essendon', -37.7498, 144.9109),
+  mark('Essendon Airport', -37.7281, 144.9019),
+  mark('Melbourne Airport', -37.6733, 144.8433),
   mark('Point Cook', -37.9065, 144.7533),
   mark('RAAF Point Cook', -37.932, 144.753),
   mark('Williamstown', -37.8612, 144.8899),

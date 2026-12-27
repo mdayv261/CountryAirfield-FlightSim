@@ -22,7 +22,7 @@ export interface Start {
 /** The airfields in the menu, home first. */
 export const START_FIELDS = [
   'Tyabb', 'Moorabbin', 'Tooradin', 'Phillip Island', 'Point Cook', 'Avalon', 'Bacchus Marsh', 'Riddells Creek', 'Kyneton',
-  'Koo Wee Rup',
+  'Koo Wee Rup', 'Essendon',
 ] as const;
 export type StartField = (typeof START_FIELDS)[number];
 

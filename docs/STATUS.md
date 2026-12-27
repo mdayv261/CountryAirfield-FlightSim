@@ -474,3 +474,5 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - All region grass strips are 15 m wide with Tyabb's light/dark mowing stripes; Koo Wee Rup apron moved in front of the hangar doors.
 - All grass strips, Tyabb's two included, are now 18 m. Windsock on a 3 m pole on every clubroom roof.
 - Gravel taxiways (8 m, as at Tyabb) from the apron to every grass threshold at Riddells Creek, Tooradin and Koo Wee Rup (src/world/grassTaxiways.ts, kooWeeRup.ts).
+- Melbourne and Essendon airports: OpenStreetMap layout (region-data/airports.json), elevations from the Airservices charts, terminals, air bridges, Melbourne control tower, parked jets, Essendon start. No moving traffic there. Essendon's control tower is at the south end of the hangar row.
+- Aiming point (thick) and touchdown zone (thin) stripes only on sealed runways at least 30 m wide and 1,500 m long, after CASA Part 139 MOS 8.22-8.25.
