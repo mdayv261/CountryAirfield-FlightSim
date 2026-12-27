@@ -1,7 +1,7 @@
 \# Country Airfield Flight Simulator
 
 \#\# Goal  
-Browser flight simulator, three aircraft, Tyabb aerodrome, Victoria.  
+Browser flight simulator, nine aircraft, Tyabb aerodrome, Victoria.  
 Daylight only, blue sky, altocumulus clouds. Moderate-realism 6-DOF physics.
 
 \#\# Tech stack  
