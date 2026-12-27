@@ -5,6 +5,7 @@ import { Group, type Material, type Mesh, type BoxGeometry } from 'three';
 import type { AircraftData, GaugeData, FreeGaugeData } from '../../schema';
 import type { RudderOutline, TailplaneOutline, VintageCockpit, VintageData, VintageShape } from '../../vintageSchema';
 import { GRAVITY } from '../../../core/constants';
+import type { RudderCables } from './rudderCables';
 import { strut, hinged, nose, planform, profile, cockpitOnly, type Cut, type P3, type Station } from './parts';
 
 /** A gun: its muzzle in model axes. */
@@ -30,6 +31,8 @@ export interface BuiltModel {
   stations: Station[];
   /** Drawn narrower in the cockpit view on types with cockpit.upperWingChord. */
   upperWing?: Group;
+  /** Cables to the rudder's control horns, on types that have them. */
+  rudderCables?: RudderCables;
 }
 export interface Controls { ailerons: Group[]; elevators: Group[]; rudder: Group | null }
 

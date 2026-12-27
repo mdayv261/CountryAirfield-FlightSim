@@ -2,12 +2,13 @@
 // (the model's stations) and its instruments (the `panel` data). Shown only in the cockpit view;
 // the model hides the fuselage section it replaces.
 
-import { CapsuleGeometry, Group, Mesh, Shape, ShapeGeometry } from 'three';
+import { BoxGeometry, CapsuleGeometry, Group, Mesh, Shape, ShapeGeometry } from 'three';
 import { boardGauges, cockpitSpan, freeGauges, type Ww1Aircraft } from '../layout';
 import { fuselageAt, type Station } from '../parts';
 import { dialCase, pulsator, switches } from './dials';
 import { deckFittings, gunPad, gunPosts, gunRing } from './fittings';
 import { cockpitMaterials } from './materials';
+import { rudderBar } from './rudderBar';
 import { archHeight, coaming, decking, deckHeight, frames, gun, ringSight, scaleUV, stick, throttle, walls, windscreen } from './parts';
 
 const STICK_PULL = 0.28; // rad the stick tilts back at full pull (and forward at full push)
@@ -18,8 +19,8 @@ export interface Cockpit {
   group: Group;
   /** The parts that move (so the rest can be merged into a few meshes). */
   moving: Group[];
-  /** Stick and throttle follow the controls; the switches show the ignition. */
-  animate(pull: number, roll: number, throttle: number, ignition: boolean): void;
+  /** Stick, rudder bar (pedal +1: right pedal forward) and throttle follow the controls; the switches show the ignition. */
+  animate(pull: number, roll: number, pedal: number, throttle: number, ignition: boolean): void;
 }
 
 export function buildCockpit(ac: Ww1Aircraft, stations: Station[]): Cockpit {
@@ -31,7 +32,9 @@ export function buildCockpit(ac: Ww1Aircraft, stations: Station[]): Cockpit {
 
   group.add(coaming(stations, opening, m.leather));
   // The walls run on to the end of the fuselage section the model hides (just ahead of the board).
-  const section = { ...opening, front: cockpitSpan(ac)[1] };
+  // Where the board stops short of the floor, the pilot sees the rudder bar in the footwell beyond it.
+  const well = c.rudderBar;
+  const section = { ...opening, front: well ? well.footwellTo : cockpitSpan(ac)[1] };
   group.add(walls(stations, section, c.floorY, m.walls, m.decking, m.floor));
   group.add(frames(stations, opening, c.floorY, m.frame, m.steel, c.style.frame === 'tube'));
   // The decking starts at the opening, or just ahead of the panel where the rim arches over the panel
@@ -47,7 +50,7 @@ export function buildCockpit(ac: Ww1Aircraft, stations: Station[]): Cockpit {
   // closes across the front): straight sides, an arched top.
   const outline = new Shape();
   const hw = opening.halfWidth + 0.02;
-  const bottom = c.floorY - c.panel.topY;
+  const bottom = (c.panel.bottomY ?? c.floorY) - c.panel.topY;
   const topAt = opening.frontArch !== undefined
     ? (z: number) => archHeight(stations, opening, Math.min(Math.abs(z), opening.halfWidth)) - opening.rimRadius * 0.5
     : (z: number) => deckHeight(stations, c.panel.x, z, c.decking.hump) - 0.004;
@@ -63,6 +66,11 @@ export function buildCockpit(ac: Ww1Aircraft, stations: Station[]): Cockpit {
   const plate = new Mesh(plateGeometry, m.plywood);
   plate.position.x = 0.002;
   board.add(plate);
+  if (c.panel.bottomY !== undefined) { // a wooden batten along the cut edge
+    const batten = new Mesh(new BoxGeometry(0.016, 0.014, 2 * hw), m.grip);
+    batten.position.set(0.006, bottom, 0);
+    board.add(batten);
+  }
   group.add(board);
 
   // Cases and bezels behind the dials, and the other fittings, about the panel's centre.
@@ -127,11 +135,18 @@ export function buildCockpit(ac: Ww1Aircraft, stations: Station[]): Cockpit {
   const column = stick(c.stick.x, c.floorY, 0.4, german, m);
   const lever = throttle(c.throttle, m);
   group.add(column.group, lever.group);
+  const pedals = well && rudderBar(well, c.floorY, m);
+  if (pedals) {
+    const firewall = new Mesh(new BoxGeometry(0.01, 0.6, 2 * opening.halfWidth), m.black); // closes the footwell, below the decking
+    firewall.position.set(well.footwellTo, c.floorY + 0.3, 0);
+    group.add(pedals.group, firewall);
+  }
 
   return {
     group,
-    moving: [column.pivot, lever.lever, ...levers],
-    animate(pull, roll, opening01, ignition) {
+    moving: [column.pivot, lever.lever, ...levers, ...(pedals ? [pedals.bar, ...pedals.cables] : [])],
+    animate(pull, roll, pedal, opening01, ignition) {
+      pedals?.turn(pedal);
       column.pivot.rotation.z = pull * STICK_PULL;
       column.pivot.rotation.x = roll * STICK_ROLL;
       lever.lever.rotation.z = (0.5 - opening01) * THROTTLE_SWEEP;

@@ -7,7 +7,7 @@ import { Ww1Model } from '../src/aircraft/models/ww1/Ww1Model';
 import { FixedWingAircraft } from '../src/physics/FixedWingAircraft';
 
 // In the cockpit view only, the Camel's upper wing is drawn half as deep and half as thick, with a
-// slot above each gun. The flight model and the outside view keep the true wing.
+// slot above each gun. Outside, the full-size wing has the same slots.
 
 const ac = ww1Aircraft(AIRCRAFT.sopwithCamel);
 const upper = wingPlan(ac)[0];
@@ -32,13 +32,13 @@ describe("the Camel's upper wing in the cockpit view", () => {
     expect(b.max.z - b.min.z).toBeCloseTo(upper.span, 5);
   });
 
-  it('has an open slot above each gun, a third as wide as it is long', () => {
+  it.each([['seat', slotted], ['outside', whole]])('has an open slot above each gun, a third as wide as it is long, seen from the %s', (_, seen) => {
     expect(slot.width / slot.length).toBeCloseTo(1 / 3, 6);
     const mid = upper.x + upper.chord / 4; // the middle of the narrowed wing
     const ray = new Raycaster();
     const blocked = (x: number, z: number) => {
       ray.set(new Vector3(x, upper.y - 0.5, z), new Vector3(0, 1, 0));
-      return ray.intersectObject(slotted).length > 0;
+      return ray.intersectObject(seen).length > 0;
     };
     for (const gun of gunZ) {
       const [l, w] = [slot.length / 2, slot.width / 2];

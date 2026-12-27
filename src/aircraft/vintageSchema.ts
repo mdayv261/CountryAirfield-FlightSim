@@ -69,7 +69,15 @@ export interface VintageCockpit {
   /** Top of the fuselage ahead of the opening, with an optional hump over the gun breeches. */
   decking: { to: number; halfWidth: number; hump: { height: number; halfWidth: number; fade?: [number, number] } | null };
   /** Instrument board: position, height of its top edge, and lean forward (rad). */
-  panel: { x: number; topY: number; tilt: number };
+  /** (bottomY: where it is cut off above the floor; it reaches the floor when absent.) */
+  panel: { x: number; topY: number; tilt: number; bottomY?: number };
+  /**
+   * Rudder bar in the footwell: the tube's place, half length and greatest turn each way (rad), where
+   * its cables leave the cockpit ([x, y, half width]), and how far forward the footwell goes.
+   */
+  rudderBar?: { x: number; y: number; halfWidth: number; travel: number; cableTo: [number, number, number]; footwellTo: number };
+  /** Horns on the rudder at its hinge, and where their cables enter the fuselage ([x, y, half width]). */
+  rudderHorns?: { y: number; halfWidth: number; entry: [number, number, number] };
   crashPad?: boolean;
   breechX: number;
   gunPads?: boolean;
@@ -177,6 +185,8 @@ export function vintageProblems(raw: unknown): string[] {
   need(c.panel, 'vintage.cockpit.panel', ['x', 'topY', 'tilt'], -5, 5);
   need(c.throttle, 'vintage.cockpit.throttle', ['x', 'y', 'z'], -5, 5);
   if (c.upperWingSlots !== undefined) need(c.upperWingSlots, 'vintage.cockpit.upperWingSlots', ['length_m', 'width_m', 'z_m'], 0, 2);
+  if (c.rudderBar !== undefined) need(c.rudderBar, 'vintage.cockpit.rudderBar', ['x', 'y', 'halfWidth', 'travel', 'footwellTo'], -5, 5);
+  if (c.rudderHorns !== undefined) need(c.rudderHorns, 'vintage.cockpit.rudderHorns', ['y', 'halfWidth'], 0, 2);
   need(c.stick, 'vintage.cockpit.stick', ['x'], -5, 5);
   need(c, 'vintage.cockpit', ['floorY', 'breechX'], -5, 5);
   if (!Array.isArray(c.fittings)) problems.push('vintage.cockpit.fittings must be a list');

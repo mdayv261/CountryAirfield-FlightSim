@@ -54,7 +54,7 @@ export class Ww1Model extends AircraftModel {
     this.chase = { back: length * 2.2, up: length * 0.55 };
 
     this.built = BUILDERS[id](this.spec);
-    const { group, controls, upperWing } = this.built;
+    const { group, controls, upperWing, rudderCables } = this.built;
     this.frame.rotation.y = Math.PI / 2;
     this.frame.add(group, this.outsideOnly, this.cockpitOnly);
     this.object.add(this.frame);
@@ -70,7 +70,7 @@ export class Ww1Model extends AircraftModel {
       }
     }
     const surfaces = [...controls.ailerons, ...controls.elevators, ...(controls.rudder ? [controls.rudder] : [])];
-    bake(group, [...surfaces, ...(upperWing ? [upperWing] : [])]);
+    bake(group, [...surfaces, ...(upperWing ? [upperWing] : []), ...(rudderCables?.cables ?? [])]);
     if (upperWing) bake(upperWing, surfaces);
     for (const s of surfaces) bake(s);
     bake(this.outsideOnly);
@@ -120,7 +120,10 @@ export class Ww1Model extends AircraftModel {
     // elevators; right pedal swings the rudder's trailing edge right.
     for (const s of ailerons) s.rotation.z = -(s.userData.side as number) * p.aileron * a.aileronMax_deg * DEG;
     for (const e of elevators) e.rotation.z = -p.elevator * a.elevatorMax_deg * DEG;
-    if (rudder) rudder.rotation.y = ac.rudderApplied * a.rudderMax_deg * DEG;
-    if (this.cockpitOnly.visible) this.cockpit?.animate(p.elevator, p.aileron, p.throttle, ac.powerplant.running);
+    if (rudder) {
+      rudder.rotation.y = ac.rudderApplied * a.rudderMax_deg * DEG;
+      this.built.rudderCables?.update(rudder.rotation.y);
+    }
+    if (this.cockpitOnly.visible) this.cockpit?.animate(p.elevator, p.aileron, ac.rudderApplied, p.throttle, ac.powerplant.running);
   }
 }
