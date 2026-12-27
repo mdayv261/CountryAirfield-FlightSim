@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Box } from '../physics/crash';
 import { createAirfield } from './airfield';
 import { createBuildings, type Footprint } from './buildings';
 import { createClouds, type Clouds } from './clouds';
@@ -6,6 +7,7 @@ import { CLUBHOUSE, WINDSOCK, SKY } from './layout';
 import { getRegion } from './region';
 import { createLabels, type Labels } from './landmarks';
 import { createTowns, type Towns } from './towns';
+import { createSkyline } from './skyline';
 import { createRegionAirfields, getAirfields } from './regionAirfields';
 import { toSim, WINDSOCK_POINTS } from './tyabb';
 import { createSky, sunDirection } from './sky';
@@ -34,6 +36,8 @@ export interface WorldScene {
   towns: Towns;
   footprints: Footprint[];
   houses: Footprint[];
+  /** Melbourne's city towers. */
+  towers: Box[];
   trees: Tree[];
   axisMarker: THREE.Object3D;
   /** Move the sun to a time of day (hours, local solar time): light, shadows and sky glow. */
@@ -81,6 +85,8 @@ export function createScene(aspect: number, hour: number): WorldScene {
   const towns = createTowns();
   if (getRegion()) scene.add(createRegionAirfields());
   scene.add(towns.group);
+  const skyline = getRegion() ? createSkyline() : null;
+  if (skyline) scene.add(skyline.mesh);
   const labels = createLabels();
   scene.add(labels.group);
 
@@ -125,7 +131,7 @@ export function createScene(aspect: number, hour: number): WorldScene {
 
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 90000);
   return {
-    scene, camera, clouds, heightfield, windsock, windsocks, labels, towns, footprints, houses, trees, axisMarker, setTimeOfDay, setShadowMapSize };
+    scene, camera, clouds, heightfield, windsock, windsocks, labels, towns, footprints, houses, towers: skyline?.footprints ?? [], trees, axisMarker, setTimeOfDay, setShadowMapSize };
 }
 
 /** Directional sun from the northern sky, casting shadows over the airfield area. */

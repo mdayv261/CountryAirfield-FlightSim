@@ -187,7 +187,7 @@ const setView = (v: View) => {
 // Things to fly into, and the other traffic.
 const traffic = new Traffic(groundAt, getAirfields());
 scene.add(traffic.object);
-const obstacles = new Obstacles([...world.footprints, ...world.houses], treeSolids(world.trees), traffic.solids);
+const obstacles = new Obstacles([...world.footprints, ...world.houses, ...world.towers], treeSolids(world.trees), traffic.solids);
 /** The gyro is drawn larger from outside than in the cockpit. */
 const showOutside = (model: object, outside: boolean) => {
   if (model instanceof GyroModel) model.setExternal(outside);

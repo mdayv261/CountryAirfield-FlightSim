@@ -479,3 +479,5 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - A collision with another aircraft now wrecks both (smoke and fire); Restart repairs them. AI aircraft do not yet collide with each other.
 - Essendon start: on the apron in front of the hangar nearest the control tower; Essendon hangar doors face the apron.
 - Gyro drawn 15% larger in external views (yours and AI); life size in the cockpit; your own crash testing unchanged.
+- Melbourne CBD: 12 of the tallest towers at real positions and heights (Wikipedia), solid for crashes; footprints simplified.
+- Melbourne landmarks: MCG with light towers, Marvel Stadium, Rod Laver Arena and courts, Arts Centre spire, St Paul's Cathedral; solid for crashes; outer sizes estimated.
