@@ -215,7 +215,17 @@
           [1.22, -0.395], [1.14, -0.406], [0.53, -0.406], [0.45, -0.385], [0.39, -0.35], [0.14, -0.09]
         ]
       },
-      "finHeight": 0.9,
+      "rudder": {
+        "hingeX_m": -3.245,
+        "thickness_m": 0.04,
+        "outline_m": [
+          [0, 0.199], [0.132, 0.199], [0.168, 0.311], [0.185, 0.386], [0.173, 0.46], [0.132, 0.526], [0.074, 0.592],
+          [0, 0.637], [-0.091, 0.658], [-0.206, 0.663], [-0.305, 0.658], [-0.388, 0.637], [-0.47, 0.595], [-0.536, 0.542],
+          [-0.602, 0.46], [-0.645, 0.378], [-0.66, 0.279], [-0.652, 0.179], [-0.619, 0.089], [-0.561, 0.006], [-0.479, -0.068],
+          [-0.388, -0.109], [-0.289, -0.129], [-0.157, -0.151], [-0.058, -0.17], [0, -0.175]
+        ]
+      },
+      "finHeight": 0.663,
       "fuselageDepth": 0.85,
       "fuselageWidth": 0.68,
       "cowlingDiameter": 1.04
@@ -304,6 +314,7 @@
     "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
     "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",
-    "Tailplane: outline from the British Air Technical Services general arrangement drawing of a Fokker Triplane (Imperial War Museum, Q 68990). Written on it: tailplane 6 ft 7 in wide at the hinge (2.007 m) and 4 ft 0 in deep (1.219 m); 8 ft 10 in over the elevators (2.692 m), which reach 1 ft 4 in (0.406 m) behind the hinge. The horns and curves are measured off the drawing. The front corners are carried on into the fuselage, which is a little slimmer here than on the drawing. Height, tilt and thickness are estimates."
+    "Tailplane: outline from the British Air Technical Services general arrangement drawing of a Fokker Triplane (Imperial War Museum, Q 68990). Written on it: tailplane 6 ft 7 in wide at the hinge (2.007 m) and 4 ft 0 in deep (1.219 m); 8 ft 10 in over the elevators (2.692 m), which reach 1 ft 4 in (0.406 m) behind the hinge. The horns and curves are measured off the drawing. The front corners are carried on into the fuselage, which is a little slimmer here than on the drawing. Height, tilt and thickness are estimates.",
+    "Rudder: outline measured off the side view of the same drawing, to its written sizes: 2 ft 9 1/2 in long (0.85 m) and 2 ft 9 in high (0.84 m), with the balance area reaching 7 1/2 in (0.19 m) ahead of the hinge. The hinge is 0.10 m behind the elevators'. The fuselage ends at the hinge, as drawn. Thickness is an estimate."
   ]
 }

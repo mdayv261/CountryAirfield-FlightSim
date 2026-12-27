@@ -1,13 +1,13 @@
 // Fokker Dr.I, marked as Richthofen's red 425/17. Silhouette: three short
 // wings stacked up the front of a short, slab-sided fuselage (the middle wing
-// at the top of the fuselage), no fixed fin, a comma-shaped rudder, a
+// at the top of the fuselage), no fixed fin, a nearly round rudder, a
 // triangular tailplane, a round rotary cowling and a broad aerofoil axle between the wheels.
 // Marking sources and doubts: docs/AIRCRAFT_DATA.md ("Liveries").
 
 import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
-import { cockpitSpan, anchors, wingPlan, wingY, singleStrut, addSurfaces, addTailplane, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
+import { cockpitSpan, anchors, wingPlan, wingY, singleStrut, addSurfaces, addTailplane, addRudder, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
 
 const RED = 0xc4281c; // vermilion (NASM fabric from 425/17)
 const BLACK = 0x111111;
@@ -24,14 +24,16 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
 
   const D = v.fuselageDepth;
   const W = v.fuselageWidth;
+  const stern = v.rudder!.hingeX_m + 0.02;
   const stations: P.Station[] = [
     // The nose broadens toward the engine (widened in Phase 6: it looked too narrow from the cockpit).
     { x: 0.272 * L, w: W * 1.12, h: D * 1.0, y: 0, p: 4 },
     { x: 0.1 * L, w: W * 1.15, h: D * 1.05, y: 0.02, p: 4 },
     { x: -0.1 * L, w: W * 0.95, h: D * 0.95, y: 0.0, p: 4 },
     { x: -0.3 * L, w: W * 0.6, h: D * 0.6, y: 0.02, p: 4 },
-    { x: -0.49 * L, w: W * 0.28, h: D * 0.32, y: 0.05, p: 4 },
-    { x: a.tailEnd, w: 0.08, h: 0.2, y: 0.08 },
+    // The tail stays deep, and ends in an upright knife edge at the rudder hinge.
+    { x: -0.49 * L, w: W * 0.28, h: D * 0.46, y: -0.005, p: 4 },
+    { x: stern, w: 0.07, h: 0.36, y: 0.005 },
   ];
   group.add(P.fuselageSplit(stations, cockpitSpan(ac), red, 10));
   group.add(P.cylinderX(v.cowlingDiameter / 2, v.cowlingDiameter / 2 * 0.98, 0.5, red, a.noseX - 0.25, 0.02));
@@ -52,13 +54,9 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
   }
 
   // Tail: a triangular tailplane whose elevators have horns running forward along its sloping
-  // edges, and a comma-shaped rudder (no fixed fin).
+  // edges, and a nearly round rudder (no fixed fin), part of which lies ahead of its hinge.
   addTailplane(group, controls.elevators, v.tailplane!, RED);
-  const fh = v.finHeight;
-  // No fixed fin: the whole outline is the rudder, hinged at its front edge.
-  const tailSurfaces = P.finAndRudder([[-0.55 * L, 0.1], [-0.58 * L, fh * 0.9], [-0.61 * L, fh + 0.1], [-0.645 * L, fh * 0.9], [-0.65 * L, fh * 0.4], [-0.645 * L, 0.06]], -0.545 * L, 0.04, red, red);
-  group.add(tailSurfaces.rudder);
-  controls.rudder = tailSurfaces.rudder;
+  controls.rudder = addRudder(group, v.rudder!, red);
 
   // Undercarriage: thin legs and the aerofoil axle.
   const hubY = a.contactY + a.wheelR;
@@ -68,7 +66,7 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
     group.add(P.strut([a.mainX - 0.15, -D / 2 + 0.1, s * 0.12], [a.mainX, hubY, s * a.track / 2], 0.07, 0.04, red));
     group.add(P.wheel(a.wheelR, 0.1, P.lambert(0x1c1c1c), a.mainX, hubY, s * a.track / 2));
   }
-  const skid = P.strut([a.tailEnd + 0.4, 0.0, 0], [a.tailX, a.tailY, 0], 0.06, 0.05, dark);
+  const skid = P.strut([stern + 0.12, -0.1, 0], [a.tailX, a.tailY, 0], 0.06, 0.05, dark);
   skid.userData.part = 'skid';
   group.add(skid);
 

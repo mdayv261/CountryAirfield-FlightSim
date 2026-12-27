@@ -3,9 +3,9 @@
 
 import { Group, type Material, type Mesh, type BoxGeometry } from 'three';
 import type { AircraftData, GaugeData, FreeGaugeData } from '../../schema';
-import type { TailplaneOutline, VintageCockpit, VintageData, VintageShape } from '../../vintageSchema';
+import type { RudderOutline, TailplaneOutline, VintageCockpit, VintageData, VintageShape } from '../../vintageSchema';
 import { GRAVITY } from '../../../core/constants';
-import { strut, hinged, nose, planform, cockpitOnly, type Cut, type P3, type Station } from './parts';
+import { strut, hinged, nose, planform, profile, cockpitOnly, type Cut, type P3, type Station } from './parts';
 
 /** A gun: its muzzle in model axes. */
 export interface Mount { x: number; y: number; z: number }
@@ -151,6 +151,17 @@ export function addTailplane(group: Group, list: Group[], t: TailplaneOutline, c
     group.add(pivot);
     list.push(pivot);
   }
+}
+
+// A rudder with no fixed fin, drawn to its true outline (the data's `rudder`) and turning about its
+// hinge, so any balance area ahead of the hinge swings the opposite way.
+export function addRudder(group: Group, r: RudderOutline, material: Material): Group {
+  const rudder = new Group();
+  rudder.position.set(r.hingeX_m, 0, 0);
+  rudder.userData.part = 'rudder';
+  rudder.add(profile(r.outline_m, r.thickness_m, material));
+  group.add(rudder);
+  return rudder;
 }
 
 // A pair of interplane struts (front and rear) between two wings at spanwise

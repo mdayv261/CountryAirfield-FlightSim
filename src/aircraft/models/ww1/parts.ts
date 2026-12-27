@@ -243,7 +243,7 @@ export function clipPolygon(points: Array<[number, number]>, hingeX: number, kee
 
 // A fin and rudder from one side-profile outline, split at x = hingeX: the
 // fixed fin ahead of it and the rudder behind, as a group hinged about the
-// vertical line through (hingeX, 0). With no fin (the Dr.I) pass a hingeX at
+// vertical line through (hingeX, 0). With no fin (the Nieuport 11) pass a hingeX at
 // or ahead of the front of the outline.
 export function finAndRudder(points: Array<[number, number]>, hingeX: number, thickness: number, finMaterial: Material, rudderMaterial: Material): { fin: Mesh | null; rudder: Group } {
   const frontPart = clipPolygon(points, hingeX, true);

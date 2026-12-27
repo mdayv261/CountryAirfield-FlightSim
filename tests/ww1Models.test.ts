@@ -217,6 +217,53 @@ describe("the Fokker Dr.I's tailplane", () => {
   });
 });
 
+describe("the Fokker Dr.I's rudder", () => {
+  const built = createDr1(ww1Aircraft(AIRCRAFT.fokkerDr1));
+  built.group.updateMatrixWorld(true);
+  const rudder = built.controls.rudder!;
+  const box = new THREE.Box3().setFromObject(rudder);
+  const long = box.max.x - box.min.x;
+  const high = box.max.y - box.min.y;
+
+  it('has the dimensions written on the drawing', () => {
+    expect(long).toBeCloseTo(0.85, 2); // 2 ft 9 1/2 in
+    expect(high).toBeCloseTo(0.838, 1); // 2 ft 9 in
+    expect(Math.abs(high - 0.838)).toBeLessThan(0.015);
+    expect(box.max.x - rudder.position.x).toBeCloseTo(0.19, 2); // 7 1/2 in ahead of the hinge
+  });
+
+  it('is rounded: no sharp corner anywhere behind the hinge', () => {
+    const aft = AIRCRAFT.fokkerDr1.vintage!.shape.rudder!.outline_m.filter(([x]) => x < 0);
+    for (let i = 1; i < aft.length - 1; i++) {
+      const [a, b, c] = [aft[i - 1], aft[i], aft[i + 1]];
+      const turn = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+      expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))).toBeLessThan(0.45); // 26 degrees
+    }
+  });
+
+  it('the fuselage ends at the hinge, level with the bottom of the rudder, and the balance clears it', () => {
+    const end = built.stations[built.stations.length - 1];
+    expect(end.x).toBeGreaterThan(rudder.position.x);
+    expect(end.x - rudder.position.x).toBeLessThan(0.05);
+    expect(Math.abs(end.y - end.h / 2 - box.min.y)).toBeLessThan(0.03);
+    const balance = AIRCRAFT.fokkerDr1.vintage!.shape.rudder!.outline_m.filter(([x]) => x > 0);
+    for (const [x, y] of balance) {
+      const body = fuselageAt(built.stations, rudder.position.x + x);
+      expect(y).toBeGreaterThan(body.y + body.h / 2);
+    }
+  });
+
+  it('clears the elevators at full travel', () => {
+    const swing = (AIRCRAFT.fokkerDr1.aero!.rudderMax_deg * Math.PI) / 180;
+    const inner = AIRCRAFT.fokkerDr1.vintage!.shape.tailplane!;
+    const back = inner.hinge_m[0] - rudder.position.x; // rudder hinge behind the elevators'
+    for (const [z, x] of inner.elevator_m.filter(([, ahead]) => ahead < -back)) {
+      const behind = -x - back;
+      expect(z).toBeGreaterThan(behind * Math.tan(swing) + 0.02);
+    }
+  });
+});
+
 describe('vintage data', () => {
   it('is checked: a damaged section is refused', () => {
     const raw = structuredClone(AIRCRAFT.sopwithCamel) as unknown as { vintage: { eye_m: unknown; wingStack: unknown } };

@@ -22,6 +22,8 @@ export interface VintageShape {
   tailChord: number;
   /** The true outline of a tailplane that is not a plain wing shape (the Dr.I's triangle). */
   tailplane?: TailplaneOutline;
+  /** The true outline of an all-moving rudder with no fixed fin (the Dr.I's). */
+  rudder?: RudderOutline;
   finHeight: number;
   fuselageDepth: number;
   fuselageWidth: number;
@@ -41,6 +43,14 @@ export interface TailplaneOutline {
   fixed_m: Array<[number, number]>;
   /** One elevator, with any horn that runs forward past the end of the fixed part. */
   elevator_m: Array<[number, number]>;
+}
+
+/** A rudder seen from the side, with no fixed fin. */
+export interface RudderOutline {
+  hingeX_m: number;
+  thickness_m: number;
+  /** Points are [ahead of the hinge, height], m; those ahead of the hinge are the balance area. */
+  outline_m: Array<[number, number]>;
 }
 
 export interface VintageCockpit {
@@ -115,10 +125,16 @@ export function vintageProblems(raw: unknown): string[] {
   else raw.wingStack.forEach((w, i) => need(w, `vintage.wingStack[${i}]`, ['span', 'height'], 0, 20));
   need(raw.shape, 'vintage.shape', ['chord', 'stagger', 'tailSpan', 'tailChord', 'finHeight', 'fuselageDepth', 'fuselageWidth', 'cowlingDiameter'], 0, 5);
   const tail = isObj(raw.shape) ? raw.shape.tailplane : undefined;
+  const rudder = isObj(raw.shape) ? raw.shape.rudder : undefined;
+  const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every((x) => finite(x) && Math.abs(x) <= 10);
+  if (rudder !== undefined) {
+    need(rudder, 'vintage.shape.rudder', ['hingeX_m', 'thickness_m'], -10, 10);
+    const v = isObj(rudder) ? rudder.outline_m : undefined;
+    if (!Array.isArray(v) || v.length < 3 || !v.every(pair)) problems.push('vintage.shape.rudder.outline_m must list at least three [ahead, up] points');
+  }
   if (tail !== undefined) {
     need(tail, 'vintage.shape.tailplane', ['incidence_deg', 'thickness_m', 'gap_m'], 0, 10);
     const t = isObj(tail) ? tail : {};
-    const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every((x) => finite(x) && Math.abs(x) <= 10);
     if (!pair(t.hinge_m)) problems.push('vintage.shape.tailplane.hinge_m must be [x, y]');
     for (const k of ['fixed_m', 'elevator_m']) {
       const v = t[k];

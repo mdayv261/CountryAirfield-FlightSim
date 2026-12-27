@@ -18,6 +18,8 @@
 - Dr.I tailplane redrawn as the real triangle with horned elevators, 2.69 m across, from a dimensioned British drawing (IWM Q 68990; see the
   notes in `fokkerDr1.json`). Drawing only: the flight model is unchanged. The fuselage crosses moved 0.26 m forward to clear it.
   Frame render 6.8 ms (CPU and GPU, 1280x760).
+- Dr.I rudder redrawn nearly round (0.85 m long, 0.84 m high, balance area ahead of the hinge) from the same drawing. The fuselage now ends at
+  the rudder hinge and its last metre is deeper, as drawn. Drawing only. Frame render 5.8 ms (CPU and GPU, 1280x760).
 - Known: guns are visual only; stall speeds are estimates; landing rolls 239–330 m on grass have no measured figure to compare with;
   the first look inside each cockpit pauses briefly while its textures are painted. AI traffic still uses the first three types.
 - Next: fly each one with the joystick and note anything that feels wrong.
