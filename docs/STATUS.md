@@ -27,7 +27,8 @@
 - Magnetic compass cards (every aircraft that has one): black with white numerals and graduations, numerals 20 % larger. The Decathlon's card was
   already black; it now shows 34 degrees either side instead of 40, so the larger numerals do not touch. Test: `tests/compassCard.test.ts`.
   Cockpit frame render 7–8 ms (CPU and GPU, 1280x760).
-- Known: until a connected joystick is first moved, the browser reports its hat switch as 0, which the cockpit view reads as "look behind".
+- Fixed: the cockpit view faced backwards until a connected joystick was first moved. The browser reports 0 for the hat switch until then; only
+  readings close to a real hat position now count (`decodeHatAxis`, tested in `tests/views.test.ts`).
 - Known: guns are visual only; stall speeds are estimates; landing rolls 239–330 m on grass have no measured figure to compare with;
   the first look inside each cockpit pauses briefly while its textures are painted. AI traffic still uses the first three types.
 - Next: fly each one with the joystick and note anything that feels wrong.

@@ -52,6 +52,9 @@ describe('camera views', () => {
     expect(decodeHatAxis(5 / 7)).toEqual({ x: -1, y: 0 }); // left
     expect(decodeHatAxis(1)).toEqual({ x: -1, y: 1 }); // up-left
     expect(decodeHatAxis(1.2857)).toEqual({ x: 0, y: 0 }); // centred
+    expect(decodeHatAxis(0)).toEqual({ x: 0, y: 0 }); // not moved yet since the page loaded
+    expect(decodeHatAxis(0.14)).toEqual({ x: 0, y: -1 }); // down, with the reading rounded
+    expect(decodeHatAxis(NaN)).toEqual({ x: 0, y: 0 });
   });
 });
 

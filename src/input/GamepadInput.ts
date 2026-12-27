@@ -339,14 +339,18 @@ interface DeviceProfile {
   hatAxis?: number;
 }
 
+const HAT_TOLERANCE = 0.1; // the positions are 0.286 apart
+
 /**
  * A hat switch reported as a single axis (how browsers expose most joysticks' POV hat):
  * eight positions from −1 (up) in steps of 2/7 clockwise to +1 (up-left); centred reads
- * outside ±1 (about 1.29).
+ * outside ±1 (about 1.29). Only a reading close to one of the eight counts: until the joystick
+ * is first moved the browser reports 0, which is between two positions, not a direction.
  */
 export function decodeHatAxis(v: number): { x: number; y: number } {
-  if (!Number.isFinite(v) || Math.abs(v) > 1 + 1 / 7) return { x: 0, y: 0 };
-  const step = Math.round(((v + 1) * 7) / 2) % 8; // 0 = up, 2 = right, 4 = down, 6 = left
+  const step = Math.round(((v + 1) * 7) / 2); // 0 = up, 2 = right, 4 = down, 6 = left
+  const near = step >= 0 && step <= 7 && Math.abs((step * 2) / 7 - 1 - v) < HAT_TOLERANCE;
+  if (!near) return { x: 0, y: 0 };
   const a = (step * Math.PI) / 4;
   // (+ 0 turns a rounded −0 into 0.)
   return { x: Math.round(Math.sin(a)) + 0, y: Math.round(Math.cos(a)) + 0 };
