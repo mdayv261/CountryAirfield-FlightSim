@@ -1,0 +1,284 @@
+{
+  "id": "fokkerE4",
+  "name": "Fokker E.IV",
+  "type": "fixedWing",
+  "era": "ww1",
+  "propulsion": {
+    "layout": "tractor",
+    "engineName": "Oberursel U.III",
+    "ratedPowerW": 119300,
+    "ratedRpm": 1200,
+    "reductionRatio": 1,
+    "propDiameter_m": 2.7,
+    "constantSpeedProp": false
+  },
+  "mass": {
+    "emptyKg": 577,
+    "maxKg": 724,
+    "pilotKg": 90,
+    "fuelCapacityL": 79.1,
+    "fuelDensityKgPerL": 0.72
+  },
+  "geometry": {"span_m": 10, "wingArea_m2": 16, "chord_m": 1.6},
+  "gear": {
+    "layout": "taildragger",
+    "brakes": false,
+    "legs": [
+      {
+        "name": "left main",
+        "kind": "wheel",
+        "position_m": [-0.87, -1.6, -0.6],
+        "spring_N_per_m": 34490,
+        "damper_Ns_per_m": 1890,
+        "travel_m": 0.16,
+        "tyreRadius_m": 0.33
+      },
+      {
+        "name": "right main",
+        "kind": "wheel",
+        "position_m": [0.87, -1.6, -0.6],
+        "spring_N_per_m": 34490,
+        "damper_Ns_per_m": 1890,
+        "travel_m": 0.16,
+        "tyreRadius_m": 0.33
+      },
+      {
+        "name": "tailskid",
+        "kind": "wheel",
+        "position_m": [0, -0.5794, 4.65],
+        "spring_N_per_m": 20780,
+        "damper_Ns_per_m": 929,
+        "travel_m": 0.1,
+        "steerMax_rad": 0.26,
+        "slidingFriction": 0.4,
+        "tyreRadius_m": 0.04
+      },
+      {
+        "name": "left wingtip",
+        "kind": "skid",
+        "position_m": [-5, 0.45, -0.1],
+        "spring_N_per_m": 100000,
+        "damper_Ns_per_m": 3000,
+        "travel_m": 0.05
+      },
+      {
+        "name": "right wingtip",
+        "kind": "skid",
+        "position_m": [5, 0.45, -0.1],
+        "spring_N_per_m": 100000,
+        "damper_Ns_per_m": 3000,
+        "travel_m": 0.05
+      },
+      {
+        "name": "nose",
+        "kind": "skid",
+        "position_m": [0, -0.825, -2.7],
+        "spring_N_per_m": 100000,
+        "damper_Ns_per_m": 3000,
+        "travel_m": 0.05
+      }
+    ]
+  },
+  "inertia": {
+    "roll_kgm2": 4525,
+    "pitch_kgm2": 3665,
+    "yaw_kgm2": 8190,
+    "rollYaw_kgm2": 0
+  },
+  "aero": {
+    "alpha_deg": [-180, -150, -120, -90, -60, -45, -34, -30, -27, -25, -24, -23, -22, -21, -20, -18, -15, -12, -9, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 15, 16, 17, 18, 19, 21, 24, 28, 45, 60, 90, 120, 150, 180],
+    "CL": [2.449e-16, 0.866, 0.866, -1.225e-16, -0.866, -1, -0.9273, -0.8697, -0.8673, -1.039, -1.189, -1.292, -1.315, -1.283, -1.226, -1.088, -0.8708, -0.6531, -0.4354, -0.2177, -0.07257, 0.07257, 0.2177, 0.3629, 0.508, 0.6531, 0.7983, 0.9433, 1.087, 1.223, 1.277, 1.3, 1.257, 1.122, 0.9381, 0.7361, 0.7472, 0.8291, 1, 0.866, 1.225e-16, -0.866, -0.866, -2.449e-16],
+    "CD": [0.0961, 0.5911, 1.581, 2.076, 1.581, 1.086, 0.7152, 0.5903, 0.4908, 0.3868, 0.3212, 0.2668, 0.2317, 0.21, 0.1948, 0.1718, 0.1444, 0.1233, 0.1082, 0.09912, 0.09644, 0.09644, 0.09912, 0.1045, 0.1125, 0.1233, 0.1367, 0.1528, 0.1716, 0.1933, 0.2056, 0.2199, 0.2379, 0.2617, 0.2903, 0.3466, 0.4234, 0.5325, 1.086, 1.581, 2.076, 1.581, 0.5911, 0.0961],
+    "CmExtra": [2.45e-17, 0.1, 0.173, 0.2, 0.173, 0.141, 0.112, 0.0997, 0.0851, 0.0567, 0.0349, 0.017, 0.00696, 0.00261, 0.000941, 0.000117, 0.00000493, 1.99e-7, 7.5e-9, 2.52e-10, 2.28e-11, 1.14e-11, 0, -6.17e-10, -9.07e-9, -9.99e-8, -9.77e-7, -0.00000896, -0.0000787, -0.000665, -0.00189, -0.00512, -0.0127, -0.0265, -0.0437, -0.0672, -0.0811, -0.0939, -0.141, -0.173, -0.2, -0.173, -0.1, -2.45e-17],
+    "rollDampingFactor": [0.8, 0.8, 0.8, 0.733, 0.14, -0.46, -0.9, -1, -0.9, -0.633, -0.5, 0, 0.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5, 0, -0.5, -0.633, -0.9, -1, -0.9, -0.22, 0.333, 0.8, 0.8, 0.8, 0.8],
+    "yawDampingFactor": [0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.701, 0.719, 0.799, 0.871, 0.935, 0.972, 0.989, 0.996, 0.999, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.999, 0.996, 0.989, 0.972, 0.935, 0.871, 0.799, 0.719, 0.701, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7],
+    "oswald": 0.8,
+    "CLq": 0,
+    "CLde": 0,
+    "CYbeta": -0.35,
+    "CYdr": 0,
+    "Clbeta": -0.07,
+    "Clp": -0.4,
+    "Clr_perCL": 0.25,
+    "Clda": 0.2,
+    "Cm0": 0.0071,
+    "Cmalpha": -0.08316,
+    "Cmq": -8,
+    "Cmde": 1.8,
+    "Cnbeta": 0.08,
+    "Cnr": -0.12,
+    "Cnp_perCL": 0,
+    "Cndr": 0.1,
+    "Cnda": -0.04,
+    "CDcontrol": 0.06,
+    "elevatorMax_deg": 25,
+    "aileronMax_deg": 20,
+    "rudderMax_deg": 25,
+    "tailSlipstream": 0.5,
+    "wingIncidence_deg": 0,
+    "rigRoll_Cl": 0.00383,
+    "rigYaw_Cn": 0.00165,
+    "rollForceSpeed_mps": 42
+  },
+  "propeller": {
+    "pitch_m": 2.88,
+    "position_m": [0, 0, -2.75],
+    "J": [0, 0.1796, 0.3591, 0.5387, 0.6284, 0.7182, 0.808, 0.8978, 0.9876, 1.077, 1.167, 1.347],
+    "CT": [0.2626, 0.2364, 0.2054, 0.1692, 0.1446, 0.1184, 0.08555, 0.05303, 0.02277, -0.006831, -0.03757, -0.1025],
+    "CP": [0.1492, 0.1492, 0.1449, 0.1335, 0.1235, 0.1092, 0.08913, 0.06951, 0.046, 0.02044, -0.005111, -0.06133],
+    "inertia_kgm2": 3.49,
+    "rotation": "clockwise",
+    "pFactor": 0.4,
+    "swirlYawCn": 0.00737
+  },
+  "engine": {
+    "strokes": 4,
+    "cylinders": 14,
+    "rpm": [0, 240, 480, 720, 960, 1080, 1200, 1320, 1440],
+    "powerFraction": [0, 0.15, 0.38, 0.618, 0.832, 0.918, 1, 1.034, 0.984],
+    "idleThrottle": 0.2,
+    "idleRpm": 300,
+    "throttleLag_s": 0.2,
+    "inertia_kgm2": 23.6,
+    "frictionTorque_Nm": 47.5,
+    "frictionPerRpm_Nm": 0.0396,
+    "stallRpm": 135,
+    "bsfc_kgPerkWh": 0.4,
+    "driveEfficiency": 1
+  },
+  "panel": {
+    "position_m": [0, 0.4601, 0.607],
+    "size_m": [0.29, 0.17],
+    "tilt_deg": 2.865,
+    "colour": "#8a5a30",
+    "lookDown_deg": 8,
+    "art": "dialsOnly",
+    "gauges": [
+      {"kind": "tacho", "at_m": [0, 0], "diameter_m": 0.096, "max": 1800, "redline": 1300}
+    ],
+    "freeGauges": [
+      {"kind": "fuel", "position_m": [0, 0.6, 0.3], "at_m": [0, 0], "diameter_m": 0.09, "max": 80},
+      {"kind": "altimeter", "position_m": [-0.27, 0.32, 0.95], "at_m": [0, 0], "diameter_m": 0.1},
+      {"kind": "asi", "position_m": [-0.75, 0.26, 0.25], "at_m": [0, 0], "diameter_m": 0.12, "max": 140, "redline": 116}
+    ]
+  },
+  "sound": {
+    "engine": {
+      "harmonics": [1, 0.75, 0.6, 0.45, 0.35, 0.28, 0.2, 0.15, 0.1, 0.07],
+      "loudness": 0.9,
+      "noise": 0.4,
+      "noiseBandHz": [300, 900],
+      "pulse": 0.5,
+      "brightnessHz": [700, 2600],
+      "throb": 0.3
+    },
+    "prop": {
+      "level": 0.45,
+      "blades": 2
+    },
+    "cockpit": "open"
+  },
+  "limits": {
+    "vne_mps": 60,
+    "gMax": 4,
+    "gMin": -2,
+    "invertedSystems": false
+  },
+  "targets": {
+    "stall_mps": 23.608,
+    "maxSpeed_mps": 44.44,
+    "maxSpeedAltitude_m": 0,
+    "climbToHeight_m": 1000,
+    "climbToTime_s": 180
+  },
+  "vintage": {
+    "length_m": 7.5,
+    "height_m": 2.77,
+    "wingStack": [
+      {"span": 10, "height": 0}
+    ],
+    "eye_m": [-1, 0.75, 0],
+    "shape": {
+      "chord": 1.81,
+      "stagger": 0,
+      "wingHeight": 2.05,
+      "tailSpan": 3,
+      "tailChord": 0.8,
+      "finHeight": 1,
+      "fuselageDepth": 0.9,
+      "fuselageWidth": 0.75,
+      "cowlingDiameter": 1.15
+    },
+    "guns": {
+      "type": "lmg0815",
+      "muzzles_m": [
+        [2.25, 0.66, -0.15],
+        [2.25, 0.66, 0.15]
+      ]
+    },
+    "propChord_m": 0.17,
+    "cockpit": {
+      "opening": {
+        "back": -1.42,
+        "front": -0.6,
+        "halfWidth": 0.3,
+        "rimY": 0.47,
+        "rimFrontY": 0.5,
+        "rimRadius": 0.018
+      },
+      "floorY": -0.25,
+      "decking": {
+        "to": 1.9,
+        "halfWidth": 0.37,
+        "hump": {
+          "height": 0.04,
+          "halfWidth": 0.24
+        }
+      },
+      "panel": {
+        "x": -0.6,
+        "topY": 0.52,
+        "tilt": 0.05
+      },
+      "crashPad": false,
+      "breechX": -0.25,
+      "windscreen": {"kind": "small", "x": -0.42, "halfWidth": 0.13, "baseY": 0.6, "height": 0.09},
+      "sight": {"kind": "gunRings", "x": 1.6, "ringRadius": 0.0385},
+      "stick": {
+        "x": -0.78
+      },
+      "throttle": {
+        "x": -0.98,
+        "z": -0.24,
+        "y": 0.32
+      },
+      "fittings": [],
+      "style": {
+        "leather": "#5a3a22",
+        "walls": "linen",
+        "wallColour": "#9e9070",
+        "frame": "tube",
+        "frameColour": "#5c6266",
+        "decking": "#9ca1a6",
+        "deckingPattern": "paint",
+        "bezel": "#7d7d78",
+        "plywood": ["#a8743e", "#6e4626"]
+      }
+    }
+  },
+  "notes": [
+    "Imported from the WW1 Dawn Patrol sim (src/aircraft/fokkerE4.js, 27 Dec 2026). Sources and confidence for each figure are in that project's docs/AIRCRAFT_DATA.md.",
+    "Performance targets: Herris and Scott (160 km/h; 1,000 m in 3 min). The stall target is derived from an estimated CLmax of 1.3; no measured stall speed is known.",
+    "emptyKg is the loaded weight less a 90 kg pilot and full fuel, so it includes the guns, ammunition and oil.",
+    "Aero: lift and drag tables sampled from the Dawn Patrol wing model (Prandtl multiplane induced drag, smooth stall to flat-plate flow); oswald is the span efficiency including the multiplane gain, so it can exceed 0.9.",
+    "Roll damping past the stall follows the Super Decathlon table, moved to this wing's stall angle.",
+    "Propeller: wooden, fixed pitch; efficiency from Durand and Lesley, NACA Report 30 (1919), scaled so the engine turns its rated rpm at top speed. How much it slows the engine at low speed is an estimate tuned to the sourced climb.",
+    "Rotary engine: the cylinders turn with the propeller, so inertia_kgm2 is large; its gyroscopic pull swings the nose in quick turns.",
+    "rigRoll_Cl and rigYaw_Cn: the airframe rigged to cancel 80 % of the propeller's torque and slipstream swing at cruise.",
+    "Tailskid: a sliding shoe (friction 0.4), given 15 degrees of steering with the rudder as a handling aid; no brakes.",
+    "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
+    "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
+    "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",
+    "Wing warping: above rollForceSpeed_mps the pilot can no longer hold full warp."
+  ]
+}

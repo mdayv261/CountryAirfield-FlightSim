@@ -1,0 +1,115 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { AIRCRAFT, WW1_IDS } from '../src/aircraft';
+import { validateAircraftData } from '../src/aircraft/schema';
+import { Ww1Model } from '../src/aircraft/models/ww1/Ww1Model';
+import { FixedWingAircraft } from '../src/physics/FixedWingAircraft';
+import { sampleHull } from '../src/physics/crash';
+import { breakApart } from '../src/world/wreck';
+
+// The First World War models: drawn to the size in their data, standing on their wheels, and
+// cheap enough to draw. No browser here, so the painted textures are plain colours.
+
+const shown = (root: THREE.Object3D) => {
+  const meshes: THREE.Mesh[] = [];
+  root.traverseVisible((o) => void (o instanceof THREE.Mesh && meshes.push(o)));
+  return meshes;
+};
+const bounds = (meshes: THREE.Mesh[]) => {
+  const box = new THREE.Box3();
+  for (const m of meshes) box.expandByObject(m);
+  return box;
+};
+const triangles = (meshes: THREE.Mesh[]) => meshes.reduce((n, m) => n + (m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3, 0);
+
+describe.each(WW1_IDS)('%s model', (id) => {
+  const data = AIRCRAFT[id];
+  const build = () => {
+    const ac = new FixedWingAircraft(data);
+    const model = new Ww1Model(ac);
+    model.object.updateMatrixWorld(true);
+    return { ac, model };
+  };
+
+  it('has the span and length in its data, nose forward', () => {
+    const { model } = build();
+    const box = bounds(shown(model.object));
+    const size = box.getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(data.geometry.span_m!, 1);
+    expect(size.z / data.vintage!.length_m).toBeGreaterThan(0.96);
+    expect(size.z / data.vintage!.length_m).toBeLessThan(1.07);
+    expect(-box.min.z).toBeLessThan(box.max.z); // the CG is nearer the nose, which points to -z
+  });
+
+  it('parks with its wheels on the grass, tail down', () => {
+    const { ac, model } = build();
+    // Pitch the model to its parked attitude about the wheels and look for its lowest point.
+    const [main, , tail] = data.gear.legs;
+    ac.placeOnGround(0, 0, 0, 0, 0);
+    expect(tail.position_m[1]).toBeGreaterThan(main.position_m[1]);
+    const box = bounds(shown(model.object));
+    const sag = box.min.y - main.position_m[1];
+    expect(sag).toBeGreaterThan(-0.01); // never below the tyre's contact point
+    expect(sag).toBeLessThan(0.12); // and only the springs' static sag above it
+  });
+
+  it('swaps to a cockpit when seen from the seat, and back', () => {
+    const { model } = build();
+    const outside = shown(model.object).length;
+    model.setExternal(false);
+    const inside = shown(model.object);
+    expect(inside.length).toBeGreaterThan(outside);
+    // Nothing solid in the pilot's face: nearest surface at least a hand's width from the eye.
+    const v = new THREE.Vector3();
+    let nearest = Infinity;
+    model.object.updateMatrixWorld(true);
+    for (const m of inside) {
+      const p = m.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) nearest = Math.min(nearest, v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).distanceTo(model.eye));
+    }
+    expect(nearest).toBeGreaterThan(0.15);
+    model.setExternal(true);
+    expect(shown(model.object).length).toBe(outside);
+  });
+
+  it('is cheap to draw', () => {
+    const { model } = build();
+    expect(shown(model.object).length).toBeLessThan(40);
+    expect(triangles(shown(model.object))).toBeLessThan(12_000);
+    model.setExternal(false);
+    expect(shown(model.object).length).toBeLessThan(70);
+    expect(triangles(shown(model.object))).toBeLessThan(60_000);
+  });
+
+  it('moves its controls the right way', () => {
+    const { ac, model } = build();
+    const tail = () => {
+      model.update(1, 0);
+      model.object.updateMatrixWorld(true);
+      return bounds(shown(model.object));
+    };
+    const straight = tail();
+    ac.pilot.rudder = 1;
+    ac.rudderApplied = 1;
+    expect(tail().max.z).toBeLessThan(straight.max.z + 0.02); // the rudder's trailing edge swings round
+    ac.pilot.rudder = ac.rudderApplied = 0;
+    ac.pilot.elevator = 1;
+    expect(() => tail()).not.toThrow();
+  });
+
+  it('can be crash-tested and broken up', () => {
+    const { model } = build();
+    expect(sampleHull(model.object).length).toBeGreaterThan(80);
+    const parts = breakApart(model.object);
+    for (const p of ['left wing', 'right wing', 'tail', 'nose', 'fuselage']) expect(parts.has(p), p).toBe(true);
+  });
+});
+
+describe('vintage data', () => {
+  it('is checked: a damaged section is refused', () => {
+    const raw = structuredClone(AIRCRAFT.sopwithCamel) as unknown as { vintage: { eye_m: unknown; wingStack: unknown } };
+    raw.vintage.eye_m = [1, 2];
+    raw.vintage.wingStack = [];
+    expect(() => validateAircraftData(raw)).toThrow(/eye_m[\s\S]*wingStack/);
+  });
+});

@@ -40,6 +40,12 @@ export interface CircuitSpeeds {
   downwindOffset?: number;
   /** How far beyond the runway's midpoint the base leg is flown, m (sets the length of final). */
   baseDistance?: number;
+  /**
+   * After touchdown, hold the three-point attitude down to this speed before bringing the stick
+   * fully back (default: straight back). Types that sit on the ground below their stalling angle
+   * still have lift to spare at touchdown and would balloon.
+   */
+  stickBackKt?: number;
 }
 
 export interface CircuitResult {
@@ -234,7 +240,8 @@ export function flyCircuit(world: PhysicsWorld, ac: PoweredAircraft, rw: RunwayE
         break;
       case 'rollout':
         ac.pilot.throttle = 0;
-        ac.pilot.elevator = 1; // stick fully back: tail firmly down
+        if (mpsToKt(ac.state.ias) > (s.stickBackKt ?? Infinity)) pilot.pitchTo(s.threePointPitch);
+        else ac.pilot.elevator = 1; // stick fully back: tail firmly down
         pilot.steerOnGround(centrelineHeading());
         // Brakes once the tail is down (all wheels on): braking with the tail up risks a nose-over.
         if (ac.gear.states.every((st, i) => ac.gear.legs[i].kind !== 'wheel' || st.inContact)) {

@@ -259,3 +259,33 @@ turn and it eases back to wings-level in a few seconds.
 - **ROTOR OVERSPEED** (above 400): reduce the load. Avoid sharp pull-ups at high speed.
 - **ROTOR TEETER** (above 9°): large, abrupt stick movements make the rotor see-saw towards its
   stops, where a blade can strike the propeller. Ease off the controls.
+
+---
+
+## First World War scouts
+
+Six single-seat fighters imported from the WW1 Dawn Patrol sim. Pick one in the menu, or step to it
+with **Tab** (after the gyro). All are taildraggers with a tailskid and **no brakes**. The guns
+cannot be fired.
+
+| Aircraft | Engine | Stall kt | Approach kt | Top speed kt | Never exceed kt |
+|---|---|---|---|---|---|
+| Sopwith Camel F.1 | rotary | 37 | 50 | 101 at sea level | 136 |
+| SPAD S.XIII | water-cooled V8 | 42 | 57 | 115 at 6,500 ft | 155 |
+| Nieuport 11 | rotary | 40 | 54 | 87 at 6,600 ft | 118 |
+| Fokker Dr.I | rotary | 36 | 49 | 99 at sea level | 134 |
+| Albatros D.V | water-cooled six | 45 | 61 | 92 at sea level | 116 |
+| Fokker E.IV | two-row rotary | 45 | 61 | 86 at sea level | 116 |
+
+Stalling speeds are estimates (no measured figures are known).
+
+- **Best runway:** grass. The tailskid drags and digs in, which is what slows and steers the aircraft.
+  Allow 240–330 m for the landing roll.
+- **Gyroscopic engine:** in the rotary types the whole engine spins with the propeller. A right turn
+  pushes the nose down and a left turn pushes it up; lead with the opposite elevator.
+- **Fokker E.IV:** it rolls by twisting the wings, not with ailerons. The stick gets no more roll
+  as you go faster, so do not rely on it in a dive.
+- **Landing:** hold off a few feet up with a little power, touch down on the wheels and skid
+  together, close the throttle and keep the stick right back until you stop.
+- **Instruments:** as the real aircraft, so sparse. The Nieuport has no airspeed indicator (use the HUD);
+  the E.IV's is out on the left wing and its fuel gauge is between the guns.

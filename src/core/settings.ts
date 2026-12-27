@@ -2,7 +2,7 @@
 // Stored as JSON under one key; anything missing or invalid falls back to its default, so an
 // old or hand-edited save can never break the sim.
 
-import type { AircraftId } from '../aircraft';
+import { AIRCRAFT_IDS, type AircraftId } from '../aircraft';
 import type { TurbulenceLevel } from '../physics/windPresets';
 import type { GraphicsSetting } from '../ui/quality';
 import { START_FIELDS, type StartField } from '../world/startPositions';
@@ -55,7 +55,6 @@ export const DEFAULT_SETTINGS: Settings = {
   controls: { keyboardFlight: true, mouseStick: false, autoRudder: false },
 };
 
-const AIRCRAFT_IDS: AircraftId[] = ['airbike103', 'decathlon8kcab', 'bensenB8M'];
 const TURBULENCE: TurbulenceLevel[] = ['none', 'light', 'moderate', 'severe'];
 /** Allowed range of each number setting (the menu uses the same limits). */
 export const SETTING_LIMITS = {

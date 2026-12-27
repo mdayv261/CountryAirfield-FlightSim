@@ -126,7 +126,9 @@ export class Hud {
       if (r.chtC !== null) {
         const cht = units.temperature(r.chtC, this.units);
         const egt = units.temperature(r.egtC ?? 0, this.units);
-        lines.push(`CHT  ${pad(cht.value, 4)} ${cht.unit}   EGT ${pad(egt.value, 4)} ${egt.unit}`);
+        // A water-cooled engine's gauge reads its coolant.
+        const name = ac.data.engine?.temps?.coolant === 'water' ? 'H2O' : 'CHT';
+        lines.push(`${name}  ${pad(cht.value, 4)} ${cht.unit}   EGT ${pad(egt.value, 4)} ${egt.unit}`);
       }
       // Slip ball as text, like the inclinometer: the ball sits where apparent gravity points.
       const ballPos = Math.round(Math.max(-3, Math.min(3, r.slipDeg / 3)));

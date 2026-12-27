@@ -19,6 +19,8 @@
 //   Control deflections are positive in the direction that makes a positive moment
 //   (elevator: stick back; aileron: stick right; rudder: right pedal).
 
+import { vintageProblems, type VintageData } from './vintageSchema';
+
 export type AircraftType = 'fixedWing' | 'gyroplane';
 export type PropLayout = 'tractor' | 'pusher';
 export type GearLayout = 'tricycle' | 'taildragger';
@@ -76,6 +78,11 @@ export interface GearLeg {
   /** Wheel has a brake. */
   brake?: boolean;
   tyreRadius_m?: number;
+  /**
+   * A steered tailskid: a shoe that drags instead of rolling. Friction coefficient along its
+   * own direction (never more than the surface offers); it still digs in sideways like a tyre.
+   */
+  slidingFriction?: number;
 }
 
 export interface GearData {
@@ -117,6 +124,13 @@ export interface Targets {
   climb_mps?: number;
   takeoffRoll_m?: number;
   landingRoll_m?: number;
+  /** Height at which maxSpeed_mps was measured, m (absent or 0 = sea level). */
+  maxSpeedAltitude_m?: number;
+  /** A measured time to height from the ground, for aircraft with no published climb rate. */
+  climbToHeight_m?: number;
+  climbToTime_s?: number;
+  /** Weight the figures were measured at, kg, where it is not the maximum. */
+  testMass_kg?: number;
 }
 
 /**
@@ -141,7 +155,7 @@ export interface AeroData {
    * rudder sit in the wake of the stalled wing and tailplane and lose much of their bite.
    */
   rudderFactor?: number[];
-  /** Span efficiency for the induced-drag part, used for ground effect. */
+  /** Span efficiency for the induced-drag part, used for ground effect (multiplanes can exceed 1). */
   oswald: number;
   CLq: number;
   CLde: number;
@@ -175,6 +189,18 @@ export interface AeroData {
    * axis, degrees. The tables are against the wing's angle, so alpha_wing = alpha_body + this.
    */
   wingIncidence_deg?: number;
+  /**
+   * Fixed rigging (wash-in, offset fin): constant roll and yaw coefficients that cancel the
+   * propeller's torque and slipstream swing at cruise, so the aircraft flies nearly straight
+   * hands off there. Off cruise the balance goes: they grow with airspeed, the torque does not.
+   */
+  rigRoll_Cl?: number;
+  rigYaw_Cn?: number;
+  /**
+   * Heavy lateral controls (wing warping): air loads on the control rise with V², the pilot's
+   * strength does not, so above this airspeed full travel shrinks as (this / V)².
+   */
+  rollForceSpeed_mps?: number;
 }
 
 /** Fixed-pitch or constant-speed propeller performance against advance ratio J = V / (n D). */
@@ -264,6 +290,8 @@ export interface EngineTempsData {
   egtIdle_C: number;
   egtFull_C: number;
   egtTimeConstant_s: number;
+  /** 'water': chtClimb_C is the coolant temperature, not a cylinder head's. */
+  coolant?: 'water';
 }
 
 /**
@@ -388,6 +416,14 @@ export interface GaugeData {
   white?: [number, number];
   /** 'dial' (needle, the default) or 'lcd' (digital readout, as wide as diameter_m). */
   style?: 'dial' | 'lcd' | 'photo';
+  /** Words on the dial in place of the usual ones. */
+  label?: string;
+}
+
+/** A gauge mounted by itself in the cockpit instead of on the panel, facing the pilot. */
+export interface FreeGaugeData extends GaugeData {
+  /** Centre of its face, body axes, m. */
+  position_m: [number, number, number];
 }
 
 /** The instrument panel (or pod): a flat face in the cockpit with its gauges. */
@@ -405,8 +441,10 @@ export interface PanelData {
   /** An open-cockpit pod stands on a post down to this airframe point (body axes, m). */
   postTo_m?: [number, number, number];
   /** A drawn cockpit behind the gauges (shaped, with see-through surrounds) instead of a plain box. */
-  art?: 'decathlon';
+  /** 'dialsOnly': just the dials, over a board modelled in 3D. */
+  art?: 'decathlon' | 'dialsOnly';
   gauges: GaugeData[];
+  freeGauges?: FreeGaugeData[];
 }
 
 /**
@@ -449,6 +487,8 @@ export interface AircraftData {
   id: string;
   name: string;
   type: AircraftType;
+  /** Fleet the aircraft belongs to in the menu (absent = the modern country airfield types). */
+  era?: 'ww1';
   propulsion: Propulsion;
   mass: MassData;
   geometry: Geometry;
@@ -463,6 +503,8 @@ export interface AircraftData {
   sound?: SoundData;
   limits: Limits;
   targets: Targets;
+  /** Shape, livery and cockpit layout of a First World War aircraft (models/ww1). */
+  vintage?: VintageData;
   /** Free-text provenance and assumptions; not used by the physics. */
   notes?: string[];
 }
@@ -522,6 +564,7 @@ export function validateAircraftData(raw: unknown): AircraftData {
   str(raw, '', 'id');
   str(raw, '', 'name');
   oneOf(raw, '', 'type', ['fixedWing', 'gyroplane']);
+  if (raw.era !== undefined) oneOf(raw, '', 'era', ['ww1']);
 
   const p = section('propulsion');
   oneOf(p, 'propulsion.', 'layout', ['tractor', 'pusher']);
@@ -570,6 +613,7 @@ export function validateAircraftData(raw: unknown): AircraftData {
       num(leg, path, 'travel_m', 0.005, 1);
       num(leg, path, 'steerMax_rad', 0, 1.6, false);
       num(leg, path, 'tyreRadius_m', 0.02, 1, false);
+      num(leg, path, 'slidingFriction', 0, 1, false);
       if (leg.brake !== undefined && typeof leg.brake !== 'boolean') problems.push(`${path}brake must be true or false`);
     });
   }
@@ -596,10 +640,13 @@ export function validateAircraftData(raw: unknown): AircraftData {
     for (const k of ['CLq', 'CLde', 'CYbeta', 'CYdr', 'Clbeta', 'Clp', 'Clr_perCL', 'Clda', 'Cm0', 'Cmalpha', 'Cmq', 'Cmde',
       'Cnbeta', 'Cnr', 'Cnp_perCL', 'Cndr', 'Cnda', 'CDcontrol'])
       num(a, 'aero.', k, -50, 50);
-    num(a, 'aero.', 'oswald', 0.3, 1);
+    num(a, 'aero.', 'oswald', 0.3, 1.5);
     for (const k of ['elevatorMax_deg', 'aileronMax_deg', 'rudderMax_deg']) num(a, 'aero.', k, 1, 60);
     num(a, 'aero.', 'tailSlipstream', 0, 1);
     num(a, 'aero.', 'wingIncidence_deg', -5, 10, false);
+    num(a, 'aero.', 'rigRoll_Cl', -0.05, 0.05, false);
+    num(a, 'aero.', 'rigYaw_Cn', -0.05, 0.05, false);
+    num(a, 'aero.', 'rollForceSpeed_mps', 5, 150, false);
   }
   if (raw.rotor !== undefined) {
     const r = section('rotor');
@@ -680,14 +727,15 @@ export function validateAircraftData(raw: unknown): AircraftData {
   if (raw.engine !== undefined) {
     const e = section('engine');
     num(e, 'engine.', 'strokes', 2, 4);
-    num(e, 'engine.', 'cylinders', 1, 12);
+    num(e, 'engine.', 'cylinders', 1, 18);
     numArray(e, 'engine.', 'rpm');
     ascending(e, 'engine.', 'rpm');
     numArray(e, 'engine.', 'powerFraction', Array.isArray(e.rpm) ? e.rpm.length : undefined);
     num(e, 'engine.', 'idleThrottle', 0, 0.5);
     num(e, 'engine.', 'idleRpm', 300, 3000);
     num(e, 'engine.', 'throttleLag_s', 0, 2);
-    num(e, 'engine.', 'inertia_kgm2', 0.001, 10);
+    // A rotary engine's whole crankcase and cylinders turn, so its inertia is tens of kg m².
+    num(e, 'engine.', 'inertia_kgm2', 0.001, 40);
     num(e, 'engine.', 'frictionTorque_Nm', 0, 200);
     num(e, 'engine.', 'frictionPerRpm_Nm', 0, 1);
     num(e, 'engine.', 'stallRpm', 100, 3000);
@@ -702,6 +750,7 @@ export function validateAircraftData(raw: unknown): AircraftData {
       num(t, 'engine.temps.', 'egtIdle_C', 50, 1000);
       num(t, 'engine.temps.', 'egtFull_C', 200, 1100);
       num(t, 'engine.temps.', 'egtTimeConstant_s', 0.1, 60);
+      if (t.coolant !== undefined) oneOf(t, 'engine.temps.', 'coolant', ['water']);
     }
   }
 
@@ -718,12 +767,16 @@ export function validateAircraftData(raw: unknown): AircraftData {
     if (post !== undefined && !(Array.isArray(post) && post.length === 3 && post.every((v) => typeof v === 'number' && Math.abs(v) <= 10)))
       problems.push('panel.postTo_m must be three numbers within ±10 m');
     str(pn, 'panel.', 'colour');
-    if (pn.art !== undefined) oneOf(pn, 'panel.', 'art', ['decathlon']);
-    if (!Array.isArray(pn.gauges)) problems.push('panel.gauges must be a list');
-    else
-      pn.gauges.forEach((gg: unknown, i: number) => {
-        const path = `panel.gauges[${i}].`;
+    if (pn.art !== undefined) oneOf(pn, 'panel.', 'art', ['decathlon', 'dialsOnly']);
+    const checkGauges = (list: unknown, name: string, free: boolean): void => {
+      if (!Array.isArray(list)) return void problems.push(`${name} must be a list`);
+      list.forEach((gg: unknown, i: number) => {
+        const path = `${name}[${i}].`;
         if (!isObj(gg)) return void problems.push(`${path} must be an object`);
+        const at = gg.position_m;
+        if (free && !(Array.isArray(at) && at.length === 3 && at.every((v) => typeof v === 'number' && Math.abs(v) <= 10)))
+          problems.push(`${path}position_m must be three numbers within ±10 m`);
+        if (gg.label !== undefined) str(gg, path, 'label');
         oneOf(gg, path, 'kind', GAUGE_KINDS);
         if (!pair(gg.at_m, 2)) problems.push(`${path}at_m must be [x, y] in metres`);
         num(gg, path, 'diameter_m', 0.03, 0.15);
@@ -732,6 +785,9 @@ export function validateAircraftData(raw: unknown): AircraftData {
         for (const k of ['green', 'yellow', 'white'])
           if (gg[k] !== undefined && !pair(gg[k], 100_000)) problems.push(`${path}${k} must be [from, to]`);
       });
+    };
+    checkGauges(pn.gauges, 'panel.gauges', false);
+    if (pn.freeGauges !== undefined) checkGauges(pn.freeGauges, 'panel.freeGauges', true);
   }
 
   if (raw.sound !== undefined) {
@@ -783,6 +839,12 @@ export function validateAircraftData(raw: unknown): AircraftData {
   num(t, 'targets.', 'climb_mps', 0.5, 30, false);
   num(t, 'targets.', 'takeoffRoll_m', 5, 2_000, false);
   num(t, 'targets.', 'landingRoll_m', 1, 2_000, false);
+  num(t, 'targets.', 'maxSpeedAltitude_m', 0, 10_000, false);
+  num(t, 'targets.', 'climbToHeight_m', 100, 10_000, false);
+  num(t, 'targets.', 'climbToTime_s', 10, 10_000, false);
+  num(t, 'targets.', 'testMass_kg', 10, 5_000, false);
+
+  if (raw.vintage !== undefined) problems.push(...vintageProblems(raw.vintage));
 
   if (problems.length > 0) throw new AircraftDataError(id, problems);
   return raw as unknown as AircraftData;

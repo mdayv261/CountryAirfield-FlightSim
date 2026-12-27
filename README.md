@@ -1,14 +1,17 @@
 # PAC Tyabb Flight Sim
 
-A browser flight simulator set at Tyabb aerodrome on the Mornington Peninsula, Victoria. Three
+A browser flight simulator set at Tyabb aerodrome on the Mornington Peninsula, Victoria. Nine
 aircraft, each with its own 6-degree-of-freedom flight model tuned to published figures:
 
 - **Air-Bike 103**: an open-cockpit ultralight with a Hirth F-33 single-cylinder two-stroke.
 - **Super Decathlon 8KCAB**: an aerobatic taildragger with a Lycoming AEIO-360 (180 hp) and a constant-speed propeller.
 - **Bensen B-8M gyroplane**: a single-seat gyro with a McCulloch 4318 flat-4 two-stroke and a free-spinning rotor.
+- **Six First World War scouts**, imported from the WW1 Dawn Patrol sim: Sopwith Camel F.1, SPAD S.XIII,
+  Nieuport 11, Fokker Dr.I, Albatros D.V and Fokker E.IV, each with its own livery and 3D cockpit.
+  Their guns are for show: there is no combat here.
 
-Everything is built in code: the low-poly scenery and aircraft are procedural, and the engine,
-wind and rotor sounds are synthesised live. No models, textures or audio files are loaded.
+Everything is built in code: the low-poly scenery and aircraft (and the cockpits' painted textures) are procedural, and the engine,
+wind and rotor sounds are synthesised live. No model, texture or audio files are loaded.
 
 **Play it online: <https://mdayv261.github.io/CountryAirfield-FlightSim/>** (desktop browser; keyboard, mouse or joystick).
 

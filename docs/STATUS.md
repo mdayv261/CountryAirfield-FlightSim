@@ -3,6 +3,20 @@
 **Current stage:** 10 – Polish and packaging (complete 2026-10-20: 60+ fps, production build runs from npm run preview). Stage 8 flight notes deferred by the user (2026-10-20): to be added to docs/FLIGHT_NOTES.md later and resolved then.
 **Next stage:** none planned (Stage 8 flight notes deferred by the user)
 
+## First World War aircraft (2026-12-27)
+- Six scouts imported from ../WW1-DawnPatrol: Sopwith Camel F.1, SPAD S.XIII, Nieuport 11, Fokker Dr.I, Albatros D.V, Fokker E.IV.
+  Data in `src/aircraft/<name>.json` (sources in each file's notes), models and 3D cockpits in `src/aircraft/models/ww1`.
+  Menu (Esc) or Tab. Merged meshes keep them as cheap to draw as the other aircraft.
+- Physics added: gyroscopic rotary engines (engine inertia), wing warping that weakens with speed (E.IV), tailskid sliding friction,
+  rigging trim. Tests: `tests/ww1Performance.test.ts`, `tests/ww1Models.test.ts`.
+- Measured / documented, all within 10 %: top speed Camel 102/102 kt, SPAD 114/115, Nieuport 88/87, Dr.I 100/100, Albatros 94/93,
+  E.IV 87/86; time to height 371/360 s, 371/390, 482/510, 187/174, 242/240, 181/180.
+- Render cost, CPU and GPU, 1280x760 in the built-in browser: 6.5–8.9 ms for the six, 7.6–8.8 ms for the first three aircraft.
+  Live frame rate not measured (the browser pane was throttled in the background).
+- Known: guns are visual only; stall speeds are estimates; landing rolls 239–330 m on grass have no measured figure to compare with;
+  the first look inside each cockpit pauses briefly while its textures are painted. AI traffic still uses the first three types.
+- Next: fly each one with the joystick and note anything that feels wrong.
+
 ## Tyabb airfield (2026-12-26)
 - The fictional field is replaced by Tyabb (YTYA); see CLAUDE.md "Airfield". The Stage 2 world notes below are history.
 - Sealed width 10 m with 3 m crushed rock shoulders (Peninsula Aero Club 2025 works notice; Shire plan 2017); was 20 m.

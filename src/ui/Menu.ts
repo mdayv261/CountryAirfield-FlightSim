@@ -1,6 +1,6 @@
 import { START_FIELDS } from '../world/startPositions';
 import type { ActionId } from '../input/bindings';
-import { AIRCRAFT, type AircraftId } from '../aircraft';
+import { AIRCRAFT, MODERN_IDS, WW1_IDS, type AircraftId } from '../aircraft';
 import { SETTING_LIMITS, START_POSITIONS, type Settings } from '../core/settings';
 import { WIND_PRESETS, type TurbulenceLevel } from '../physics/windPresets';
 
@@ -94,7 +94,8 @@ export class Menu {
 
   private render(): void {
     const s = this.settings;
-    const ids = Object.keys(AIRCRAFT) as AircraftId[];
+    const aircraftList = (ids: readonly AircraftId[]) =>
+      ids.map((id) => `<label class="check"><input type="radio" name="ac" value="${id}"${s.aircraft === id ? ' checked' : ''}> ${AIRCRAFT[id].name}</label>`).join('');
     const opt = (v: string, label: string, sel: boolean) => `<option value="${v}"${sel ? ' selected' : ''}>${label}</option>`;
     const range = (id: string, [lo, hi]: readonly [number, number], step: number, v: number) =>
       `<input type="range" id="${id}" min="${lo}" max="${hi}" step="${step}" value="${v}">`;
@@ -106,7 +107,9 @@ export class Menu {
         <div class="sub">Settings are saved in this browser. Esc closes the menu.</div>
         <div class="grid">
           <fieldset><legend>Aircraft</legend>
-            ${ids.map((id) => `<label class="check"><input type="radio" name="ac" value="${id}"${s.aircraft === id ? ' checked' : ''}> ${AIRCRAFT[id].name}</label>`).join('')}
+            ${aircraftList(MODERN_IDS)}
+            <div class="note">First World War</div>
+            ${aircraftList(WW1_IDS)}
           </fieldset>
           <fieldset><legend>Start position</legend>
             <label>Airfield <select id="field">${START_FIELDS.map((f) => opt(f, f, s.field === f)).join('')}</select></label>

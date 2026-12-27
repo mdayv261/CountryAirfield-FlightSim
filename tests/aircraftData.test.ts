@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIRCRAFT } from '../src/aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, WW1_IDS } from '../src/aircraft';
 import { AircraftDataError, validateAircraftData } from '../src/aircraft/schema';
 import { fpmToMps, hpToW, ktToMps } from '../src/core/units';
 
@@ -9,8 +9,11 @@ const close = (actual: number | undefined, expected: number) =>
   expect(actual! / expected).toBeCloseTo(1, 3);
 
 describe('aircraft data files', () => {
-  it('loads and validates all three aircraft', () => {
-    expect(Object.keys(AIRCRAFT).sort()).toEqual(['airbike103', 'bensenB8M', 'decathlon8kcab']);
+  it('loads and validates every aircraft, in the order the menu and Tab key use', () => {
+    expect(Object.keys(AIRCRAFT)).toEqual([...AIRCRAFT_IDS]);
+    expect(AIRCRAFT_IDS.slice(0, 3)).toEqual(['airbike103', 'decathlon8kcab', 'bensenB8M']);
+    expect(WW1_IDS).toHaveLength(6);
+    for (const id of WW1_IDS) expect(AIRCRAFT[id].era).toBe('ww1');
     for (const [key, a] of Object.entries(AIRCRAFT)) expect(a.id).toBe(key);
   });
 

@@ -206,6 +206,8 @@ export class GearSet {
 
       const surface = ground.surfaceAt(this.cw.x, this.cw.z);
       const props = SURFACES[surface];
+      // A steered tailskid drags along its own direction instead of rolling.
+      const rolling = leg.slidingFriction !== undefined ? Math.min(leg.slidingFriction, props.mu) : props.rolling;
 
       // Velocity of the contact patch along the ground plane.
       this.vt.copy(this.vp).addScaledVector(n, -vn);
@@ -215,7 +217,7 @@ export class GearSet {
       let slipSpeed = 0;
       // Ground point under the contact.
       this.patch.copy(this.cw).addScaledVector(n, penetration);
-      const stuck = this.staticFriction(i, leg.kind, body, r, n, N, props.mu, props.rolling, leg.brake ? this.brakeFor(r.x, controls) : 0, controls);
+      const stuck = this.staticFriction(i, leg.kind, body, r, n, N, props.mu, rolling, leg.brake ? this.brakeFor(r.x, controls) : 0, controls);
       if (stuck) {
         this.f.add(this.fs);
         rollingSpeed = 0;
@@ -242,7 +244,7 @@ export class GearSet {
         slipSpeed = vside;
 
         const brake = leg.brake ? this.brakeFor(r.x, controls) : 0;
-        const rollingMu = props.rolling + brake * props.mu;
+        const rollingMu = rolling + brake * props.mu;
         const vsRoll = this.smoothing(body, r, this.fwd, rollingMu * N, dt);
         const vsSide = this.smoothing(body, r, this.side, props.mu * N, dt);
         let fRoll = -rollingMu * N * clamp1(vr / vsRoll);

@@ -1,0 +1,280 @@
+{
+  "id": "nieuport11",
+  "name": "Nieuport 11",
+  "type": "fixedWing",
+  "era": "ww1",
+  "propulsion": {
+    "layout": "tractor",
+    "engineName": "Le Rhône 9C",
+    "ratedPowerW": 59660,
+    "ratedRpm": 1200,
+    "reductionRatio": 1,
+    "propDiameter_m": 2.4,
+    "constantSpeedProp": false
+  },
+  "mass": {
+    "emptyKg": 342,
+    "maxKg": 480,
+    "pilotKg": 90,
+    "fuelCapacityL": 66.6,
+    "fuelDensityKgPerL": 0.72
+  },
+  "geometry": {"span_m": 7.52, "wingArea_m2": 13.3, "chord_m": 1.7686},
+  "gear": {
+    "layout": "taildragger",
+    "brakes": false,
+    "legs": [
+      {
+        "name": "left main",
+        "kind": "wheel",
+        "position_m": [-0.8, -1.45, -0.4512],
+        "spring_N_per_m": 22550,
+        "damper_Ns_per_m": 1230,
+        "travel_m": 0.16,
+        "tyreRadius_m": 0.33
+      },
+      {
+        "name": "right main",
+        "kind": "wheel",
+        "position_m": [0.8, -1.45, -0.4512],
+        "spring_N_per_m": 22550,
+        "damper_Ns_per_m": 1230,
+        "travel_m": 0.16,
+        "tyreRadius_m": 0.33
+      },
+      {
+        "name": "tailskid",
+        "kind": "wheel",
+        "position_m": [0, -0.6825, 3.497],
+        "spring_N_per_m": 14740,
+        "damper_Ns_per_m": 659,
+        "travel_m": 0.1,
+        "steerMax_rad": 0.26,
+        "slidingFriction": 0.4,
+        "tyreRadius_m": 0.04
+      },
+      {
+        "name": "left wingtip",
+        "kind": "skid",
+        "position_m": [-3.2, 0.08627, -0.1],
+        "spring_N_per_m": 100000,
+        "damper_Ns_per_m": 3000,
+        "travel_m": 0.05
+      },
+      {
+        "name": "right wingtip",
+        "kind": "skid",
+        "position_m": [3.2, 0.08627, -0.1],
+        "spring_N_per_m": 100000,
+        "damper_Ns_per_m": 3000,
+        "travel_m": 0.05
+      },
+      {
+        "name": "nose",
+        "kind": "skid",
+        "position_m": [0, -0.75, -2.03],
+        "spring_N_per_m": 100000,
+        "damper_Ns_per_m": 3000,
+        "travel_m": 0.05
+      }
+    ]
+  },
+  "inertia": {
+    "roll_kgm2": 1697,
+    "pitch_kgm2": 1374,
+    "yaw_kgm2": 3071,
+    "rollYaw_kgm2": 0
+  },
+  "aero": {
+    "alpha_deg": [-180, -150, -120, -90, -60, -45, -36, -32, -29, -27, -26, -25, -24, -23, -22, -20, -18, -15, -12, -9, -6, -4, -2, 0, 2, 4, 6, 8, 10, 12, 14, 16, 17, 18, 19, 20, 21, 23, 26, 30, 45, 60, 90, 120, 150, 180],
+    "CL": [2.449e-16, 0.866, 0.866, -1.225e-16, -0.866, -1, -0.9511, -0.9015, -0.8923, -1.029, -1.166, -1.277, -1.315, -1.295, -1.246, -1.122, -0.9912, -0.7931, -0.5948, -0.3965, -0.1983, -0.06609, 0.06609, 0.1983, 0.3305, 0.4626, 0.5948, 0.727, 0.8592, 0.9912, 1.122, 1.243, 1.288, 1.297, 1.239, 1.096, 0.9283, 0.7702, 0.791, 0.8661, 1, 0.866, 1.225e-16, -0.866, -0.866, -2.449e-16],
+    "CD": [0.0488, 0.5438, 1.534, 2.029, 1.534, 1.039, 0.7329, 0.6042, 0.5036, 0.4036, 0.3369, 0.2767, 0.2349, 0.208, 0.1888, 0.1592, 0.1346, 0.1037, 0.07967, 0.06252, 0.05223, 0.04918, 0.04918, 0.05223, 0.05833, 0.06747, 0.07967, 0.09491, 0.1132, 0.1345, 0.1589, 0.1866, 0.202, 0.2192, 0.2398, 0.2649, 0.2933, 0.3488, 0.4291, 0.5438, 1.039, 1.534, 2.029, 1.534, 0.5438, 0.0488],
+    "CmExtra": [2.45e-17, 0.1, 0.173, 0.2, 0.173, 0.141, 0.118, 0.106, 0.092, 0.0651, 0.0424, 0.0217, 0.00919, 0.00351, 0.00128, 0.000161, 0.0000198, 8.34e-7, 3.36e-8, 1.27e-9, 4.26e-11, 3.86e-12, 1.93e-12, 0, -1.04e-10, -1.53e-9, -1.69e-8, -1.65e-7, -0.00000152, -0.0000133, -0.000114, -0.000939, -0.00262, -0.00698, -0.0167, -0.0331, -0.0514, -0.0742, -0.0874, -0.1, -0.141, -0.173, -0.2, -0.173, -0.1, -2.45e-17],
+    "rollDampingFactor": [0.8, 0.8, 0.8, 0.7, 0.06, -0.54, -0.9, -1, -0.9, -0.633, -0.5, 0, 0.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.5, 0, -0.5, -0.633, -0.9, -1, -0.9, -0.3, 0.3, 0.8, 0.8, 0.8, 0.8],
+    "yawDampingFactor": [0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.701, 0.715, 0.785, 0.855, 0.923, 0.966, 0.987, 0.995, 0.999, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.999, 0.995, 0.987, 0.966, 0.923, 0.855, 0.785, 0.715, 0.701, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7],
+    "oswald": 0.8581,
+    "CLq": 0,
+    "CLde": 0,
+    "CYbeta": -0.35,
+    "CYdr": 0,
+    "Clbeta": -0.07,
+    "Clp": -0.4,
+    "Clr_perCL": 0.25,
+    "Clda": 0.2,
+    "Cm0": 0.0124,
+    "Cmalpha": -0.1893,
+    "Cmq": -8,
+    "Cmde": 1.2,
+    "Cnbeta": 0.08,
+    "Cnr": -0.12,
+    "Cnp_perCL": 0,
+    "Cndr": 0.08,
+    "Cnda": -0.02,
+    "CDcontrol": 0.02,
+    "elevatorMax_deg": 25,
+    "aileronMax_deg": 20,
+    "rudderMax_deg": 25,
+    "tailSlipstream": 0.5,
+    "wingIncidence_deg": 0,
+    "rigRoll_Cl": 0.00299,
+    "rigYaw_Cn": 0.00136
+  },
+  "propeller": {
+    "pitch_m": 2.91,
+    "position_m": [0, 0, -2.08],
+    "J": [0, 0.2045, 0.4091, 0.6136, 0.7159, 0.8182, 0.9205, 1.023, 1.125, 1.227, 1.33, 1.534],
+    "CT": [0.1694, 0.1694, 0.143, 0.1132, 0.09841, 0.08289, 0.06581, 0.04195, 0.01801, -0.005404, -0.02972, -0.08106],
+    "CP": [0.1013, 0.1013, 0.09967, 0.09525, 0.09138, 0.08585, 0.07811, 0.06264, 0.04145, 0.01842, -0.004606, -0.05527],
+    "inertia_kgm2": 2.18,
+    "rotation": "clockwise",
+    "pFactor": 0.4,
+    "swirlYawCn": 0.00944
+  },
+  "engine": {
+    "strokes": 4,
+    "cylinders": 9,
+    "rpm": [0, 240, 480, 720, 960, 1080, 1200, 1320, 1440],
+    "powerFraction": [0, 0.15, 0.38, 0.618, 0.832, 0.918, 1, 1.034, 0.984],
+    "idleThrottle": 0.201,
+    "idleRpm": 360,
+    "throttleLag_s": 0.2,
+    "inertia_kgm2": 11.8,
+    "frictionTorque_Nm": 23.7,
+    "frictionPerRpm_Nm": 0.0198,
+    "stallRpm": 162,
+    "bsfc_kgPerkWh": 0.4,
+    "driveEfficiency": 1
+  },
+  "panel": {
+    "position_m": [0, 0.3554, 0.2815],
+    "size_m": [0.39, 0.2],
+    "tilt_deg": 5.73,
+    "colour": "#8a5a30",
+    "lookDown_deg": 8,
+    "art": "dialsOnly",
+    "gauges": [
+      {"kind": "tacho", "at_m": [-0.068, 0], "diameter_m": 0.108, "max": 1800, "redline": 1300},
+      {"kind": "altimeter", "at_m": [0.0748, 0], "diameter_m": 0.09},
+      {"kind": "fuel", "at_m": [0.1428, -0.0375], "diameter_m": 0.042, "max": 70}
+    ]
+  },
+  "sound": {
+    "engine": {
+      "harmonics": [1, 0.75, 0.6, 0.45, 0.35, 0.28, 0.2, 0.15, 0.1, 0.07],
+      "loudness": 0.9,
+      "noise": 0.4,
+      "noiseBandHz": [300, 900],
+      "pulse": 0.5,
+      "brightnessHz": [700, 2600],
+      "throb": 0.3
+    },
+    "prop": {
+      "level": 0.45,
+      "blades": 2
+    },
+    "cockpit": "open"
+  },
+  "limits": {
+    "vne_mps": 61,
+    "gMax": 4,
+    "gMin": -2,
+    "invertedSystems": false
+  },
+  "targets": {
+    "stall_mps": 21.083,
+    "maxSpeed_mps": 45,
+    "maxSpeedAltitude_m": 2000,
+    "climbToHeight_m": 2000,
+    "climbToTime_s": 510
+  },
+  "vintage": {
+    "length_m": 5.64,
+    "height_m": 2.4,
+    "wingStack": [
+      {"span": 7.52, "height": 1.1},
+      {"span": 6.4, "height": 0}
+    ],
+    "eye_m": [-0.65, 0.65, 0],
+    "shape": {
+      "chord": 1.2,
+      "lowerChord": 0.7,
+      "stagger": 0.6,
+      "lowerDihedral": 0.1047,
+      "tailSpan": 3.25,
+      "tailChord": 0.45,
+      "finHeight": 0.8,
+      "fuselageDepth": 0.8,
+      "fuselageWidth": 0.62,
+      "cowlingDiameter": 1
+    },
+    "guns": {
+      "type": "lewis",
+      "muzzles_m": [
+        [1.4, 1.3, 0]
+      ]
+    },
+    "propChord_m": 0.15,
+    "cockpit": {
+      "opening": {
+        "back": -1.05,
+        "front": -0.27,
+        "halfWidth": 0.26,
+        "rimY": 0.37,
+        "rimFrontY": 0.41,
+        "rimRadius": 0.018
+      },
+      "floorY": -0.2,
+      "decking": {
+        "to": 1.3,
+        "halfWidth": 0.31,
+        "hump": null
+      },
+      "panel": {
+        "x": -0.27,
+        "topY": 0.43,
+        "tilt": 0.1
+      },
+      "crashPad": false,
+      "breechX": -0.2,
+      "windscreen": {"kind": "small", "x": -0.02, "halfWidth": 0.12, "baseY": 0.43, "height": 0.09},
+      "sight": {
+        "ringX": 0.2,
+        "beadX": 1.2
+      },
+      "stick": {
+        "x": -0.42
+      },
+      "throttle": {
+        "x": -0.62,
+        "z": -0.225,
+        "y": 0.27
+      },
+      "fittings": [],
+      "style": {
+        "leather": "#6e4428",
+        "walls": "linen",
+        "wallColour": "#cbb98e",
+        "frame": "wood",
+        "decking": "#b4b9be",
+        "deckingPattern": "paint",
+        "bezel": "#b4b4b0",
+        "plywood": ["#a8743e", "#6e4626"]
+      }
+    }
+  },
+  "notes": [
+    "Imported from the WW1 Dawn Patrol sim (src/aircraft/nieuport11.js, 27 Dec 2026). Sources and confidence for each figure are in that project's docs/AIRCRAFT_DATA.md.",
+    "Performance targets: Davilla and Soltan (162 km/h at 2,000 m; 2,000 m in 8.5 min). The stall target is derived from an estimated CLmax of 1.3; no measured stall speed is known.",
+    "emptyKg is the loaded weight less a 90 kg pilot and full fuel, so it includes the guns, ammunition and oil.",
+    "Aero: lift and drag tables sampled from the Dawn Patrol wing model (Prandtl multiplane induced drag, smooth stall to flat-plate flow); oswald is the span efficiency including the multiplane gain, so it can exceed 0.9.",
+    "Roll damping past the stall follows the Super Decathlon table, moved to this wing's stall angle.",
+    "Propeller: wooden, fixed pitch; efficiency from Durand and Lesley, NACA Report 30 (1919), scaled so the engine turns its rated rpm at top speed. How much it slows the engine at low speed is an estimate tuned to the sourced climb.",
+    "Rotary engine: the cylinders turn with the propeller, so inertia_kgm2 is large; its gyroscopic pull swings the nose in quick turns.",
+    "rigRoll_Cl and rigYaw_Cn: the airframe rigged to cancel 80 % of the propeller's torque and slipstream swing at cruise.",
+    "Tailskid: a sliding shoe (friction 0.4), given 15 degrees of steering with the rudder as a handling aid; no brakes.",
+    "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
+    "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
+    "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",
+    "No source describes the instruments; as in Dawn Patrol there is no airspeed indicator on the panel (use the HUD)."
+  ]
+}

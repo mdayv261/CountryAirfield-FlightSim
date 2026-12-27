@@ -1,7 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { AircraftId } from '../src/aircraft';
-import { flightTest, passes, reportTable, TOLERANCE, withinTolerance, type FlightTestRow } from './flightTest/programme';
+import { flightTest, passes, reportTable, TOLERANCE, withinTolerance, type FlightTestRow, type AircraftId } from './flightTest/programme';
 
 // Stage 8 automated test pilot: flies all three aircraft through the CLAUDE.md test
 // points, prints the results table and writes it to docs/FLIGHT_TEST_REPORT.md.

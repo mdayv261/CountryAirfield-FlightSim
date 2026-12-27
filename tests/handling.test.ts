@@ -1,13 +1,13 @@
 import { trimDegrees, trimText } from '../src/ui/trimText';
 import { describe, expect, it } from 'vitest';
-import { AIRCRAFT, type AircraftId } from '../src/aircraft';
+import { AIRCRAFT } from '../src/aircraft';
 import { GRAVITY } from '../src/core/constants';
 import { mpsToKt } from '../src/core/units';
 import type { Gyroplane } from '../src/physics/Gyroplane';
 import { trimmedPitch } from '../src/physics/PoweredAircraft';
 import { WindModel } from '../src/physics/wind';
 import { RUNWAYS } from './helpers/referenceStrips';
-import { FLIGHT_ROTOR, landingGyro, TECHNIQUE } from './flightTest/programme';
+import { FLIGHT_ROTOR, landingGyro, TECHNIQUE, type AircraftId } from './flightTest/programme';
 import { flyCircuit } from './helpers/circuit';
 import { prerotate, takeOff } from './helpers/gyroPilot';
 import { oneMinusCos, ScriptedWind } from './helpers/scriptedWind';

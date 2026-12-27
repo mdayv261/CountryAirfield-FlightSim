@@ -104,6 +104,9 @@ export abstract class AircraftModel {
     this.wingIncidence = ((aircraft.data.aero?.wingIncidence_deg ?? 0) * Math.PI) / 180;
   }
 
+  /** Called when the view changes between outside and the cockpit, for models that differ. */
+  setExternal(_outside: boolean): void {}
+
   /** Extra per-frame animation for subclasses (a gyro's rotor, its rudder). */
   protected animate(_frameDt: number): void {}
 

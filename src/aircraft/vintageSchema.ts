@@ -1,0 +1,113 @@
+// Shape, livery and cockpit layout of the First World War aircraft, imported from the
+// WW1 Dawn Patrol sim. Visual only: nothing here affects the flight.
+//
+// These numbers keep that project's axes, x forward, y up, z to the right (m from the centre of
+// gravity); models/ww1/Ww1Model.ts turns the finished model into this sim's body axes.
+
+/** A colour as '#rrggbb'. */
+export type HexColour = string;
+
+/** Outline proportions of the airframe, m and rad. */
+export interface VintageShape {
+  chord: number;
+  /** Chord of the lowest wing where it is narrower (a sesquiplane). */
+  lowerChord?: number;
+  /** How far each wing sits ahead of the one below. */
+  stagger: number;
+  /** Dihedral of the lowest wing, rad (the wings above are flat). */
+  lowerDihedral?: number;
+  /** Wing height above the wheels' contact, for a monoplane whose wing is not the highest part. */
+  wingHeight?: number;
+  tailSpan: number;
+  tailChord: number;
+  finHeight: number;
+  fuselageDepth: number;
+  fuselageWidth: number;
+  cowlingDiameter: number;
+}
+
+export interface VintageCockpit {
+  /** The opening: back and front edge, half width, padded rim; frontArch closes the rim across the front at that height. */
+  opening: { back: number; front: number; halfWidth: number; rimY: number; rimFrontY: number; rimRadius: number; frontArch?: number };
+  floorY: number;
+  /** Top of the fuselage ahead of the opening, with an optional hump over the gun breeches. */
+  decking: { to: number; halfWidth: number; hump: { height: number; halfWidth: number; fade?: [number, number] } | null };
+  /** Instrument board: position, height of its top edge, and lean forward (rad). */
+  panel: { x: number; topY: number; tilt: number };
+  crashPad?: boolean;
+  breechX: number;
+  gunPads?: boolean;
+  gunPosts?: { x: number; bottomY: number; barY: number; barHalfWidth: number };
+  windscreen: { kind: 'small'; x: number; halfWidth: number; baseY: number; height: number } | null;
+  sight: { kind?: undefined; ringX: number; beadX: number } | { kind: 'gunRings'; x: number; ringRadius: number };
+  deckFittings?: { boltStripX: number; fillerCap: [number, number]; rearFitting: number };
+  stick: { x: number };
+  throttle: { x: number; y: number; z: number };
+  /** In the cockpit view only, the upper wing's depth is drawn at this share (trailing edge kept). */
+  upperWingChord?: number;
+  /** Things on the board that are not dials: position from its centre (x right, y up). */
+  fittings: Array<{ kind: 'switches' | 'pulsator'; at_m: [number, number]; radius_m: number }>;
+  style: {
+    leather: HexColour;
+    walls: 'linen' | 'plywood';
+    wallColour: HexColour;
+    frame: 'wood' | 'tube';
+    frameColour?: HexColour;
+    decking: HexColour;
+    deckingPattern?: 'paint' | 'plywood' | 'linen';
+    deckingGloss?: boolean;
+    bezel: HexColour;
+    plywood: [HexColour, HexColour];
+  };
+}
+
+export interface VintageData {
+  length_m: number;
+  height_m: number;
+  /** Wings from the top down: span and height above the lowest, m. */
+  wingStack: Array<{ span: number; height: number }>;
+  /** The pilot's eye. */
+  eye_m: [number, number, number];
+  shape: VintageShape;
+  /** The guns, for show: they do not fire. */
+  guns: { type: 'vickers' | 'lmg0815' | 'lewis'; muzzles_m: Array<[number, number, number]> };
+  propChord_m: number;
+  cockpit: VintageCockpit;
+}
+
+type Rec = Record<string, unknown>;
+const isObj = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
+const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/** Problems in a `vintage` section, in words (empty when it is sound). */
+export function vintageProblems(raw: unknown): string[] {
+  if (!isObj(raw)) return ['vintage must be an object'];
+  const problems: string[] = [];
+  const need = (obj: unknown, path: string, keys: string[], lo: number, hi: number) => {
+    if (!isObj(obj)) return void problems.push(`${path} must be an object`);
+    for (const k of keys) {
+      const v = obj[k];
+      if (!finite(v) || v < lo || v > hi) problems.push(`${path}.${k} must be a number in ${lo}..${hi}`);
+    }
+  };
+  const triple = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((x) => finite(x) && Math.abs(x) <= 10);
+
+  need(raw, 'vintage', ['length_m', 'height_m', 'propChord_m'], 0.05, 20);
+  if (!triple(raw.eye_m)) problems.push('vintage.eye_m must be three numbers within ±10 m');
+  if (!Array.isArray(raw.wingStack) || raw.wingStack.length < 1 || raw.wingStack.length > 3) problems.push('vintage.wingStack must list one to three wings');
+  else raw.wingStack.forEach((w, i) => need(w, `vintage.wingStack[${i}]`, ['span', 'height'], 0, 20));
+  need(raw.shape, 'vintage.shape', ['chord', 'stagger', 'tailSpan', 'tailChord', 'finHeight', 'fuselageDepth', 'fuselageWidth', 'cowlingDiameter'], 0, 5);
+  const guns = isObj(raw.guns) ? raw.guns : {};
+  if (!['vickers', 'lmg0815', 'lewis'].includes(guns.type as string)) problems.push('vintage.guns.type must be vickers, lmg0815 or lewis');
+  if (!Array.isArray(guns.muzzles_m) || !guns.muzzles_m.every(triple)) problems.push('vintage.guns.muzzles_m must list [x, y, z] points');
+  const c = isObj(raw.cockpit) ? raw.cockpit : {};
+  need(c.opening, 'vintage.cockpit.opening', ['back', 'front', 'halfWidth', 'rimRadius'], -5, 5);
+  need(c.decking, 'vintage.cockpit.decking', ['to', 'halfWidth'], 0, 5);
+  need(c.panel, 'vintage.cockpit.panel', ['x', 'topY', 'tilt'], -5, 5);
+  need(c.throttle, 'vintage.cockpit.throttle', ['x', 'y', 'z'], -5, 5);
+  need(c.stick, 'vintage.cockpit.stick', ['x'], -5, 5);
+  need(c, 'vintage.cockpit', ['floorY', 'breechX'], -5, 5);
+  if (!Array.isArray(c.fittings)) problems.push('vintage.cockpit.fittings must be a list');
+  if (!isObj(c.style)) problems.push('vintage.cockpit.style must be an object');
+  return problems;
+}

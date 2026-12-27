@@ -141,7 +141,8 @@ describe('gauges agree with the HUD', () => {
   it('panel layout: flight instruments across the top, slip under the ASI, heading gauge left of it, engine gauges right', () => {
     const flight = ['asi', 'altimeter', 'vsi', 'attitude', 'gmeter'];
     // The Decathlon follows the owner's photograph instead (below).
-    for (const ac of Object.values(AIRCRAFT).filter((a) => a.id !== 'decathlon8kcab')) {
+    // The First World War panels keep their own period layouts.
+    for (const ac of Object.values(AIRCRAFT).filter((a) => a.id !== 'decathlon8kcab' && a.era !== 'ww1')) {
       const gs = ac.panel!.gauges;
       const at = (k: string) => gs.find((g) => g.kind === k)!.at_m;
       const top = at('asi')[1];

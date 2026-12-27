@@ -132,7 +132,9 @@ export class AeroModel {
     const q = input.omegaBody.x;
     const r = -input.omegaBody.y;
     const de = clamp(input.controls.elevator, -1, 1) * this.maxElevator;
-    const da = clamp(input.controls.aileron, -1, 1) * this.maxAileron;
+    // Wing warping: the pilot can only pull so hard, so above rollForceSpeed the travel shrinks.
+    const strength = d.rollForceSpeed_mps ? Math.min(1, (d.rollForceSpeed_mps / V) ** 2) : 1;
+    const da = clamp(input.controls.aileron, -1, 1) * this.maxAileron * strength;
     const dr = clamp(input.controls.rudder, -1, 1) * this.maxRudder;
     // Tail surfaces see the free stream plus part of the propeller slipstream.
     const tailRatio = 1 + (d.tailSlipstream * input.slipstreamPressure) / qbar;
@@ -149,15 +151,17 @@ export class AeroModel {
       d.CDcontrol * (de * de + da * da + dr * dr);
     const CY = d.CYbeta * Math.sin(beta) + d.CYdr * dr * rudderRatio;
 
+    // Rigging bias, with the sign of the flow so it is harmless flying backwards.
+    const attached = Math.cos(alpha) * Math.cos(beta);
     const ph = (p * this.span) / (2 * V);
     const qh = (q * this.chord) / (2 * V);
     const rh = (r * this.span) / (2 * V);
     const rollDamping = d.Clp * interp(this.alphaTable, d.rollDampingFactor, alpha);
-    const Cl = d.Clbeta * Math.sin(beta) + rollDamping * ph + d.Clr_perCL * CLbasic * rh + d.Clda * da;
+    const Cl = d.Clbeta * Math.sin(beta) + rollDamping * ph + d.Clr_perCL * CLbasic * rh + d.Clda * da + (d.rigRoll_Cl ?? 0) * attached;
     const Cm =
       d.Cm0 + d.Cmalpha * Math.sin(alpha) + interp(this.alphaTable, d.CmExtra, alpha) + d.Cmq * qh + d.Cmde * de * tailRatio;
     const yawDamping = d.Cnr * (d.yawDampingFactor ? interp(this.alphaTable, d.yawDampingFactor, alpha) : 1);
-    const Cn = d.Cnbeta * Math.sin(beta) + yawDamping * rh + d.Cnp_perCL * CLbasic * ph + d.Cndr * dr * rudderRatio + d.Cnda * da;
+    const Cn = d.Cnbeta * Math.sin(beta) + yawDamping * rh + d.Cnp_perCL * CLbasic * ph + d.Cndr * dr * rudderRatio + d.Cnda * da + (d.rigYaw_Cn ?? 0) * attached;
 
     // Force directions: drag against the motion, lift ⟂ motion in the plane of symmetry
     // (right wing × motion), side force completing the right-handed set.

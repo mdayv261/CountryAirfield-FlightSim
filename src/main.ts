@@ -18,7 +18,7 @@ import { GamepadInput } from './input/GamepadInput';
 import { MouseStick } from './input/MouseStick';
 import { Keyboard } from './input/keyboard';
 import { InputManager } from './input/InputManager';
-import { AIRCRAFT } from './aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, WW1_IDS, type AircraftId } from './aircraft';
 import { PhysicsWorld } from './physics/PhysicsWorld';
 import { surfaceAt } from './physics/surfaces';
 import { TestBlock } from './physics/testBlock';
@@ -29,6 +29,7 @@ import { FixedWingAircraft } from './physics/FixedWingAircraft';
 import { AirBikeModel } from './aircraft/models/airbike103Model';
 import { DecathlonModel } from './aircraft/models/decathlonModel';
 import { GyroModel } from './aircraft/models/gyroModel';
+import { Ww1Model } from './aircraft/models/ww1/Ww1Model';
 import { Gyroplane } from './physics/Gyroplane';
 import type { PoweredAircraft } from './physics/PoweredAircraft';
 import type { AircraftModel } from './aircraft/models/AircraftModel';
@@ -39,7 +40,6 @@ import { Panel } from './cockpit/Panel';
 import { Hud } from './ui/Hud';
 import { APRON_SPAWN, RUNWAYS, WINDSOCK } from './world/layout';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, START_POSITIONS, type StartPosition } from './core/settings';
-import type { AircraftId } from './aircraft';
 import { SoundSystem } from './audio/SoundSystem';
 import { outsideHearing } from './audio/soundModel';
 import { Menu, type MenuChange } from './ui/Menu';
@@ -145,7 +145,9 @@ const throwBlock = () => {
 };
 
 // The aircraft (Tab switches). Spawn points at both ends of 17/35 and 08/26 (keys 7, 8, 9, 0).
-const FLEET: Array<{ aircraft: PoweredAircraft; model: AircraftModel; panel?: Panel }> = [
+interface FleetMember { aircraft: PoweredAircraft; model: AircraftModel; panel?: Panel }
+// Same order as AIRCRAFT_IDS.
+const FLEET: FleetMember[] = [
   (() => {
     const ac = new FixedWingAircraft(AIRCRAFT.airbike103);
     return { aircraft: ac, model: new AirBikeModel(ac) };
@@ -158,14 +160,18 @@ const FLEET: Array<{ aircraft: PoweredAircraft; model: AircraftModel; panel?: Pa
     const ac = new Gyroplane(AIRCRAFT.bensenB8M);
     return { aircraft: ac, model: new GyroModel(ac) };
   })(),
+  ...WW1_IDS.map((id): FleetMember => {
+    const ac = new FixedWingAircraft(AIRCRAFT[id]);
+    return { aircraft: ac, model: new Ww1Model(ac) };
+  }),
 ];
 // Each aircraft's instrument panel rides in its model, in body axes.
 for (const f of FLEET) {
   if (!f.aircraft.data.panel) continue;
-  f.panel = new Panel(f.aircraft.data.panel);
+  f.panel = new Panel(f.aircraft.data.panel, f.model.eye);
   f.model.object.add(f.panel.object);
 }
-const FLEET_IDS: AircraftId[] = ['airbike103', 'decathlon8kcab', 'bensenB8M'];
+const FLEET_IDS: readonly AircraftId[] = AIRCRAFT_IDS;
 let fleetIndex = Math.max(0, FLEET_IDS.indexOf(settings.aircraft));
 let aircraft = FLEET[fleetIndex].aircraft;
 let aircraftModel = FLEET[fleetIndex].model;
@@ -188,15 +194,13 @@ const setView = (v: View) => {
 const traffic = new Traffic(groundAt, getAirfields());
 scene.add(traffic.object);
 const obstacles = new Obstacles([...world.footprints, ...world.houses, ...world.towers], treeSolids(world.trees), traffic.solids);
-/** The gyro is drawn larger from outside than in the cockpit. */
-const showOutside = (model: object, outside: boolean) => {
-  if (model instanceof GyroModel) model.setExternal(outside);
-};
 // Your own aircraft is crash-tested at life size, so its landing flare is unchanged.
 const hulls = FLEET.map((f) => {
-  showOutside(f.model, false);
+  // Only the gyro is drawn larger than life from outside.
+  const enlarged = f.model instanceof GyroModel;
+  if (enlarged) f.model.setExternal(false);
   const hull = sampleHull(f.model.object);
-  showOutside(f.model, true);
+  if (enlarged) f.model.setExternal(true);
   return hull;
 });
 const detectors = hulls.map((h) => new CrashDetector(h, groundAt, obstacles));
@@ -213,7 +217,7 @@ Object.assign(crashBanner.style, {
 container.appendChild(crashBanner);
 /** Break the aircraft where it is: it leaves the physics, and the wreck takes its place. */
 const crash = (reason: CrashReason) => {
-  showOutside(aircraftModel, true);
+  aircraftModel.setExternal(true);
   aircraftModel.update(1, 0);
   wreck = new Wreck(aircraftModel.object, aircraft.body.velocity, groundAt);
   scene.add(wreck.object);
@@ -477,7 +481,7 @@ const loop = new GameLoop({
     otherWreck?.update(loop.paused || menu.isOpen ? 0 : dt, physics.windAt(otherWreck.object.position, windAtAircraft));
     if (wreck) wreck.update(loop.paused || menu.isOpen ? 0 : dt, physics.windAt(wreck.object.position, windAtAircraft));
     else {
-      showOutside(aircraftModel, view !== 'cockpit');
+      aircraftModel.setExternal(view !== 'cockpit');
       aircraftModel.update(alpha, loop.paused ? 0 : dt);
     }
     if (view === 'free') freeCam.update(dt);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { PanelData } from '../aircraft/schema';
+import type { FreeGaugeData, PanelData } from '../aircraft/schema';
 import { drawDecathlonArt, LEVER_KNOBS, PHOTO } from './decathlonArt';
 import { drawGauge } from './gauges';
 import type { InstrumentReadings } from './instruments';
@@ -38,7 +38,11 @@ export class Panel {
   /** Push-pull knobs, moved by the lever each one stands for. */
   private knobs: Array<{ lever: 'throttle' | 'propLever'; head: THREE.Object3D; shaft: THREE.Object3D }> = [];
 
-  constructor(readonly data: PanelData) {
+  /** Gauges mounted by themselves, each with its own small canvas. */
+  private readonly free: Array<{ gauge: FreeGaugeData; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; texture: THREE.CanvasTexture }> = [];
+
+  /** @param eye the pilot's eye, body axes: gauges mounted by themselves are turned to face it. */
+  constructor(readonly data: PanelData, eye = new THREE.Vector3()) {
     const [w, h] = data.size_m;
     this.canvas = document.createElement('canvas');
     this.canvas.width = Math.round(w * PIXELS_PER_M);
@@ -64,6 +68,7 @@ export class Panel {
     mount.rotation.x = (-data.tilt_deg * Math.PI) / 180;
     mount.position.set(...data.position_m);
     this.object.add(mount);
+    for (const g of data.freeGauges ?? []) this.addFreeGauge(g, eye);
     if (data.postTo_m) {
       // A tube from under the pod down to the airframe (open cockpits).
       const top = new THREE.Vector3(data.position_m[0], data.position_m[1] - h / 2, data.position_m[2] - PANEL_DEPTH_M);
@@ -74,6 +79,18 @@ export class Panel {
       post.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(foot).normalize());
       this.object.add(post);
     }
+  }
+
+  private addFreeGauge(gauge: FreeGaugeData, eye: THREE.Vector3): void {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.round(gauge.diameter_m * PIXELS_PER_M);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.Mesh(new THREE.CircleGeometry(gauge.diameter_m / 2, 32), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+    face.position.set(...gauge.position_m);
+    face.lookAt(eye); // not yet in the model, so body axes are its world
+    this.object.add(face);
+    this.free.push({ gauge, canvas, ctx: canvas.getContext('2d')!, texture });
   }
 
   /** Solid knobs on shafts, sticking out of the panel towards the pilot. */
@@ -127,6 +144,8 @@ export class Panel {
     if (this.backdrop) {
       c.clearRect(0, 0, width, height);
       c.drawImage(this.backdrop, 0, 0);
+    } else if (this.data.art) {
+      c.clearRect(0, 0, width, height); // only the dials: the board behind is modelled
     } else {
       c.fillStyle = this.data.colour;
       c.fillRect(0, 0, width, height);
@@ -145,5 +164,10 @@ export class Panel {
       drawGauge(c, g, r, cx, cy, R);
     }
     this.texture.needsUpdate = true;
+    for (const f of this.free) {
+      const R = f.canvas.width / 2;
+      drawGauge(f.ctx, f.gauge, r, R, R, R);
+      f.texture.needsUpdate = true;
+    }
   }
 }

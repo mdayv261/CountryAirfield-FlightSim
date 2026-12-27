@@ -56,7 +56,7 @@ export function dialAngle(value: number, min: number, max: number, startDeg: num
 /** The scale (min, max, sweep) a gauge uses: the data file's values over the defaults. */
 export function dialScale(g: GaugeData) {
   const d = DIALS[g.kind] ?? { start: -150, end: 150, min: 0, max: 1, label: '' };
-  return { ...d, min: g.min ?? d.min, max: g.max ?? d.max };
+  return { ...d, min: g.min ?? d.min, max: g.max ?? d.max, label: g.label ?? d.label };
 }
 
 /** The value a gauge's main needle (or card, or ball) indicates, in its display units. */

@@ -1,4 +1,4 @@
-import { AIRCRAFT, type AircraftId } from '../../src/aircraft';
+import { AIRCRAFT, type MODERN_IDS } from '../../src/aircraft';
 import { mpsToFpm, mpsToKt } from '../../src/core/units';
 import type { Gyroplane } from '../../src/physics/Gyroplane';
 import type { PoweredAircraft } from '../../src/physics/PoweredAircraft';
@@ -11,6 +11,9 @@ import type { WindModel } from '../../src/physics/wind';
 // The automated test pilot: flies each aircraft through the CLAUDE.md test points and
 // reports measured against target. Conditions: ISA, calm, field elevation 50 ft, pilot
 // 90 kg, full fuel. Speeds indicated unless a row says TAS. Pass = within ±10 %.
+
+/** The aircraft with CLAUDE.md targets; the First World War types are in ww1Performance.test.ts. */
+export type AircraftId = (typeof MODERN_IDS)[number];
 
 export interface FlightTestRow {
   aircraft: string;

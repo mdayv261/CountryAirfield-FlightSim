@@ -143,7 +143,7 @@ export class GyroModel extends AircraftModel {
   }
 
   /** Enlarged when seen from outside; life size from the pilot's seat. The wheels stay put. */
-  setExternal(external: boolean): void {
+  override setExternal(external: boolean): void {
     const s = external ? GYRO_EXTERNAL_SCALE : 1;
     const wheelBottom = Math.min(...data.gear.legs.map((l) => l.position_m[1]));
     this.airframe.scale.setScalar(s);
