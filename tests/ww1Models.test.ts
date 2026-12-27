@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT, WW1_IDS } from '../src/aircraft';
 import { validateAircraftData } from '../src/aircraft/schema';
+import { createE4 } from '../src/aircraft/models/ww1/e4';
+import { wingPlan, ww1Aircraft } from '../src/aircraft/models/ww1/layout';
 import { Ww1Model } from '../src/aircraft/models/ww1/Ww1Model';
 import { FixedWingAircraft } from '../src/physics/FixedWingAircraft';
 import { sampleHull } from '../src/physics/crash';
@@ -102,6 +104,36 @@ describe.each(WW1_IDS)('%s model', (id) => {
     expect(sampleHull(model.object).length).toBeGreaterThan(80);
     const parts = breakApart(model.object);
     for (const p of ['left wing', 'right wing', 'tail', 'nose', 'fuselage']) expect(parts.has(p), p).toBe(true);
+  });
+});
+
+describe("the Fokker E.IV's wing", () => {
+  it('is two panels clear of the instrument board, with their ends buried in the fuselage', () => {
+    // The wing is near the top of the fuselage, where the sides curve in.
+    const ac = ww1Aircraft(AIRCRAFT.fokkerE4);
+    const built = createE4(ac);
+    built.group.updateMatrixWorld(true);
+    const wings: THREE.Mesh[] = [];
+    const body: THREE.Mesh[] = [];
+    built.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) (o.userData.part === 'wing' ? wings : body).push(o);
+    });
+    expect(wings).toHaveLength(1);
+    const pos = wings[0].geometry.getAttribute('position');
+    const points = Array.from({ length: pos.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i));
+    const root = Math.min(...points.map((p) => Math.abs(p.z)));
+    expect(root).toBeGreaterThan(AIRCRAFT.fokkerE4.panel!.gauges[0].diameter_m / 2 + 0.05);
+    const centreY = wingPlan(ac)[0].y;
+    for (const s of [-1, 1]) {
+      const under = points.filter((p) => Math.abs(p.z - s * root) < 1e-4 && p.y < centreY - 0.01);
+      expect(under.length).toBeGreaterThan(0);
+      for (const p of under) {
+        const skin = new THREE.Raycaster(new THREE.Vector3(p.x, 2, p.z), new THREE.Vector3(0, -1, 0))
+          .intersectObjects(body, false)
+          .find((h) => h.point.y < centreY + 0.05);
+        expect(skin!.point.y).toBeGreaterThan(p.y);
+      }
+    }
   });
 });
 
