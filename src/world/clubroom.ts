@@ -16,6 +16,9 @@ export interface Site { x: number; z: number; angle: number }
 
 const SIZE = { depth: CLUBHOUSE.plot.sizeX, length: CLUBHOUSE.plot.sizeZ };
 
+/** Height of the roof ridge above the ground, where the windsock pole stands. */
+export const RIDGE_HEIGHT = CLUBHOUSE.storeyHeight * CLUBHOUSE.storeys + CLUBHOUSE.roofRise;
+
 /** Add a clubroom. `place` moves it from the origin; its veranda then faces local -x. */
 export function addClubroomMesh(b: ColouredMeshBuilder, place: THREE.Matrix4): void {
   const c = CLUBHOUSE;
@@ -68,22 +71,23 @@ function facingRunway(strips: Point[][], x: number, z: number): number {
   return best.angle;
 }
 
-/** Mike's choice: these mapped buildings are the clubrooms (a point inside each). */
-const CLUB_BUILDINGS: Record<string, Point> = {
-  Moorabbin: [-7846, -32134], // just north of the control tower
+/** Mike's choice: the clubroom takes the place of these mapped buildings (a point inside each). */
+const CLUB_BUILDINGS: Record<string, Point[]> = {
+  Moorabbin: [[-7846, -32134]], // just north of the control tower
+  'Riddells Creek': [[-41039, -87108], [-41036, -87148]], // the two blocks become one
 };
 
-/** Swap a chosen mapped building for the clubroom; other fields are returned unchanged. */
+/** Swap chosen mapped buildings for one clubroom; other fields are returned unchanged. */
 export function replaceWithClubroom(f: RegionAirfield): RegionAirfield {
-  const at = CLUB_BUILDINGS[f.name];
-  const old = at && f.buildings.find((b) => toPolygon(at, b.outline) === 0);
-  if (!old) return f;
-  const xs = old.outline.map((p) => p[0]);
-  const zs = old.outline.map((p) => p[1]);
+  const old = (CLUB_BUILDINGS[f.name] ?? []).flatMap((at) => f.buildings.filter((b) => toPolygon(at, b.outline) === 0));
+  if (!old.length) return f;
+  const points = old.flatMap((b) => b.outline);
+  const xs = points.map((p) => p[0]);
+  const zs = points.map((p) => p[1]);
   const x = (Math.min(...xs) + Math.max(...xs)) / 2;
   const z = (Math.min(...zs) + Math.max(...zs)) / 2;
   const angle = facingRunway(f.runways.map((r): Point[] => [r.line[0], r.line[r.line.length - 1]]), x, z);
-  return { ...f, buildings: f.buildings.filter((b) => b !== old), clubroom: { x, z, angle } };
+  return { ...f, buildings: f.buildings.filter((b) => !old.includes(b)), clubroom: { x, z, angle } };
 }
 
 /** The nearest clear ground to your starting hangar, with the veranda facing the runway. */

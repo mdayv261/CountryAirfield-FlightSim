@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createAirfield } from './airfield';
 import { createBuildings, type Footprint } from './buildings';
 import { createClouds, type Clouds } from './clouds';
-import { SKY } from './layout';
+import { CLUBHOUSE, WINDSOCK, SKY } from './layout';
 import { getRegion } from './region';
 import { createLabels, type Labels } from './landmarks';
 import { createTowns, type Towns } from './towns';
@@ -13,6 +13,8 @@ import { sunLight, sunPosition } from './sun';
 import { createDamWater, createRegionTerrain, createSkirt, createTerrainMesh, Heightfield } from './terrain';
 import { createVegetation, generateTrees, type Tree } from './vegetation';
 import { Windsock } from './windsock';
+import { RIDGE_HEIGHT } from './clubroom';
+import { FIELD_ELEVATION_M } from '../core/constants';
 
 // Builds the whole world: terrain, airfield, buildings, trees, sky and clouds.
 // Axes: +X east, +Y up, +Z south (so north is -Z). Field level is y = 0.
@@ -99,6 +101,15 @@ export function createScene(aspect: number, hour: number): WorldScene {
       const z = (a[1] + b[1]) / 2 + ((b[0] - a[0]) / len) * off;
       windsocks.push(new Windsock(new THREE.Vector3(x, getRegion()!.height(x, z), z)));
     }
+  }
+  // And one on a short pole on every clubroom roof.
+  const clubrooms = [
+    { x: CLUBHOUSE.plot.cx, ground: 0, z: CLUBHOUSE.plot.cz },
+    ...(getRegion() ? getAirfields() : []).flatMap((f) => (f.clubroom
+      ? [{ x: f.clubroom.x, ground: f.elevation - FIELD_ELEVATION_M, z: f.clubroom.z }] : [])),
+  ];
+  for (const c of clubrooms) {
+    windsocks.push(new Windsock(new THREE.Vector3(c.x, c.ground + RIDGE_HEIGHT, c.z), WINDSOCK.roofPoleHeight));
   }
   const windsock = windsocks[0];
   for (const w of windsocks) scene.add(w.object);

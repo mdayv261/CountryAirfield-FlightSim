@@ -29,10 +29,10 @@ describe('Tyabb runways', () => {
     expect(RUNWAYS.cross.cz).toBeLessThan(0);
   });
 
-  it('has a 15 m grass runway along the western shoulder of the sealed one', () => {
+  it('has an 18 m grass runway along the western shoulder of the sealed one', () => {
     const b = box('runway-grass-west');
     expect(b.max.x).toBeCloseTo(box('runway-sealed').min.x - 3, 3);
-    expect(b.max.x - b.min.x).toBeCloseTo(15, 3);
+    expect(b.max.x - b.min.x).toBeCloseTo(18, 3);
     expect(surfaceAt(RUNWAYS.side.cx, 0)).toBe('grass');
     expect(surfaceAt(RUNWAYS.side.cx + 9, 0)).toBe('gravel'); // western shoulder
     expect(RUNWAYS.main.sizeX).toBe(10);

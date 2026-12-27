@@ -28,6 +28,31 @@ describe('clubrooms', () => {
     for (const b of f.buildings) expect(toPolygon([x, z], b.outline)).toBeGreaterThan(0);
   });
 
+  it('Riddells Creek\'s two blocks are one clubroom', () => {
+    const f = fields.find((a) => a.name === 'Riddells Creek')!;
+    expect(f.buildings).toHaveLength(5);
+    expect(f.clubroom!.x).toBeCloseTo(-41038, -1);
+    expect(f.clubroom!.z).toBeCloseTo(-87128, -1);
+  });
+
+  it('Koo Wee Rup has one hangar, the clubroom to its right, and a clear view of the strip', () => {
+    const k = fields.find((a) => a.name === 'Koo Wee Rup')!;
+    expect(k.buildings).toHaveLength(1);
+    const hangar = k.buildings[0].outline;
+    const east = Math.max(...hangar.map((p) => p[0]));
+    for (const p of sitePoints(k.clubroom!)) {
+      expect(p[0]).toBeGreaterThan(east + 3);
+      // Nothing between the clubroom and the runway.
+      expect(toPolygon([p[0], p[1] + 25], hangar)).toBeGreaterThan(0);
+    }
+  });
+
+  it('every grass strip is 18 m wide, and the Koo Wee Rup apron is at the hangar doors', () => {
+    for (const f of fields) for (const r of f.runways) if (r.surface === 'grass') expect(r.width).toBe(18);
+    const k = fields.find((a) => a.name === 'Koo Wee Rup')!;
+    for (const p of k.aprons[0]) expect(toPolygon(p, k.buildings[0].outline)).toBeLessThan(21);
+  });
+
   it('Koo Wee Rup has a grass strip, a hangar and a clubroom', () => {
     const f = fields.find((a) => a.name === 'Koo Wee Rup')!;
     expect(f.runways.map((r) => [r.ref, r.surface])).toEqual([['09/27', 'grass']]);

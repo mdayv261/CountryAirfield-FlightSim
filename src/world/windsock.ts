@@ -35,18 +35,18 @@ export class Windsock {
   private readonly segments: THREE.Mesh[] = [];
   private readonly segLength = WINDSOCK.length / WINDSOCK.segments;
 
-  constructor(base: THREE.Vector3) {
+  constructor(base: THREE.Vector3, readonly mastHeight: number = WINDSOCK.mastHeight) {
     this.object.name = 'windsock';
     this.object.position.copy(base);
     const mast = new THREE.Mesh(
-      new THREE.CylinderGeometry(WINDSOCK.mastRadius, WINDSOCK.mastRadius * 1.4, WINDSOCK.mastHeight, 6),
+      new THREE.CylinderGeometry(WINDSOCK.mastRadius, WINDSOCK.mastRadius * 1.4, mastHeight, 6),
       new THREE.MeshLambertMaterial({ color: WINDSOCK.mastColour }),
     );
-    mast.position.y = WINDSOCK.mastHeight / 2;
+    mast.position.y = mastHeight / 2;
     mast.castShadow = true;
     this.object.add(mast);
 
-    this.sock.position.y = WINDSOCK.mastHeight;
+    this.sock.position.y = mastHeight;
     this.object.add(this.sock);
     const n = WINDSOCK.segments;
     const radius = (i: number) => WINDSOCK.mouthRadius + ((WINDSOCK.tailRadius - WINDSOCK.mouthRadius) * i) / n;

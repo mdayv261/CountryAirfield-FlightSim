@@ -8,6 +8,8 @@ import { addClubroomMesh, clubroomSite, replaceWithClubroom, type Site } from '.
 import { addHangarMesh, doorFace, hangarShape } from './hangars';
 import { ColouredMeshBuilder } from './meshBuilder';
 import { withKyneton } from './kyneton';
+import { withKooWeeRup } from './kooWeeRup';
+import { withGrassTaxiways } from './grassTaxiways';
 import { smoothstep } from './noise';
 import { runwayMarkings } from './runwayMarkings';
 import { toPolygon } from './hangars';
@@ -59,7 +61,7 @@ const MARGIN = 30;
  * grown to take in all its aprons and buildings (some lay on sloping ground, which hid them).
  */
 export function prepareAirfields(fields: RegionAirfield[]): RegionAirfield[] {
-  const levelled = withKyneton(fields).map((f) => {
+  const levelled = withKooWeeRup(withKyneton(fields)).map((f) => {
     const points = [...f.aprons.flat(), ...f.buildings.flatMap((b) => b.outline)];
     const xs = points.map((p) => p[0]);
     const zs = points.map((p) => p[1]);
@@ -73,7 +75,9 @@ export function prepareAirfields(fields: RegionAirfield[]): RegionAirfield[] {
     return { ...f, flat };
   });
   // A clubroom like Tyabb's at every field that has buildings.
-  return levelled.map(replaceWithClubroom).map((f): RegionAirfield => (f.clubroom ? f : { ...f, clubroom: clubroomSite(f) ?? undefined }));
+  return levelled.map(replaceWithClubroom).map(standardGrass).map((f): RegionAirfield => (f.clubroom ? f : { ...f, clubroom: clubroomSite(f) ?? undefined }))
+    // Last, so that drawing taxiways does not move any building.
+    .map(withGrassTaxiways);
 }
 
 /**
@@ -109,6 +113,29 @@ export function regionPavement(x: number, z: number): 'asphalt' | 'gravel' | nul
     if (f.paved.gravelTaxiways && onTaxiway) return 'gravel';
   }
   return null;
+}
+
+function standardGrass(f: RegionAirfield): RegionAirfield {
+  return { ...f, runways: f.runways.map((r) => (r.surface === 'grass' ? { ...r, width: GRASS_WIDTH } : r)) };
+}
+
+/** All grass strips are this wide (Mike). */
+export const GRASS_WIDTH = 18;
+/** Mowing stripes along a grass strip, about 2 m each, alternately light and dark. */
+const STRIPES = 8;
+
+/** The half of a grass strip's stripes that take one of the two shades (0 or 1). */
+function stripes(line: Point[], width: number, y: number, shade: number): THREE.BufferGeometry[] {
+  const w = width / STRIPES;
+  return Array.from({ length: STRIPES / 2 }, (_, k) => {
+    const off = (2 * k + shade + 0.5) * w - width / 2;
+    return line.slice(1).flatMap((b, i) => {
+      const a = line[i];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const [nx, nz] = [(-(b[1] - a[1]) / len) * off, ((b[0] - a[0]) / len) * off];
+      return strip([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz]], w, y);
+    });
+  }).flat();
 }
 
 /** A flat strip along a line, at height y. */
@@ -154,7 +181,10 @@ export function createRegionAirfields(): THREE.Group {
 
     add(near, f.aprons.map((a) => block(a, y + 0.04)), f.paved?.concreteAprons ? SURFACES.concrete : SURFACES.apron);
     add(near, f.taxiways.flatMap((t) => strip(t, 8, y + 0.06)), SURFACES.taxiway);
-    add(near, runways('grass', 0.08), SURFACES.grassLight);
+    for (const [shade, colour] of [SURFACES.grassLight, SURFACES.grassDark].entries()) {
+      // A hair's height between crossing strips stops them flickering.
+      add(near, f.runways.filter((r) => r.surface === 'grass').flatMap((r, i) => stripes(r.line, r.width, y + 0.08 + i * 0.004, shade)), colour);
+    }
     add(near, runways('sealed', 0.1), SURFACES.asphalt);
 
     const marks: THREE.BufferGeometry[] = [];

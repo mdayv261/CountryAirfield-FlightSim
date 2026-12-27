@@ -469,3 +469,8 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - New airfield: Koo Wee Rup. One grass strip (09/27), two hangars and a grass apron from OpenStreetMap, checked against Google satellite imagery, which shows the one strip.
 - Fixed: a go-around could shift an AI aircraft about 20 m sideways; it now changes route only when the approaches are in line.
 - Moorabbin's clubroom replaces the mapped building just north of the control tower (Mike's choice).
+- Riddells Creek's clubroom replaces the two plain blocks southeast of the parking area.
+- Koo Wee Rup: the two mapped hangars are replaced by one Tyabb-size four-door hangar, clubroom to its east facing the strip, taxi lane and parking 30 m north of the centreline (src/world/kooWeeRup.ts).
+- All region grass strips are 15 m wide with Tyabb's light/dark mowing stripes; Koo Wee Rup apron moved in front of the hangar doors.
+- All grass strips, Tyabb's two included, are now 18 m. Windsock on a 3 m pole on every clubroom roof.
+- Gravel taxiways (8 m, as at Tyabb) from the apron to every grass threshold at Riddells Creek, Tooradin and Koo Wee Rup (src/world/grassTaxiways.ts, kooWeeRup.ts).

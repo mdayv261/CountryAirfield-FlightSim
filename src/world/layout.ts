@@ -23,12 +23,12 @@ export function simRect([x, z, sx, sz]: readonly [number, number, number, number
 const MAIN_WIDTH = 10;
 /** Crushed rock shoulder along each side of the seal (Peninsula Aero Club: 3 m). */
 const SHOULDER_WIDTH = 3;
-const SIDE_WIDTH = 15;
+const SIDE_WIDTH = 18;
 const MAIN_LENGTH = 1000;
 const PAVEMENT_NORTH_Z = -590;
 const PAVEMENT_SOUTH_Z = 537;
 const CROSS_LENGTH = 617;
-const CROSS_WIDTH = 30;
+const CROSS_WIDTH = 18;
 const CROSS_Z = -187;
 
 export const RUNWAYS = {
@@ -43,7 +43,7 @@ export const RUNWAYS = {
   ),
   /** Grass runway alongside the western shoulder of 17/35 (from Mike). Same length assumed. */
   side: rect(-MAIN_WIDTH / 2 - SHOULDER_WIDTH - SIDE_WIDTH / 2, 0, SIDE_WIDTH, MAIN_LENGTH),
-  /** Grass runway 08/26, running west from the west edge of 17/35. Width assumed. */
+  /** Grass runway 08/26, running west from the west edge of 17/35. 18 m, as all grass strips (Mike). */
   cross: rect(-MAIN_WIDTH / 2 - CROSS_LENGTH / 2, CROSS_Z, CROSS_LENGTH, CROSS_WIDTH),
   /** Height of runway surfaces above the terrain, m (stops depth fighting). */
   surfaceLift: 0.05,
@@ -157,6 +157,8 @@ export const TOWN = {
 
 export const WINDSOCK = {
   mastHeight: 9,
+  /** Pole for the windsocks on the clubroom roof ridges, m. */
+  roofPoleHeight: 3,
   mastRadius: 0.075,
   length: 5.4,
   mouthRadius: 0.675,
