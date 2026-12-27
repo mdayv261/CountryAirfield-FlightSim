@@ -415,7 +415,7 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Mid-air fix: each aircraft's collision cells now fill their neighbours, so glancing wing strikes are no longer missed between sample points.
 - Traffic circuit moved east of the field (user: Tyabb 17/35 circuits are always east, never west).
 
-## AI traffic at every airfield (27 Dec 2026)
+## AI traffic at every airfield (27 Dec 2026, not yet committed)
 
 - Four aircraft at each of the nine airfields. Type (Air-Bike, gyro, Super-Decathlon) and
   purpose are picked at random each time the game loads. Purpose is either touch-and-go
@@ -434,3 +434,4 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Phillip Island is a heliport in ERSA; the game keeps Mike's historical grass strip.
 - Aircraft are only drawn within 9 km. Real frame rate not yet measured.
 - Code: src/world/trafficRoutes.ts (routes), src/world/traffic.ts (motion), tests/traffic.test.ts.
+- Air-Bike shortened to the published 16 ft (4.88 m), was 5.75 m. Tailwheel moved from 3.5 m to 2.9 m aft of the CG to suit; same ground attitude, flight aerodynamics unchanged.

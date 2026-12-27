@@ -25,7 +25,8 @@ const C = {
   skin: 0xd9a066,
 };
 const WING = { y: 0.85, zLE: -0.38, thickness: 0.12, aileronChord: 0.3, aileronStart: 2.0 };
-const TAIL = { z: 3.25, y: 0.22, stabSpan: 2.4, stabChord: 0.45, elevChord: 0.3, finHeight: 0.85, finChord: 0.45, rudderChord: 0.35 };
+// Fin and rudder end 3.18 m aft of the CG: 16 ft (4.88 m) overall from the propeller.
+const TAIL = { z: 2.38, y: 0.22, stabSpan: 2.4, stabChord: 0.45, elevChord: 0.3, finHeight: 0.85, finChord: 0.45, rudderChord: 0.35 };
 /** Wing rigging incidence, rad (leading edge up from the fuselage axis). */
 const INCIDENCE = ((data.aero!.wingIncidence_deg ?? 0) * Math.PI) / 180;
 
@@ -59,7 +60,7 @@ export class AirBikeModel extends AircraftModel {
 
     // Steel-tube fuselage: keel, tail boom, cabane posts to the wing, seat frame.
     const nose = v(0, -0.55, -1.25);
-    const tail = v(0, TAIL.y - 0.05, TAIL.z + 0.2);
+    const tail = v(0, TAIL.y - 0.05, TAIL.z + 0.45);
     tube(b, nose, v(0, -0.55, 0.4), 0.035, C.tube); // keel under the seat
     tube(b, v(0, -0.55, 0.4), tail, 0.03, C.tube); // lower boom to the tail
     tube(b, v(0, WING.y - 0.05, wingMid + 0.5), tail, 0.035, C.tube); // upper boom from the wing
