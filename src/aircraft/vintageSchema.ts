@@ -74,8 +74,13 @@ export interface VintageCockpit {
   deckFittings?: { boltStripX: number; fillerCap: [number, number]; rearFitting: number };
   stick: { x: number };
   throttle: { x: number; y: number; z: number };
-  /** In the cockpit view only, the upper wing's depth is drawn at this share (trailing edge kept). */
+  /**
+   * In the cockpit view only, the upper wing is drawn narrower front to back, to hide less of the
+   * view. Both are shares of its true chord: how deep it is drawn, and how far ahead of the true
+   * trailing edge its rear edge stands (none by default). The flight model keeps the true wing.
+   */
   upperWingChord?: number;
+  upperWingRear?: number;
   /** Things on the board that are not dials: position from its centre (x right, y up). */
   fittings: Array<{ kind: 'switches' | 'pulsator'; at_m: [number, number]; radius_m: number }>;
   style: {

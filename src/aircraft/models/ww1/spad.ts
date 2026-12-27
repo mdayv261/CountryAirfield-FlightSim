@@ -48,7 +48,6 @@ export function createSpad(ac: Ww1Aircraft): BuiltModel {
   const AILERON = { from: 0.5, to: 0.88, depth: 0.27 }; // upper wing only (an assumption: no source found)
   // The upper wing and its ailerons in their own group, so the cockpit view can narrow it (see COCKPITS).
   const upperWing = new Group();
-  upperWing.userData.trailingX = upper.x - upper.chord / 2;
   upperWing.add(P.wing({ ...upper, thickness: 0.08, tip: 'round', colors: wingColours, material: wingMat, cuts: [AILERON] }));
   addSurfaces(upperWing, controls.ailerons, upper, AILERON, 0.08, wingColours, wingMat, 'aileron');
   group.add(upperWing);
@@ -61,8 +60,8 @@ export function createSpad(ac: Ww1Aircraft): BuiltModel {
     struts.push(P.strut([upper.x - 0.3, D / 2 - 0.05, s * 0.18], [upper.x - 0.3, wingY(upper, 0.5) - 0.05, s * 0.5], 0.06, 0.035, wood));
   }
   for (const m of struts) group.add(m);
-  // The cockpit view draws the upper wing shorter: struts there that reach into the shortened wing.
-  for (const m of cockpitStrutTwins(struts, upper, ac.cockpit.upperWingChord ?? 1, wood)) group.add(m);
+  // The cockpit view draws the upper wing narrower: struts there that reach into the narrowed wing.
+  for (const m of cockpitStrutTwins(struts, upper, ac.cockpit, wood)) group.add(m);
 
   // Tail: rounded tailplane, fin and rudder.
   const tailPlan = { x: -0.55 * L, y: 0.05, span: v.tailSpan, chord: v.tailChord, dihedral: 0 };

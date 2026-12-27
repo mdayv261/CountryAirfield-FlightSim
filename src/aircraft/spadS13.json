@@ -228,7 +228,8 @@
     },
     "propChord_m": 0.18,
     "cockpit": {
-      "upperWingChord": 0.92,
+      "upperWingChord": 0.46,
+      "upperWingRear": 0.46,
       "opening": {
         "back": -1.12,
         "front": -0.22,
@@ -291,6 +292,7 @@
     "Tailskid: a sliding shoe (friction 0.4), given 15 degrees of steering with the rudder as a handling aid; no brakes.",
     "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
-    "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire."
+    "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",
+    "upperWingChord and upperWingRear: in the cockpit view only, the upper wing is drawn half as deep as before (0.92 of the true chord), with its front edge where it was, to open the view ahead and above (owner's choice)."
   ]
 }

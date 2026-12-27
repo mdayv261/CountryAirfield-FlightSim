@@ -8,7 +8,7 @@ import { createCamel } from './camel';
 import { buildCockpit, type Cockpit } from './cockpit/build';
 import { createDr1 } from './dr1';
 import { createE4 } from './e4';
-import { ww1Aircraft, type BuiltModel, type Ww1Aircraft } from './layout';
+import { cockpitWing, wingPlan, ww1Aircraft, type BuiltModel, type Ww1Aircraft } from './layout';
 import { createN11 } from './n11';
 import { box, cylinderX, lambert } from './parts';
 import { createSpad } from './spad';
@@ -104,10 +104,10 @@ export class Ww1Model extends AircraftModel {
     this.cockpitOnly.visible = !outside;
     const wing = this.built.upperWing;
     if (wing) {
-      // Drawn shallower from the seat, keeping its trailing edge (nearest the pilot) in place.
-      const k = outside ? 1 : this.spec.cockpit.upperWingChord ?? 1;
-      wing.scale.x = k;
-      wing.position.x = (wing.userData.trailingX as number) * (1 - k);
+      // Drawn narrower from the seat, so that it hides less of the view.
+      const { scale, shift } = outside ? { scale: 1, shift: 0 } : cockpitWing(wingPlan(this.spec)[0], this.spec.cockpit);
+      wing.scale.x = scale;
+      wing.position.x = shift;
     }
   }
 
