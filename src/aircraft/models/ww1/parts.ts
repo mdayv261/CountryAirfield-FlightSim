@@ -129,6 +129,24 @@ const TIPS: Record<'round' | 'square', Array<[number, number]>> = {
  */
 const FABRIC_GLOW = 2;
 
+/** A wing's section, [x, y] points round it: leading edge, upper surface, trailing edge, underside. */
+export const wingSection = (mid: number, cy: number, ch: number, t: number): Array<[number, number]> => [
+  [mid + ch * 0.5, cy],
+  [mid + ch * 0.25, cy + t * 0.5],
+  [mid - ch * 0.25, cy + t * 0.35],
+  [mid - ch * 0.5, cy],
+  [mid - ch * 0.25, cy - t * 0.3],
+  [mid + ch * 0.25, cy - t * 0.45],
+];
+
+/** Brighten the underside of a loft (see FABRIC_GLOW): `bays` lengths of a section with `n` faces. */
+export function glowUnderside(g: BufferGeometry, bays: number, n: number, under: (face: number) => boolean): void {
+  const shade = g.getAttribute('color');
+  for (let i = 0; i < bays * n * 6; i++) { // six vertices to each face, in order round the section
+    if (under(Math.floor(i / 6) % n)) shade.setXYZ(i, shade.getX(i) * FABRIC_GLOW, shade.getY(i) * FABRIC_GLOW, shade.getZ(i) * FABRIC_GLOW);
+  }
+}
+
 export interface WingSpec {
   span: number;
   chord: number;
@@ -183,26 +201,13 @@ export function wing({ span, chord, thickness = 0.07, dihedral = 0, tip = 'round
     const ch = full * (1 - cut); // chord left after the cut
     const mid = x + (full * cut) / 2; // the leading edge stays put
     const cy = y + Math.abs(z) * Math.tan(dihedral);
-    const t = thickness;
-    return [
-      [mid + ch * 0.5, cy, z], // leading edge
-      [mid + ch * 0.25, cy + t * 0.5, z],
-      [mid - ch * 0.25, cy + t * 0.35, z],
-      [mid - ch * 0.5, cy, z], // trailing edge
-      [mid - ch * 0.25, cy - t * 0.3, z],
-      [mid + ch * 0.25, cy - t * 0.45, z],
-    ];
+    return wingSection(mid, cy, ch, thickness).map(([px, py]): P3 => [px, py, z]);
   };
   const plain = (material as MeshLambertMaterial).color.getHex();
   const faces = colors ?? new Array<number>(6).fill(plain);
   const geometry = mergeGeometries(panels.map((stations) => {
     const panel = loft(stations.map(ring), { colors: faces, faceColors: true });
-    // Six vertices to each face of the section, in order round it: the last three are the underside.
-    const shade = panel.getAttribute('color');
-    const sides = (stations.length - 1) * 6 * 6;
-    for (let i = 0; i < sides; i++) {
-      if (Math.floor(i / 6) % 6 >= 3) shade.setXYZ(i, shade.getX(i) * FABRIC_GLOW, shade.getY(i) * FABRIC_GLOW, shade.getZ(i) * FABRIC_GLOW);
-    }
+    glowUnderside(panel, stations.length - 1, 6, (face) => face >= 3); // the last three faces are the underside
     return panel;
   }));
   const mesh = new Mesh(geometry, colors ? material : vertexColoured());

@@ -184,12 +184,13 @@ export function strutBay(upper: WingPlan, lower: WingPlan, z: number, material: 
   return out;
 }
 
-// Where the cockpit view draws the upper wing (cockpit.upperWingChord and upperWingRear): a point
-// at x on the true wing is drawn at x * scale + shift.
-export function cockpitWing(upper: WingPlan, cockpit: Ww1Aircraft['cockpit']): { scale: number; shift: number } {
+// Where the cockpit view draws the upper wing (cockpit.upperWingChord, upperWingRear and
+// upperWingThickness): a point at (x, y) on the true wing is drawn at (x * scale + shift, y * scaleY + shiftY).
+export function cockpitWing(upper: WingPlan, cockpit: Ww1Aircraft['cockpit']): { scale: number; shift: number; scaleY: number; shiftY: number } {
   const scale = cockpit.upperWingChord ?? 1;
+  const scaleY = cockpit.upperWingThickness ?? 1;
   const trailing = upper.x - upper.chord / 2;
-  return { scale, shift: trailing * (1 - scale) + upper.chord * (cockpit.upperWingRear ?? 0) };
+  return { scale, shift: trailing * (1 - scale) + upper.chord * (cockpit.upperWingRear ?? 0), scaleY, shiftY: upper.y * (1 - scaleY) };
 }
 
 // For an aircraft whose upper wing the cockpit view draws narrower, each strut up to that wing gets

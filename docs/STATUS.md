@@ -40,6 +40,9 @@
 - Albatros D.V: the plain square exhaust pipe that stood up beside the front right strut is removed (owner's request).
 - Albatros D.V panel: the fuel and RPM dials moved 25 mm inward, clear of the leather rim, and the compass enlarged to the SPAD's size (72 mm).
   Test: `tests/albatrosPanel.test.ts`.
+- Sopwith Camel cockpit view: the upper wing is drawn half as deep front to back and half as thick, its front edge in place, with an open slot above
+  each gun (0.51 x 0.17 m, a third as wide as long). The struts reach the narrower wing. The nose and cowling are 5 % wider, inside and out. Drawing
+  only: flight, and the wing seen from outside, are unchanged. 75 fps in the cockpit (1280x760). Tests: `tests/camelCockpitWing.test.ts`.
 - SPAD S.XIII cockpit view: the top wing is drawn half as deep front to back, with its front edge where it was, so it is a slim bar with sky above
   instead of filling the top third of the view. The struts reach the narrower wing. Outside view and flight unchanged. Frame render about 6 ms
   (CPU and GPU, 1280x760). Test: `tests/spadCockpitWing.test.ts`.

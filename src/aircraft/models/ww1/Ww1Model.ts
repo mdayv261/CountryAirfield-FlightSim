@@ -105,9 +105,9 @@ export class Ww1Model extends AircraftModel {
     const wing = this.built.upperWing;
     if (wing) {
       // Drawn narrower from the seat, so that it hides less of the view.
-      const { scale, shift } = outside ? { scale: 1, shift: 0 } : cockpitWing(wingPlan(this.spec)[0], this.spec.cockpit);
-      wing.scale.x = scale;
-      wing.position.x = shift;
+      const { scale, shift, scaleY, shiftY } = outside ? { scale: 1, shift: 0, scaleY: 1, shiftY: 0 } : cockpitWing(wingPlan(this.spec)[0], this.spec.cockpit);
+      wing.scale.set(scale, scaleY, 1);
+      wing.position.set(shift, shiftY, 0);
     }
   }
 

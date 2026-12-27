@@ -86,6 +86,10 @@ export interface VintageCockpit {
    */
   upperWingChord?: number;
   upperWingRear?: number;
+  /** Its thickness there, as a share of the true wing's. */
+  upperWingThickness?: number;
+  /** Two openings through it there, one each side: centred z_m out, length_m front to back. */
+  upperWingSlots?: { length_m: number; width_m: number; z_m: number };
   /** Things on the board that are not dials: position from its centre (x right, y up). */
   fittings: Array<{ kind: 'switches' | 'pulsator'; at_m: [number, number]; radius_m: number }>;
   style: {
@@ -172,6 +176,7 @@ export function vintageProblems(raw: unknown): string[] {
   need(c.decking, 'vintage.cockpit.decking', ['to', 'halfWidth'], 0, 5);
   need(c.panel, 'vintage.cockpit.panel', ['x', 'topY', 'tilt'], -5, 5);
   need(c.throttle, 'vintage.cockpit.throttle', ['x', 'y', 'z'], -5, 5);
+  if (c.upperWingSlots !== undefined) need(c.upperWingSlots, 'vintage.cockpit.upperWingSlots', ['length_m', 'width_m', 'z_m'], 0, 2);
   need(c.stick, 'vintage.cockpit.stick', ['x'], -5, 5);
   need(c, 'vintage.cockpit', ['floorY', 'breechX'], -5, 5);
   if (!Array.isArray(c.fittings)) problems.push('vintage.cockpit.fittings must be a list');
