@@ -7,6 +7,7 @@
 import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
+import { decking } from './cockpit/parts';
 import { cockpitSpan, anchors, wingPlan, wingY, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft } from './layout';
 
 const LINEN = 0xd6c79c; // unbleached linen, the commonest E.IV finish (S54)
@@ -44,15 +45,22 @@ export function createE4(ac: Ww1Aircraft): BuiltModel {
   // The horseshoe cowling, cut away underneath so petrol could not collect (S55): a dark slot shows the gap.
   group.add(P.cylinderX(cd / 2, cd / 2 * 0.96, 0.55, metal, a.noseX - 0.27, 0.02));
   group.add(P.box(0.5, 0.05, cd * 0.42, dark, a.noseX - 0.27, -cd / 2 + 0.02, 0));
-  group.add(P.nose(P.box(0.5, 0.02, 0.34, dark, -0.15 * L, D / 2 + 0.03, 0))); // cockpit opening
+  // The cockpit opening, seen from outside (the cockpit view draws its own, cockpit/build.ts).
+  const { opening } = ac.cockpit;
+  const hole = decking(stations, opening.back + 0.05, opening.front, opening.halfWidth * 0.8, null, dark, 4, 8);
+  hole.position.y = 0.006;
+  group.add(P.nose(hole));
   // The guns' barrels on the decking, where the gun data puts them (two, or three with Immelmann's loadout).
   for (const m of ac.mounts) group.add(P.nose(P.box(0.6, 0.05, 0.05, dark, m.x - 0.3, m.y, m.z)));
 
   // The shoulder wing: no ailerons, the whole wing warps (S55, S56).
   const [wingP] = wingPlan(ac);
-  // Two panels fixed to the fuselage, so the cockpit between them is clear. The wing is near the top,
-  // where the sides curve in, so the panels start well inside the fuselage's widest point.
-  group.add(P.wing({ ...wingP, thickness: 0.09, tip: 'round', rootGap: W * 0.27, ...linenWing() }));
+  // Two panels fixed to the fuselage, starting just outside the cockpit's walls (under its rim) so
+  // that they do not cut into the cockpit. Their inner ends, buried in the fuselage, are drawn in the
+  // outside view only (a little longer than the gap, as a square tip tapers over its last 3 %).
+  const root = opening.halfWidth + 0.006;
+  group.add(P.wing({ ...wingP, thickness: 0.09, tip: 'round', rootGap: root, ...linenWing() }));
+  group.add(P.nose(P.wing({ ...wingP, span: (2 * root) / 0.96, thickness: 0.09, tip: 'square', rootGap: W * 0.27, ...linenWing({ part: 'wingRoot' }) })));
   const controls: Controls = { ailerons: [], elevators: [], rudder: null };
 
   // The pylon over the cockpit and the one under the fuselage on the undercarriage, with four

@@ -147,19 +147,19 @@
     "driveEfficiency": 1
   },
   "panel": {
-    "position_m": [0, 0.4601, 0.607],
-    "size_m": [0.29, 0.17],
-    "tilt_deg": 2.865,
+    "position_m": [0, 0.5003, 0.5412],
+    "size_m": [0.556, 0.23],
+    "tilt_deg": 4.584,
     "colour": "#8a5a30",
     "lookDown_deg": 8,
     "art": "dialsOnly",
     "gauges": [
-      {"kind": "tacho", "at_m": [0, 0], "diameter_m": 0.096, "max": 1800, "redline": 1300}
-    ],
-    "freeGauges": [
-      {"kind": "fuel", "position_m": [0, 0.6, 0.3], "at_m": [0, 0], "diameter_m": 0.09, "max": 80},
-      {"kind": "altimeter", "position_m": [-0.27, 0.32, 0.95], "at_m": [0, 0], "diameter_m": 0.1},
-      {"kind": "asi", "position_m": [-0.75, 0.56, 0.25], "at_m": [0, 0], "diameter_m": 0.12, "max": 140, "redline": 116}
+      {"kind": "fuel", "at_m": [-0.2, -0.0288], "diameter_m": 0.072, "max": 80},
+      {"kind": "altimeter", "at_m": [-0.08349, -0.009], "diameter_m": 0.115},
+      {"kind": "compass", "at_m": [0, 0.055], "diameter_m": 0.072},
+      {"kind": "asi", "at_m": [0.08349, -0.009], "diameter_m": 0.115, "max": 140, "redline": 116},
+      {"kind": "slip", "at_m": [0, -0.063], "diameter_m": 0.036},
+      {"kind": "tacho", "at_m": [0.2, -0.0288], "diameter_m": 0.072, "max": 1800, "redline": 1300}
     ]
   },
   "sound": {
@@ -219,50 +219,51 @@
     "propChord_m": 0.17,
     "cockpit": {
       "opening": {
-        "back": -1.42,
-        "front": -0.6,
-        "halfWidth": 0.3,
-        "rimY": 0.47,
-        "rimFrontY": 0.5,
-        "rimRadius": 0.018
+        "back": -1.48,
+        "front": -0.54,
+        "halfWidth": 0.29,
+        "rimY": 0.55,
+        "rimFrontY": 0.59,
+        "rimRadius": 0.018,
+        "frontArch": 0.62
       },
-      "floorY": -0.25,
+      "floorY": -0.09,
       "decking": {
         "to": 1.9,
         "halfWidth": 0.37,
         "hump": {
-          "height": 0.04,
-          "halfWidth": 0.24
+          "height": 0.13,
+          "halfWidth": 0.29,
+          "fade": [-0.5, 0.2]
         }
       },
       "panel": {
-        "x": -0.6,
-        "topY": 0.52,
-        "tilt": 0.05
+        "x": -0.53,
+        "topY": 0.59,
+        "tilt": 0.08
       },
       "crashPad": false,
       "breechX": -0.25,
-      "windscreen": {"kind": "small", "x": -0.42, "halfWidth": 0.13, "baseY": 0.6, "height": 0.09},
+      "windscreen": {"kind": "small", "x": -0.35, "halfWidth": 0.16, "baseY": 0.585, "height": 0.135},
       "sight": {"kind": "gunRings", "x": 1.6, "ringRadius": 0.0385},
       "stick": {
-        "x": -0.78
+        "x": -0.7
       },
       "throttle": {
-        "x": -0.98,
-        "z": -0.24,
-        "y": 0.32
+        "x": -0.9,
+        "z": -0.245,
+        "y": 0.43
       },
       "fittings": [],
       "style": {
-        "leather": "#5a3a22",
-        "walls": "linen",
-        "wallColour": "#9e9070",
-        "frame": "tube",
-        "frameColour": "#5c6266",
+        "leather": "#6e4428",
+        "walls": "plywood",
+        "wallColour": "#b08850",
+        "frame": "wood",
         "decking": "#9ca1a6",
-        "deckingPattern": "paint",
+        "deckingPattern": "bare",
         "bezel": "#7d7d78",
-        "plywood": ["#a8743e", "#6e4626"]
+        "plywood": ["#c06a2c", "#8a4418"]
       }
     }
   },
@@ -279,6 +280,7 @@
     "Undercarriage: rubber-cord sprung axle, about 9 cm static sag (an estimate), so a firm arrival stays below the 3 g crash limit.",
     "gMax is the estimated ultimate load divided by 1.5; vne is the estimated speed at which the wings begin to fail.",
     "vintage: shape and cockpit layout for the 3D model, in Dawn Patrol's axes (x forward, y up, z right; m from the CG). The guns are for show and do not fire.",
+    "The cockpit and instrument panel are the Albatros D.V's by the owner's choice, moved 0.2 m back and 0.11 m up with the pilot's eye so they look the same from the seat. The decking swells up to the rim and fades into the nose by x 0.2. Red lines, fuel scale, guns and gun sights are the Fokker's own.",
     "Wing warping: above rollForceSpeed_mps the pilot can no longer hold full warp."
   ]
 }

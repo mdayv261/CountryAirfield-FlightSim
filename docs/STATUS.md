@@ -27,6 +27,10 @@
 - Magnetic compass cards (every aircraft that has one): black with white numerals and graduations, numerals 20 % larger. The Decathlon's card was
   already black; it now shows 34 degrees either side instead of 40, so the larger numerals do not touch. Test: `tests/compassCard.test.ts`.
   Cockpit frame render 7–8 ms (CPU and GPU, 1280x760).
+- Fokker E.IV cockpit and panel replaced by the Albatros D.V's (owner's choice), moved with the pilot's eye so they look the same from the seat. All
+  dials are now on the board, with a compass and slip indicator added. Red lines (1,300 rpm, 116 kt), fuel scale (80 L), guns and gun sights stay the
+  Fokker's. The decking swells up to the rim, and the wing panels start outside the cockpit's walls. Drawing only. Frame render 6-7 ms (CPU and GPU,
+  1280x760). Tests: `tests/ww1Models.test.ts`.
 - Albatros D.V: the plain square exhaust pipe that stood up beside the front right strut is removed (owner's request).
 - Albatros D.V panel: the fuel and RPM dials moved 25 mm inward, clear of the leather rim, and the compass enlarged to the SPAD's size (72 mm).
   Test: `tests/albatrosPanel.test.ts`.

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { AIRCRAFT, WW1_IDS } from '../src/aircraft';
 import { validateAircraftData } from '../src/aircraft/schema';
+import { archHeight, deckHeight, fuselageTop } from '../src/aircraft/models/ww1/cockpit/parts';
 import { createDr1 } from '../src/aircraft/models/ww1/dr1';
 import { createE4 } from '../src/aircraft/models/ww1/e4';
 import { anchors, wingPlan, ww1Aircraft } from '../src/aircraft/models/ww1/layout';
@@ -110,24 +111,34 @@ describe.each(WW1_IDS)('%s model', (id) => {
 });
 
 describe("the Fokker E.IV's wing", () => {
-  it('is two panels clear of the instrument board, with their ends buried in the fuselage', () => {
-    // The wing is near the top of the fuselage, where the sides curve in.
+  it('is two panels clear of the cockpit, with their ends buried in the fuselage', () => {
+    // The wing is near the top of the fuselage, where the sides curve in. The panels start outside the
+    // cockpit's walls; their inner ends, drawn only from outside, run on into the fuselage.
     const ac = ww1Aircraft(AIRCRAFT.fokkerE4);
     const built = createE4(ac);
     built.group.updateMatrixWorld(true);
     const wings: THREE.Mesh[] = [];
+    const roots: THREE.Mesh[] = [];
     const body: THREE.Mesh[] = [];
     built.group.traverse((o) => {
-      if (o instanceof THREE.Mesh) (o.userData.part === 'wing' ? wings : body).push(o);
+      if (!(o instanceof THREE.Mesh) || o.userData.cockpitOnly) return;
+      (o.userData.part === 'wing' ? wings : o.userData.part === 'wingRoot' ? roots : body).push(o);
     });
     expect(wings).toHaveLength(1);
-    const pos = wings[0].geometry.getAttribute('position');
-    const points = Array.from({ length: pos.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos as THREE.BufferAttribute, i));
-    const root = Math.min(...points.map((p) => Math.abs(p.z)));
-    expect(root).toBeGreaterThan(AIRCRAFT.fokkerE4.panel!.gauges[0].diameter_m / 2 + 0.05);
+    expect(roots).toHaveLength(1);
+    expect(roots[0].userData.cockpitHide).toBe(true);
+    const points = (m: THREE.Mesh) => {
+      const pos = m.geometry.getAttribute('position') as THREE.BufferAttribute;
+      return Array.from({ length: pos.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, i));
+    };
+    const inner = (m: THREE.Mesh) => Math.min(...points(m).map((p) => Math.abs(p.z)));
+    const outer = (m: THREE.Mesh) => Math.max(...points(m).map((p) => Math.abs(p.z)));
+    expect(inner(wings[0])).toBeGreaterThan(ac.cockpit.opening.halfWidth);
+    expect(outer(roots[0])).toBeGreaterThan(inner(wings[0])); // no gap between them
+    const root = inner(roots[0]);
     const centreY = wingPlan(ac)[0].y;
     for (const s of [-1, 1]) {
-      const under = points.filter((p) => Math.abs(p.z - s * root) < 1e-4 && p.y < centreY - 0.01);
+      const under = points(roots[0]).filter((p) => Math.abs(p.z - s * root) < 1e-4 && p.y < centreY - 0.01);
       expect(under.length).toBeGreaterThan(0);
       for (const p of under) {
         const skin = new THREE.Raycaster(new THREE.Vector3(p.x, 2, p.z), new THREE.Vector3(0, -1, 0))
@@ -139,20 +150,64 @@ describe("the Fokker E.IV's wing", () => {
   });
 });
 
-describe("the Fokker E.IV's dials", () => {
-  it('can all be seen from the seat, the airspeed indicator standing on the port wing', () => {
-    const data = AIRCRAFT.fokkerE4;
-    const model = new Ww1Model(new FixedWingAircraft(data));
+describe("the Fokker E.IV's cockpit", () => {
+  const e4 = AIRCRAFT.fokkerE4;
+  const albatros = AIRCRAFT.albatrosDv;
+  const [a, b] = [e4.vintage!, albatros.vintage!];
+
+  it("has the Albatros's dials in the same places and sizes, with its own red line and fuel scale", () => {
+    const layout = (d: typeof e4) => d.panel!.gauges.map(({ kind, at_m, diameter_m }) => ({ kind, at_m, diameter_m }));
+    expect(layout(e4)).toEqual(layout(albatros));
+    expect(e4.panel!.freeGauges).toBeUndefined();
+    expect(e4.panel!.gauges.find((g) => g.kind === 'tacho')!.redline).toBe(1300);
+    expect(e4.panel!.gauges.find((g) => g.kind === 'fuel')!.max).toBe(80);
+  });
+
+  it("sits where the Albatros's does, seen from the eye", () => {
+    const [dx, dy] = [a.eye_m[0] - b.eye_m[0], a.eye_m[1] - b.eye_m[1]];
+    const [m, n] = [a.cockpit, b.cockpit];
+    for (const k of ['back', 'front'] as const) expect(m.opening[k] - n.opening[k]).toBeCloseTo(dx, 6);
+    expect(m.opening.frontArch! - n.opening.frontArch!).toBeCloseTo(dy, 6);
+    expect(m.panel.x - n.panel.x).toBeCloseTo(dx, 6);
+    expect(m.panel.topY - n.panel.topY).toBeCloseTo(dy, 6);
+    expect(m.stick.x - n.stick.x).toBeCloseTo(dx, 6);
+    expect(m.throttle.y - n.throttle.y).toBeCloseTo(dy, 6);
+    // The dials (the sim's axes: y up, z back).
+    expect(e4.panel!.position_m[1] - albatros.panel!.position_m[1]).toBeCloseTo(dy, 6);
+    expect(e4.panel!.position_m[2] - albatros.panel!.position_m[2]).toBeCloseTo(-dx, 6);
+  });
+
+  it('shows every dial whole from the seat', () => {
+    const model = new Ww1Model(new FixedWingAircraft(e4));
     model.setExternal(false);
     model.object.updateMatrixWorld(true);
-    const solid = shown(model.object).filter((m) => !(m.material as THREE.Material).transparent);
-    const free = data.panel!.freeGauges!;
-    expect(free.map((g) => g.kind).sort()).toEqual(['altimeter', 'asi', 'fuel']);
-    for (const g of free) {
-      const to = new THREE.Vector3(...g.position_m).sub(model.eye);
-      const ray = new THREE.Raycaster(model.eye, to.clone().normalize(), 0, to.length() - 0.08);
-      expect(ray.intersectObjects(solid, false), g.kind).toHaveLength(0);
+    const solid = shown(model.object).filter((o) => !(o.material as THREE.Material).transparent);
+    const [, py, pz] = e4.panel!.position_m;
+    for (const g of e4.panel!.gauges) {
+      for (let i = 0; i < 12; i++) {
+        const t = (i / 12) * 2 * Math.PI;
+        const r = g.diameter_m / 2;
+        const to = new THREE.Vector3(g.at_m[0] + r * Math.cos(t), py + g.at_m[1] + r * Math.sin(t), pz).sub(model.eye);
+        const ray = new THREE.Raycaster(model.eye, to.clone().normalize(), 0, to.length() - 0.03);
+        expect(ray.intersectObjects(solid, false), g.kind).toHaveLength(0);
+      }
     }
+  });
+
+  it('has a deck that swells up to the rim, clear below the guns, and fades into the nose', () => {
+    const ac = ww1Aircraft(e4);
+    const { stations } = createE4(ac);
+    const { opening, panel, decking: deck } = ac.cockpit;
+    const at = (x: number, z = 0) => deckHeight(stations, x, z, deck.hump);
+    expect(Math.abs(at(panel.x) - archHeight(stations, opening, 0))).toBeLessThan(opening.rimRadius);
+    let last = at(panel.x);
+    for (let x = panel.x; x < 1; x += 0.02) {
+      expect(Math.abs(at(x) - last)).toBeLessThan(0.01); // no step
+      expect(at(x)).toBeLessThan(ac.eye.y - 0.1);
+      last = at(x);
+    }
+    expect(at(0.5)).toBeCloseTo(fuselageTop(stations, 0.5, 0) + 0.004, 6);
+    for (const gun of ac.mounts) expect(at(ac.cockpit.breechX, gun.z)).toBeLessThan(gun.y - 0.05);
   });
 });
 

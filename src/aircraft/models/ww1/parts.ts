@@ -156,7 +156,7 @@ export function wing({ span, chord, thickness = 0.07, dihedral = 0, tip = 'round
   // wing is cut the same way.
   const depthAt = (f: number) => cuts.reduce((d, c) => (f > c.from && f < c.to ? Math.max(d, c.depth) : d), 0);
   // Stations from the root outward: [fraction of half-span, chord left, cut depth].
-  const fractions = [...new Set([rootGap / half, 0.3, 0.6, ...TIPS[tip].map(([f]) => f), ...cuts.flatMap((c) => [c.from, c.to])])].sort((a, b) => a - b);
+  const fractions = [...new Set([rootGap / half, 0.3, 0.6, ...TIPS[tip].map(([f]) => f), ...cuts.flatMap((c) => [c.from, c.to])])].filter((f) => f >= rootGap / half).sort((a, b) => a - b);
   const chordAt = (f: number) => {
     const tips: Array<[number, number]> = [[0.6, 1], ...[...TIPS[tip]].reverse()];
     for (let i = 0; i < tips.length - 1; i++) {

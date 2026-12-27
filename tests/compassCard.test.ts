@@ -55,4 +55,4 @@ describe.each(FITTED)('%s compass card', (id) => {
   });
 });
 
-it('every aircraft with a magnetic compass is covered', () => expect(FITTED.length).toBe(8));
+it('every aircraft with a magnetic compass is covered', () => expect(FITTED.length).toBe(9));
