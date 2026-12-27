@@ -240,8 +240,11 @@
       "panel": {
         "x": -0.07,
         "topY": 0.38,
-        "tilt": 0.1
+        "tilt": 0.1,
+        "bottomY": 0.16
       },
+      "rudderBar": {"x": 0.15, "y": -0.19, "halfWidth": 0.2, "travel": 0.35, "cableTo": [-0.99, -0.15, 0.18], "footwellTo": 0.49},
+      "rudderHorns": {"y": 0.23, "halfWidth": 0.14, "entry": [-2.3, 0.08, 0.12]},
       "crashPad": false,
       "breechX": -0.03,
       "windscreen": {"kind": "small", "x": 0.19, "halfWidth": 0.12, "baseY": 0.37, "height": 0.32},

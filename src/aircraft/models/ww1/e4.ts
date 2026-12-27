@@ -9,6 +9,7 @@ import * as P from './parts';
 import * as M from './livery';
 import { decking } from './cockpit/parts';
 import { cockpitSpan, anchors, wingPlan, wingY, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
+import { addRudderHorns } from './rudderCables';
 
 const LINEN = 0xd6c79c; // unbleached linen, the commonest E.IV finish (S54)
 const METAL = 0x9ca1a6; // the aluminium cowling and panels
@@ -41,7 +42,7 @@ export function createE4(ac: Ww1Aircraft): BuiltModel {
     { x: -0.45 * L, w: W * 0.36, h: D * 0.42, y: 0.08, p: 4 },
     { x: a.tailEnd, w: 0.06, h: 0.14, y: 0.1 },
   ];
-  group.add(P.fuselageSplit(stations, cockpitSpan(ac), linen, 10));
+  group.add(P.fuselageSplit(stations, cockpitSpan(ac), linen, 10, ac.cockpit.opening.halfWidth));
   // The horseshoe cowling, cut away underneath so petrol could not collect (S55): a dark slot shows the gap.
   group.add(P.cylinderX(cd / 2, cd / 2 * 0.96, 0.55, metal, a.noseX - 0.27, 0.02));
   group.add(P.box(0.5, 0.05, cd * 0.42, dark, a.noseX - 0.27, -cd / 2 + 0.02, 0));
@@ -90,6 +91,7 @@ export function createE4(ac: Ww1Aircraft): BuiltModel {
   const rudder = P.finAndRudder([[-0.56 * L, 0.1], [-0.58 * L, fh * 0.7], [-0.61 * L, fh + 0.05], [-0.645 * L, fh * 0.95], [-0.655 * L, fh * 0.5], [-0.65 * L, -0.1], [-0.62 * L, -0.15]], -0.555 * L, 0.035, linen, linen);
   group.add(rudder.rudder);
   controls.rudder = rudder.rudder;
+  const rudderCables = addRudderHorns(group, controls.rudder, ac.cockpit.rudderHorns!, dark);
 
   // Steel-tube undercarriage, with the lower pylon (S55).
   for (const s of [-1, 1]) {
@@ -115,5 +117,5 @@ export function createE4(ac: Ww1Aircraft): BuiltModel {
     if (letters) group.add(M.onSide(letters, s, a.noseX - 0.3, 0.05, cd / 2));
   }
 
-  return { group, controls, stations };
+  return { group, controls, stations, rudderCables };
 }

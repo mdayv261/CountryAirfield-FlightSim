@@ -45,7 +45,9 @@
   only: flight is unchanged. 75 fps in the cockpit (1280x760). Tests: `tests/camelCockpitWing.test.ts`.
 - Sopwith Camel instrument board cut off just below its lowest dial. In the footwell beyond it: a rudder bar (a tube turning on a post, a metal pedal at each
   end) and two cables running back along the cockpit walls. Outside, horns on the rudder with cables into the fuselage. All follow the rudder. Look down to
-  see the pedals. Drawing only; sizes are estimates. 75 fps in the cockpit (1280x760). Tests: `tests/camelRudderBar.test.ts`.
+  see the pedals. Drawing only; sizes are estimates. 75 fps in the cockpit (1280x760). Tests: `tests/rudderBars.test.ts`.
+- The same cut-off board, rudder bar, cables and rudder horns on the SPAD, Nieuport, Dr.I, Albatros and E.IV, each placed for its own seat and tail (`rudderBar`,
+  `rudderHorns` and `panel.bottomY` in the aircraft's data). The Dr.I's gun posts now end at their cross bar, which runs from wall to wall, clear of the pedals.
 - SPAD S.XIII cockpit view: the top wing is drawn half as deep front to back, with its front edge where it was, so it is a slim bar with sky above
   instead of filling the top third of the view. The struts reach the narrower wing. Outside view and flight unchanged. Frame render about 6 ms
   (CPU and GPU, 1280x760). Test: `tests/spadCockpitWing.test.ts`.

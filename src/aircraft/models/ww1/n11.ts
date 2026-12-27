@@ -9,6 +9,7 @@ import * as P from './parts';
 import * as M from './livery';
 import { decking } from './cockpit/parts';
 import { cockpitSpan, anchors, wingPlan, wingY, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
+import { addRudderHorns } from './rudderCables';
 
 const DOPE = 0xd8c99a; // clear-doped linen or pale yellow overall (S60)
 const METAL = 0xb4b9be; // bare-metal cowling and cheek panels (S60)
@@ -46,7 +47,7 @@ export function createN11(ac: Ww1Aircraft): BuiltModel {
     { x: a.tailEnd, w: 0.06, h: 0.14, y: 0.08 },
   ];
   group.add(P.fuselage(stations.filter((s) => s.x >= NOSE_END * L), metal, 16));
-  group.add(P.fuselageSplit(stations.filter((s) => s.x <= NOSE_END * L), cockpitSpan(ac), dope, 12));
+  group.add(P.fuselageSplit(stations.filter((s) => s.x <= NOSE_END * L), cockpitSpan(ac), dope, 12, ac.cockpit.opening.halfWidth));
   // The horseshoe cowling, open underneath (Sheps, Shavrov). The nose's swelling sides stand for its cheek panels.
   group.add(P.cylinderX(cd / 2, cd / 2 * 0.95, 0.42, metal, a.noseX - 0.2, 0.02));
   group.add(P.box(0.38, 0.05, cd * 0.4, dark, a.noseX - 0.2, -cd / 2 + 0.03, 0));
@@ -99,6 +100,7 @@ export function createN11(ac: Ww1Aircraft): BuiltModel {
   const rudder = P.finAndRudder([[-0.57 * L, 0.08], [-0.575 * L, fh * 0.75], [-0.6 * L, fh + 0.04], [-0.64 * L, fh * 0.95], [-0.655 * L, fh * 0.5], [-0.65 * L, -0.12], [-0.62 * L, -0.15]], -0.565 * L, 0.035, dope, dope);
   group.add(rudder.rudder);
   controls.rudder = rudder.rudder;
+  const rudderCables = addRudderHorns(group, controls.rudder, ac.cockpit.rudderHorns!, dark);
 
   // V-strut undercarriage on a single axle (S58), and a sprung tailskid.
   const hubY = a.contactY + a.wheelR;
@@ -119,5 +121,5 @@ export function createN11(ac: Ww1Aircraft): BuiltModel {
     group.add(M.onWing(M.roundel(0.28, [RED, 0xf2f2f2, BLUE]), false, lower.x, wingY(lower, s * 0.7 * (lower.span / 2)), s * 0.7 * (lower.span / 2)));
   }
 
-  return { group, controls, stations };
+  return { group, controls, stations, rudderCables };
 }

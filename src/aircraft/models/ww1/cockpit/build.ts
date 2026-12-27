@@ -9,7 +9,7 @@ import { dialCase, pulsator, switches } from './dials';
 import { deckFittings, gunPad, gunPosts, gunRing } from './fittings';
 import { cockpitMaterials } from './materials';
 import { rudderBar } from './rudderBar';
-import { archHeight, coaming, decking, deckHeight, frames, gun, ringSight, scaleUV, stick, throttle, walls, windscreen } from './parts';
+import { archHeight, coaming, decking, deckHeight, fuselageTop, frames, gun, ringSight, scaleUV, stick, throttle, walls, windscreen } from './parts';
 
 const STICK_PULL = 0.28; // rad the stick tilts back at full pull (and forward at full push)
 const STICK_ROLL = 0.3; // rad it tilts sideways at full roll
@@ -137,8 +137,10 @@ export function buildCockpit(ac: Ww1Aircraft, stations: Station[]): Cockpit {
   group.add(column.group, lever.group);
   const pedals = well && rudderBar(well, c.floorY, m);
   if (pedals) {
-    const firewall = new Mesh(new BoxGeometry(0.01, 0.6, 2 * opening.halfWidth), m.black); // closes the footwell, below the decking
-    firewall.position.set(well.footwellTo, c.floorY + 0.3, 0);
+    // The board that closes the footwell ahead, up to just inside the fuselage's top at its corners.
+    const high = fuselageTop(stations, well.footwellTo, opening.halfWidth) - 0.01 - c.floorY;
+    const firewall = new Mesh(new BoxGeometry(0.01, high, 2 * opening.halfWidth), m.black);
+    firewall.position.set(well.footwellTo, c.floorY + high / 2, 0);
     group.add(pedals.group, firewall);
   }
 

@@ -265,16 +265,19 @@
       "panel": {
         "x": -0.41,
         "topY": 0.47,
-        "tilt": 0.05
+        "tilt": 0.05,
+        "bottomY": 0.269
       },
+      "rudderBar": {"x": -0.19, "y": -0.08, "halfWidth": 0.235, "travel": 0.35, "cableTo": [-1.2, -0.04, 0.2], "footwellTo": 0.15},
+      "rudderHorns": {"y": 0.29, "halfWidth": 0.14, "entry": [-1.9, 0.235, 0.15]},
       "crashPad": false,
       "breechX": -0.48,
       "gunPads": true,
       "gunPosts": {
         "x": -0.45,
-        "bottomY": 0.05,
+        "bottomY": 0.25,
         "barY": 0.27,
-        "barHalfWidth": 0.24
+        "barHalfWidth": 0.302
       },
       "windscreen": null,
       "sight": {"kind": "gunRings", "x": 1.1, "ringRadius": 0.0385},

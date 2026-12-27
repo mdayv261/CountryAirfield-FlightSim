@@ -8,6 +8,7 @@ import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
 import { cockpitSpan, anchors, wingPlan, wingY, singleStrut, addSurfaces, addTailplane, addRudder, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
+import { addRudderHorns } from './rudderCables';
 
 const RED = 0xc4281c; // vermilion (NASM fabric from 425/17)
 const BLACK = 0x111111;
@@ -35,7 +36,7 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
     { x: -0.49 * L, w: W * 0.28, h: D * 0.46, y: -0.005, p: 4 },
     { x: stern, w: 0.07, h: 0.36, y: 0.005 },
   ];
-  group.add(P.fuselageSplit(stations, cockpitSpan(ac), red, 10));
+  group.add(P.fuselageSplit(stations, cockpitSpan(ac), red, 10, ac.cockpit.opening.halfWidth));
   group.add(P.cylinderX(v.cowlingDiameter / 2, v.cowlingDiameter / 2 * 0.98, 0.5, red, a.noseX - 0.25, 0.02));
   group.add(P.nose(P.box(0.5, 0.02, 0.34, dark, -0.05 * L, D / 2 - 0.005, 0))); // cockpit opening
 
@@ -57,6 +58,7 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
   // edges, and a nearly round rudder (no fixed fin), part of which lies ahead of its hinge.
   addTailplane(group, controls.elevators, v.tailplane!, RED);
   controls.rudder = addRudder(group, v.rudder!, red);
+  const rudderCables = addRudderHorns(group, controls.rudder, ac.cockpit.rudderHorns!, dark);
 
   // Undercarriage: thin legs and the aerofoil axle.
   const hubY = a.contactY + a.wheelR;
@@ -81,5 +83,5 @@ export function createDr1(ac: Ww1Aircraft): BuiltModel {
     group.add(M.onWing(M.cross(0.7, BLACK, 0xf2f2f2), false, lower.x, wingY(lower, s * 1.9), s * 1.9));
   }
 
-  return { group, controls, stations };
+  return { group, controls, stations, rudderCables };
 }

@@ -7,6 +7,7 @@ import { Group } from 'three';
 import * as P from './parts';
 import * as M from './livery';
 import { cockpitSpan, anchors, wingPlan, wingY, addSurfaces, type BuiltModel, type Controls, type Ww1Aircraft, tailskid } from './layout';
+import { addRudderHorns } from './rudderCables';
 
 const WOOD = 0xb98c52; // natural plywood fuselage
 const GREEN = 0x3e6a38; // nose and tail (Jasta 46)
@@ -44,7 +45,7 @@ export function createAlbatros(ac: Ww1Aircraft): BuiltModel {
   ];
   // The nose (cowling panels) is green, the rest natural wood: two lofts.
   group.add(P.fuselage(stations.slice(0, 2), green, 12));
-  group.add(P.fuselageSplit(stations.slice(1), cockpitSpan(ac), wood, 12));
+  group.add(P.fuselageSplit(stations.slice(1), cockpitSpan(ac), wood, 12, ac.cockpit.opening.halfWidth));
   group.add(P.cone(0.36, SPINNER, green, a.propX + SPINNER / 2, 12)); // spinner
   group.add(P.nose(P.box(0.5, 0.02, 0.36, dark, -0.02 * L, D / 2 - 0.005, 0))); // cockpit opening
 
@@ -78,6 +79,7 @@ export function createAlbatros(ac: Ww1Aircraft): BuiltModel {
   if (tailSurfaces.fin) group.add(tailSurfaces.fin);
   group.add(tailSurfaces.rudder);
   controls.rudder = tailSurfaces.rudder;
+  const rudderCables = addRudderHorns(group, controls.rudder, ac.cockpit.rudderHorns!, dark);
   const band = P.box(0.3, 0.14, 0.05, P.lambert(YELLOW), -0.3, fh * 0.45, 0); // yellow band across the rudder
   controls.rudder.add(band);
 
@@ -101,5 +103,5 @@ export function createAlbatros(ac: Ww1Aircraft): BuiltModel {
     if (name) group.add(M.onSide(name, s, 0.05 * L, -0.05, sideZ(0.05 * L)));
   }
 
-  return { group, controls, stations: stations.slice(1) };
+  return { group, controls, stations: stations.slice(1), rudderCables };
 }
