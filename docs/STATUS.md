@@ -413,3 +413,4 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Crashes (src/physics/crash.ts): ground reaction over 3 G (user chose 3 G after testing showed 2 G broke ordinary landings), or any part of the airframe hitting the ground, a Tyabb building, a tree or another aircraft. The aircraft breaks into pieces with fire, smoke and a crash sound; the restart key resets. Heavy-landing threshold is about 1.7-2 m/s (330-390 fpm) sink.
 - Traffic (src/world/traffic.ts): four parked aircraft, two flying touch-and-go circuits on 17/35 which go around if the runway is occupied. Not covered: collisions with buildings or trees at other airfields and landmarks; traffic does not react to you in the air.
 - Mid-air fix: each aircraft's collision cells now fill their neighbours, so glancing wing strikes are no longer missed between sample points.
+- Traffic circuit moved east of the field (user: Tyabb 17/35 circuits are always east, never west).

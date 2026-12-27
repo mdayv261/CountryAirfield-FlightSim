@@ -37,11 +37,11 @@ export const CIRCUIT = {
 };
 
 const half = RUNWAYS.length / 2;
-/** Left-hand circuit for runway 35: [x, height above ground, z]. */
+/** Tyabb circuits are flown east of the field, so right-hand for runway 35: [x, height above ground, z]. */
 const PATH: Array<[number, number, number]> = [
-  [0, 0, half - 120], [0, 0, 0], [0, 12, -half + 120], [0, 90, -half - 500], [-250, 180, -half - 900],
-  [-800, 250, -half - 700], [-950, 300, -half], [-950, 300, half], [-800, 240, half + 800],
-  [-300, 170, half + 1000], [0, 110, half + 700], [0, 40, half + 150],
+  [0, 0, half - 120], [0, 0, 0], [0, 12, -half + 120], [0, 90, -half - 500], [250, 180, -half - 900],
+  [800, 250, -half - 700], [950, 300, -half], [950, 300, half], [800, 240, half + 800],
+  [300, 170, half + 1000], [0, 110, half + 700], [0, 40, half + 150],
 ];
 
 export class Traffic {

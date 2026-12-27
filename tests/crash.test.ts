@@ -134,7 +134,20 @@ describe('crash rules', () => {
       }
       return lowest;
     };
-    expect(run(new THREE.Vector3(500, 1, 0))).toBeLessThan(3); // touch and go
+    expect(run(new THREE.Vector3(-500, 1, 0))).toBeLessThan(3); // touch and go
+    // Tyabb circuits are always flown east of the field (+x), never west.
+    traffic.restart();
+    let west = 0;
+    let east = 0;
+    for (let t = 0; t < 400; t += 0.5) {
+      traffic.update(0.5, null);
+      for (const o of traffic.flying) {
+        west = Math.min(west, o.position.x);
+        east = Math.max(east, o.position.x);
+      }
+    }
+    expect(west).toBeGreaterThan(-60);
+    expect(east).toBeGreaterThan(800);
     expect(run(new THREE.Vector3(0, 1, 300))).toBeGreaterThan(30);
   });
 
