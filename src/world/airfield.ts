@@ -145,8 +145,8 @@ export function conePositions(): THREE.Vector3[] {
       // Leave the gap where 08/26 joins on the west side.
       if (side < 0 && Math.abs(z - cross.cz) <= cross.sizeZ / 2 + MARKERS.coneSpacing / 4) continue;
       // West cones stand outside the grass strip, not between it and the sealed runway.
-      const edge = main.sizeX / 2 + (side < 0 ? RUNWAYS.side.sizeX : 0);
-      out.push(new THREE.Vector3(side * (edge + MARKERS.coneOffset), 0, z));
+      const edge = side < 0 ? RUNWAYS.side.cx - RUNWAYS.side.sizeX / 2 : main.sizeX / 2;
+      out.push(new THREE.Vector3(edge + side * MARKERS.coneOffset, 0, z));
     }
   }
   const west = cross.cx - cross.sizeX / 2;
@@ -181,6 +181,9 @@ export function createAirfield(): THREE.Group {
   const rng = mulberry32(SURFACES.seed);
 
   group.add(createSurface(RUNWAYS.pavement, 'runway-sealed', speckled(SURFACES.asphalt, rng)));
+  RUNWAYS.shoulders.forEach((s, k) =>
+    group.add(createSurface(s, `runway-shoulder-${k}`, speckled(SURFACES.shoulder, rng), RUNWAYS.surfaceLift - 0.003)),
+  );
   const light = new THREE.Color(SURFACES.grassLight);
   const dark = new THREE.Color(SURFACES.grassDark);
   group.add(

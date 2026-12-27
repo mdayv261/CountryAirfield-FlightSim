@@ -37,11 +37,13 @@ function onSegment(s: Segment, x: number, z: number): boolean {
 }
 
 /**
- * Surface type under a world point. Asphalt: runway 17/35 and the helipad. Gravel: taxiways
- * and aprons (surface assumed). Water: the dam. Else grass, including runway 08/26.
+ * Surface type under a world point. Asphalt: runway 17/35 and the helipad. Gravel: the shoulders of
+ * 17/35, taxiways and aprons (surface assumed). Water: the dam. Else grass, including runway 08/26.
  */
 export function surfaceAt(x: number, z: number): SurfaceType {
   if (inside(RUNWAYS.pavement, x, z) || inside(HELIPAD_RECT, x, z) || onSealedRunway(x, z)) return 'asphalt';
+  // Shoulders are gravel, except where the grass of 08/26 is laid across the western one.
+  if (RUNWAYS.shoulders.some((s) => inside(s, x, z)) && !inside(RUNWAYS.cross, x, z)) return 'gravel';
   if (APRONS.some((a) => inside(a, x, z)) || TAXIWAYS.some((t) => onSegment(t, x, z))) return 'gravel';
   if (Math.hypot(x - DAM.cx, z - DAM.cz) < DAM.radius * 0.9) return 'water';
   if (getRegion()?.water(x, z)) return 'water';

@@ -1,7 +1,7 @@
 # Pilot's Guide
 
 The field is modelled on Tyabb aerodrome (YTYA), Mornington Peninsula, elevation 88 ft: a sealed
-runway 17/35 (1,000 m x 20 m) with a 15 m grass strip on its western side, a grass runway 08/26 (617 m) running west from it, the taxiways,
+runway 17/35 (1,000 m x 10 m, 3 m gravel shoulders) with a 15 m grass strip on its western side, a grass runway 08/26 (617 m) running west from it, the taxiways,
 aprons, hangars and clubhouse on the east side, and Tyabb township beyond. Real circuits are
 right-hand on 08 and 35, and 08/26 is used only when operationally required. Tyabb has no control
 tower. This is a game, not a reference for real flying. Map data (c) OpenStreetMap contributors.

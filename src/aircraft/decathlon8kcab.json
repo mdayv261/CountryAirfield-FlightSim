@@ -50,7 +50,7 @@
       {
         "name": "tailwheel",
         "kind": "wheel",
-        "position_m": [0, -0.25, 4.6],
+        "position_m": [0, -0.32, 4.25],
         "spring_N_per_m": 20000,
         "damper_Ns_per_m": 1000,
         "travel_m": 0.1,
@@ -234,7 +234,7 @@
     "Official figures (americanchampionaircraft.com). Fuel 151 L is usable (40 US gal); total 43 gal / 163 L. Cruise 141 mph at 75% power.",
     "Fuel density 0.72 kg/L (avgas 100LL).",
     "Gear and inertia are Stage 3 engineering estimates, to be refined in Stage 5.",
-    "Gear: mains 0.45 m ahead of CG, 1.9 m track, toe brakes; steerable tailwheel (+/-30 deg) 5.05 m behind the mains; about 11 deg nose-up on the ground.",
+    "Gear: mains 0.45 m ahead of CG, 1.9 m track, toe brakes; steerable tailwheel (+/-30 deg) 4.7 m behind the mains (moved forward with the shortened tail; 22.9 ft overall published length); about 11 deg nose-up on the ground.",
     "Struts sized for ~5 cm static compression on the mains and ~0.5 critical damping.",
     "Inertia from Roskam radii of gyration for light singles (Rx 0.248, Ry 0.338, Rz 0.393) with an assumed 7.0 m length.",
     "Stage 5 flight model (estimates tuned to the CLAUDE.md targets; see docs/STATUS.md):",

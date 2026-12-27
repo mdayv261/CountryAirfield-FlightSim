@@ -26,7 +26,8 @@ const C = {
 const WING = { y: 0.86, zLE: -0.4, thickness: 0.19, aileronChord: 0.38, aileronStart: 2.3, strutX: 2.9 };
 /** Cabin glazing opacity: a light tint, so the pilot sees out through windscreen and side windows. */
 const GLASS_OPACITY = 0.2;
-const TAIL = { z: 3.95, y: 0.22, stabSpan: 3.0, stabChord: 0.62, elevChord: 0.42, finHeight: 0.85, finChord: 0.55, rudderChord: 0.45 };
+// Elevator ends 4.64 m aft of the CG: 22.9 ft (6.98 m) overall from the spinner.
+const TAIL = { z: 3.6, y: 0.22, stabSpan: 3.0, stabChord: 0.62, elevChord: 0.42, finHeight: 0.85, finChord: 0.55, rudderChord: 0.45 };
 
 /** Fuselage cross-sections from the spinner to the tail post. */
 const FUSELAGE: Section[] = [
@@ -35,7 +36,7 @@ const FUSELAGE: Section[] = [
   { z: -0.4, w: 0.86, yBot: -0.48, yTop: 0.84 }, // cabin under the wing
   { z: 1.0, w: 0.82, yBot: -0.46, yTop: 0.84 }, // rear of cabin
   { z: 2.6, w: 0.45, yBot: -0.25, yTop: 0.5 },
-  { z: 4.35, w: 0.12, yBot: 0.02, yTop: 0.3 }, // tail post
+  { z: 4.0, w: 0.12, yBot: 0.02, yTop: 0.3 }, // tail post
 ];
 
 /** Foot of the control stick, body axes: low enough that the grip shows at the bottom of the cockpit view. */

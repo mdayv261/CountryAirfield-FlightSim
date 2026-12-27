@@ -5,7 +5,8 @@
 
 ## Tyabb airfield (2026-12-26)
 - The fictional field is replaced by Tyabb (YTYA); see CLAUDE.md "Airfield". The Stage 2 world notes below are history.
-- Sealed width 20 m and the western grass runway are from Mike (the Shire plan gives 10 m).
+- Sealed width 10 m with 3 m crushed rock shoulders (Peninsula Aero Club 2025 works notice; Shire plan 2017); was 20 m.
+  The western grass runway is from Mike.
 - Estimated, not sourced: grass strip length, 08/26 and taxiway widths, taxiway/apron surface, building heights, roofs and colours,
   exact fuel bowser spot, township houses, terrain hills. 08/26 length (617 m) is from the Shire's 2017 precinct plan.
 - The control tower was removed (Tyabb has none); view 3 is now from upstairs in the clubhouse.
@@ -435,3 +436,4 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Aircraft are only drawn within 9 km. Real frame rate not yet measured.
 - Code: src/world/trafficRoutes.ts (routes), src/world/traffic.ts (motion), tests/traffic.test.ts.
 - Air-Bike shortened to the published 16 ft (4.88 m), was 5.75 m. Tailwheel moved from 3.5 m to 2.9 m aft of the CG to suit; same ground attitude, flight aerodynamics unchanged.
+- Super Decathlon shortened to the published 22.9 ft (6.98 m), was 7.33 m. Tailwheel moved from 4.6 m to 4.25 m aft of the CG; same ground attitude, aerodynamics unchanged.

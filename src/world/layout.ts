@@ -19,7 +19,10 @@ export function simRect([x, z, sx, sz]: readonly [number, number, number, number
   return rect(cx, cz, sx, sz);
 }
 
-const MAIN_WIDTH = 20;
+/** Sealed width of 17/35 (Peninsula Aero Club and Shire of Mornington Peninsula: 10 m). */
+const MAIN_WIDTH = 10;
+/** Crushed rock shoulder along each side of the seal (Peninsula Aero Club: 3 m). */
+const SHOULDER_WIDTH = 3;
 const SIDE_WIDTH = 15;
 const MAIN_LENGTH = 1000;
 const PAVEMENT_NORTH_Z = -590;
@@ -34,8 +37,12 @@ export const RUNWAYS = {
   main: rect(0, 0, MAIN_WIDTH, MAIN_LENGTH),
   /** All the sealed pavement, including the turning areas beyond each threshold. */
   pavement: rect(0, (PAVEMENT_NORTH_Z + PAVEMENT_SOUTH_Z) / 2, MAIN_WIDTH, PAVEMENT_SOUTH_Z - PAVEMENT_NORTH_Z),
-  /** Grass runway alongside the western edge of 17/35 (from Mike). Same length assumed. */
-  side: rect(-MAIN_WIDTH / 2 - SIDE_WIDTH / 2, 0, SIDE_WIDTH, MAIN_LENGTH),
+  /** Gravel shoulders, west then east, alongside all the sealed pavement. */
+  shoulders: [-1, 1].map((s) =>
+    rect(s * (MAIN_WIDTH / 2 + SHOULDER_WIDTH / 2), (PAVEMENT_NORTH_Z + PAVEMENT_SOUTH_Z) / 2, SHOULDER_WIDTH, PAVEMENT_SOUTH_Z - PAVEMENT_NORTH_Z),
+  ),
+  /** Grass runway alongside the western shoulder of 17/35 (from Mike). Same length assumed. */
+  side: rect(-MAIN_WIDTH / 2 - SHOULDER_WIDTH - SIDE_WIDTH / 2, 0, SIDE_WIDTH, MAIN_LENGTH),
   /** Grass runway 08/26, running west from the west edge of 17/35. Width assumed. */
   cross: rect(-MAIN_WIDTH / 2 - CROSS_LENGTH / 2, CROSS_Z, CROSS_LENGTH, CROSS_WIDTH),
   /** Height of runway surfaces above the terrain, m (stops depth fighting). */
@@ -64,6 +71,7 @@ export const SURFACES = {
   patch: 2,
   asphalt: 0x6b6d70,
   taxiway: 0xaaa393,
+  shoulder: 0xa39c8c,
   apron: 0x98958c,
   concrete: 0xbfbdb5,
   road: 0x45474b,

@@ -31,7 +31,7 @@ Super Decathlon 8KCAB (Lycoming AEIO-360 180 hp at 2700 rpm, 74 in constant-spee
 
 \#\# Airfield  
 Tyabb aerodrome (YTYA). Mapped geometry in src/world/tyabb.ts ((c) OpenStreetMap contributors).  
-17/35 sealed 1000 x 20 m (along Z) with a 15 m grass runway on its western edge; 08/26 grass 617 x 30 m running west from it. Taxiways, aprons,  
+17/35 sealed 1000 x 10 m (along Z) with 3 m gravel shoulders and a 15 m grass runway outside the western one; 08/26 grass 617 x 30 m running west from it. Taxiways, aprons,  
 helipad, 22 hangars/sheds, two-storey clubhouse (no control tower), 3 windsocks, township, SW farm dam.  
 Flight-performance tests use the reference strips in tests/helpers/referenceStrips.ts.
 
