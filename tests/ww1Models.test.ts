@@ -137,6 +137,23 @@ describe("the Fokker E.IV's wing", () => {
   });
 });
 
+describe("the Fokker E.IV's dials", () => {
+  it('can all be seen from the seat, the airspeed indicator standing on the port wing', () => {
+    const data = AIRCRAFT.fokkerE4;
+    const model = new Ww1Model(new FixedWingAircraft(data));
+    model.setExternal(false);
+    model.object.updateMatrixWorld(true);
+    const solid = shown(model.object).filter((m) => !(m.material as THREE.Material).transparent);
+    const free = data.panel!.freeGauges!;
+    expect(free.map((g) => g.kind).sort()).toEqual(['altimeter', 'asi', 'fuel']);
+    for (const g of free) {
+      const to = new THREE.Vector3(...g.position_m).sub(model.eye);
+      const ray = new THREE.Raycaster(model.eye, to.clone().normalize(), 0, to.length() - 0.08);
+      expect(ray.intersectObjects(solid, false), g.kind).toHaveLength(0);
+    }
+  });
+});
+
 describe('vintage data', () => {
   it('is checked: a damaged section is refused', () => {
     const raw = structuredClone(AIRCRAFT.sopwithCamel) as unknown as { vintage: { eye_m: unknown; wingStack: unknown } };

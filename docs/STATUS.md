@@ -13,6 +13,8 @@
   E.IV 87/86; time to height 371/360 s, 371/390, 482/510, 187/174, 242/240, 181/180.
 - Render cost, CPU and GPU, 1280x760 in the built-in browser: 6.5–8.9 ms for the six, 7.6–8.8 ms for the first three aircraft.
   Live frame rate not measured (the browser pane was throttled in the background).
+- E.IV corrected after the import: the wing is two panels, so it no longer crosses the cockpit, and the airspeed dial stands on top
+  of the port wing root (it was hidden under the wing).
 - Known: guns are visual only; stall speeds are estimates; landing rolls 239–330 m on grass have no measured figure to compare with;
   the first look inside each cockpit pauses briefly while its textures are painted. AI traffic still uses the first three types.
 - Next: fly each one with the joystick and note anything that feels wrong.
