@@ -51,4 +51,13 @@ describe('the Albatros D.V instrument panel', () => {
       }
     }
   });
+
+  it('has nothing but matching pairs of struts above the nose (no pipe standing up on one side)', () => {
+    const struts: Array<Array<[number, number, number]>> = [];
+    createAlbatros(spec).group.traverse((o) => void (o.userData.ends && struts.push(o.userData.ends)));
+    const raised = struts.filter((ends) => Math.max(...ends.map((e) => e[1])) > spec.visual.fuselageDepth / 2);
+    const count = (side: number) => raised.filter((ends) => Math.sign(ends[0][2]) === side).length;
+    expect(count(1)).toBeGreaterThan(0);
+    expect(count(1)).toBe(count(-1));
+  });
 });
