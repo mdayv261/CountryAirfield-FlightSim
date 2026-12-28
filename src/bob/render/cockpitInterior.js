@@ -112,10 +112,11 @@ export function buildCockpitInterior(ac, design) {
     for (let x = back + 0.2; x < front - 0.1; x += 0.26) group.add(box(0.025, sill - floor, 0.03, dark, x, (sill + floor) / 2, s * (half - 0.02)));
     // A console along the wall below the sill: the throttle box on the left, a box of switches on the right.
     const consoleTop = sill - 0.28;
-    group.add(box(0.5, 0.12, 0.1, dark, eye.x + 0.15, consoleTop - 0.06, s * (half - 0.06)));
+    // The Bf 110's port side has its own modelled throttle quadrant instead (cockpit/bf110/Bf110Cockpit3d.ts).
+    if (ac.id !== 'bf110c4' || s > 0) group.add(box(0.5, 0.12, 0.1, dark, eye.x + 0.15, consoleTop - 0.06, s * (half - 0.06)));
   }
   // The throttle lever on the left console.
-  group.add(box(0.03, 0.16, 0.025, seat, eye.x + 0.25, sill - 0.2, -(half - 0.09)));
+  if (ac.id !== 'bf110c4') group.add(box(0.03, 0.16, 0.025, seat, eye.x + 0.25, sill - 0.2, -(half - 0.09)));
   // The seat back and the headrest, kept below the eye: the view turns about the eye (the head can't lean as a pilot's
   // could), so a headrest at head height would hide the whole view astern.
   const seatX = eye.x - SEAT_BACK;

@@ -322,7 +322,8 @@ the rpm lever sets the propeller's speed.
 - **Bf 109 controls:** look round or down as above to see the 3D cockpit. The column, pedals, trim and flap wheels and
   undercarriage lever move as you fly. Quadrant (left): yellow ball = propeller rpm, black grip = throttle, red knob =
   mixture (**Shift+M**, idle cut-off). Forward is fine pitch, open and rich.
-- **Bf 110:** looking round shows the cockpit sides and the wings.
+- **Bf 110:** looking round or down shows the cockpit sides, the wings, the instrument panel, the control column, the rudder pedals and the
+  throttle quadrant (two throttle levers that move together, and the two propeller pitch switches on the panel tilt with E / D).
 
 **Boost limit (Spitfire and Hurricane):** +12 lb may be used for 5 minutes in one flight, added up over every use. The
 read-out shows the time used and warns in the last minute. Go past it and the engine is wrecked: oil temperature in the

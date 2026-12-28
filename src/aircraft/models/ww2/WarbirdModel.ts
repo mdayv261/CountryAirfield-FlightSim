@@ -8,6 +8,7 @@ import { BF109_AIM } from '../../../bob/ui/bf109Panel.js';
 import { BF110_AIM } from '../../../bob/ui/bf110Panel.js';
 import { RAF_AIM } from '../../../bob/ui/rafFrame.js';
 import { Bf109Cockpit3d } from '../../../cockpit/bf109/Bf109Cockpit3d';
+import { Bf110Cockpit3d } from '../../../cockpit/bf110/Bf110Cockpit3d';
 import { RafCockpit3d } from '../../../cockpit/raf/RafCockpit3d';
 import type { WarbirdAircraft } from '../../../physics/WarbirdAircraft';
 import { AircraftModel } from '../AircraftModel';
@@ -29,7 +30,7 @@ export class WarbirdModel extends AircraftModel {
   private readonly model: BobModel;
   private cockpit?: THREE.Group;
   /** The 3D cockpit (Spitfire, Hurricane, Bf 109), seen when looking round or down; straight ahead is the flat panel (cockpit/WarbirdCockpit.ts). */
-  private detailed?: RafCockpit3d | Bf109Cockpit3d;
+  private detailed?: RafCockpit3d | Bf109Cockpit3d | Bf110Cockpit3d;
   readonly full3d: boolean;
   private outside = true;
 
@@ -68,7 +69,15 @@ export class WarbirdModel extends AircraftModel {
     if (!outside && !this.cockpit) {
       const ac = this.warbird.bob;
       this.cockpit = buildCockpitFrame(ac as never) as THREE.Group;
-      this.cockpit.add((buildCockpitInterior(ac as never, (DESIGNS as unknown as Record<string, never>)[ac.id]) as { group: THREE.Group }).group);
+      const interior = buildCockpitInterior(ac as never, (DESIGNS as unknown as Record<string, never>)[ac.id]) as { group: THREE.Group; halfWidth: number };
+      this.cockpit.add(interior.group);
+      if (ac.id === 'bf110c4') {
+        // The column, pedals and twin throttle quadrant that move with the pilot's controls.
+        this.detailed = new Bf110Cockpit3d(interior.halfWidth);
+        this.detailed.group.position.x = ac.eye.x;
+        this.detailed.group.position.y = ac.eye.y;
+        this.cockpit.add(this.detailed.group);
+      }
       this.frame.add(this.cockpit);
     }
     this.show();
