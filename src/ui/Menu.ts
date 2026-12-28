@@ -142,7 +142,6 @@ export class Menu {
             <label>Altitude <select id="u-alt">${opt('ft', 'feet', s.units.altitude === 'ft')}${opt('m', 'metres', s.units.altitude === 'm')}</select></label>
             <label>Vertical speed <select id="u-vs">${opt('fpm', 'ft/min', s.units.verticalSpeed === 'fpm')}${opt('m/s', 'm/s', s.units.verticalSpeed === 'm/s')}</select></label>
             <label>Temperature <select id="u-temp">${opt('C', '°C', s.units.temperature === 'C')}${opt('F', '°F', s.units.temperature === 'F')}</select></label>
-            <label>Fuel <select id="u-fuel">${opt('L', 'litres', s.units.fuel === 'L')}${opt('USgal', 'US gallons', s.units.fuel === 'USgal')}</select></label>
             <label>Manifold pressure <select id="u-map">${opt('inHg', 'inHg', s.units.pressure === 'inHg')}${opt('hPa', 'hPa', s.units.pressure === 'hPa')}</select></label>
             <div class="note">Airspeed is always in knots. Panel gauges keep their own markings.</div>
           </fieldset>
@@ -246,7 +245,6 @@ export class Menu {
     unit('u-alt', 'altitude');
     unit('u-vs', 'verticalSpeed');
     unit('u-temp', 'temperature');
-    unit('u-fuel', 'fuel');
     unit('u-map', 'pressure');
     on('vol', 'input', (el) => {
       s.sound.volume = Number(el.value);

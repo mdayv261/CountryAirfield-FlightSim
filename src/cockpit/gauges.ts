@@ -1,4 +1,5 @@
 import { drawPhotoGauge, engineExtras } from './photoGauges';
+import { L_PER_IMP_GAL } from '../ui/units';
 import { trimText } from '../ui/trimText';
 import type { GaugeData, GaugeKind } from '../aircraft/schema';
 import type { InstrumentReadings } from './instruments';
@@ -73,7 +74,7 @@ export function gaugeValue(kind: GaugeKind, r: InstrumentReadings): number {
     case 'rotorTacho': return r.rotorRpm ?? 0;
     case 'slip': return r.slipDeg;
     case 'compass': return r.compassDeg;
-    case 'fuel': return r.fuelL;
+    case 'fuel': return r.fuelL; // litres; an imperial dial converts in drawGauge
     case 'egt': return r.egtC ?? 0;
     case 'cht': return r.chtC ?? 0;
     case 'attitude': return r.bankDeg;
@@ -552,7 +553,9 @@ export function drawGauge(ctx: CanvasRenderingContext2D, g: GaugeData, r: Instru
       needle(ctx, cx, cy, R * 0.82, dialAngle(r.g, sc.min, sc.max, sc.start, sc.end), R * 0.05);
       return hub(ctx, cx, cy, R);
     }
-    default:
-      return dial(ctx, g, gaugeValue(g.kind, r), cx, cy, R);
+    default: {
+      const value = gaugeValue(g.kind, r);
+      return dial(ctx, g, g.kind === 'fuel' && g.imperial ? value / L_PER_IMP_GAL : value, cx, cy, R);
+    }
   }
 }

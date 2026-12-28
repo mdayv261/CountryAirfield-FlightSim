@@ -102,8 +102,9 @@ indicator, the heading instrument to its left and the engine gauges to its right
 - **Decathlon:** an attitude indicator, a directional gyro and a G-meter with max/min needles.
 - **Gyro:** rotor rpm on a digital display, which turns red outside 200–400 rpm.
 
-The HUD units (feet or metres, ft/min or m/s, °C or °F, litres or US gallons, inHg or hPa) are
-set in the menu. Airspeed is always knots.
+The HUD units (feet or metres, ft/min or m/s, °C or °F, inHg or hPa) are
+set in the menu. Fuel is shown in the aircraft's own unit, as on its gauge: imperial gallons in
+the Hurricane, Spitfire and Camel, litres in the rest. Airspeed is always knots.
 
 ## General technique
 

@@ -2,8 +2,8 @@
 // bezel with its mounting screws. The flight instruments are the RAF faces (src/ui/airspeed.js, altimeters.js,
 // rafBlindFlying.js, engineGauges.js); the engine gauges, clock, trim gauge, brake pressure and oxygen dials are here.
 // Scales are read off the picture where they are not evenly spread (tableAngle). Working: the flight and engine
-// instruments, the trim gauge and the clock (local time). Static at their normal readings: the fuel contents (full: fuel
-// use is not modelled), brake pressures and oxygen.
+// instruments, the trim gauge and the clock (local time). Static at their normal readings: the fuel contents (the fuel aboard).
+// Brake pressures and oxygen are not modelled.
 // Coloured bands (D85): green over the normal ranges (S33), orange over the +12 lb emergency boost.
 
 import { C, polar, tableAngle, text, bezel, dialScrews, knob, pointer, scaleMarks, band, roundRect } from './panelParts.js';
@@ -20,8 +20,8 @@ export const OIL_TEMP_SCALE = [[0, -138], [20, -96], [40, -35], [60, 24], [80, 9
 export const RAD_TEMP_SCALE = [[40, -154], [60, -112], [80, -80], [90, -53], [100, -30], [110, -1], [120, 33],
   [130, 95], [140, 140]];
 // The fuel gauge's needle hangs from a pivot under its placard: degrees from straight down, + to the right.
-export const FUEL_FLIGHT_SCALE = [[0, -28], [5, -16], [10, -6], [20, 4.5], [30, 18], [37, 28]];
-const FUEL_GROUND_SCALE = [[0, -27.5], [5, -12], [10, 0], [15, 5], [25, 11.6], [30, 19], [37, 26.6]];
+// Total fuel aboard, imperial gallons: enough for the Hurricane's 97 and the Spitfire's 85.
+export const FUEL_SCALE = [[0, -28], [100, 28]];
 const DELIVERY_SCALE = [[0, -150], [10, -125], [20, -95], [30, -40], [35, -12], [40, 15]];
 const SUPPLY_SCALE = [[0, -150], [0.25, -75], [0.5, 0], [0.75, 75], [1, 140]];
 export const TRIM_SWING = 30; // degrees the trim gauge's needle swings each way over the full trim range
@@ -156,16 +156,13 @@ function oilPressureGauge(g, at, L, v) {
   g.fillRect(w.x + at.len(2), yOf(v.oilPressure ?? 0) - at.len(1.5), w.w * 0.5, at.len(3));
 }
 
-/** The fuel contents gauge (bottom tank), its needle hanging from under the placard, and the placard. */
+/** The fuel contents gauge (all tanks), its needle hanging from under the placard, and the placard. */
 function fuelGauge(g, at, L, v) {
   const [x, y, f, o] = at.dial(L.dials.fuel);
   bezel(g, x, y, f, o);
-  text(g, 'CAPACITY TANK', x, y - f * 0.68, f * 0.11, '#c8783a');
-  text(g, '37 GALLONS', x, y - f * 0.56, f * 0.09, '#c8783a');
+  text(g, 'ALL TANKS', x, y - f * 0.62, f * 0.11, '#c8783a');
   text(g, 'GALLONS  FUEL', x, y - f * 0.35, f * 0.17, C.white, { bold: true });
-  text(g, 'TAIL ON GROUND', x, y - f * 0.18, f * 0.09, C.white, { bold: true });
-  text(g, 'NORMAL FLIGHT', x, y + f * 0.5, f * 0.12, C.white, { bold: true });
-  text(g, 'FORE & AFT LEVEL ZERO', x, y + f * 0.64, f * 0.075, C.white, { bold: true });
+  text(g, 'TOTAL', x, y + f * 0.55, f * 0.12, C.white, { bold: true });
   const [px, py] = at.xy([1617, 847]);
   const R = at.len(110);
   const down = (deg) => [px + Math.sin(deg * Math.PI / 180) * R, py + Math.cos(deg * Math.PI / 180) * R];
@@ -179,17 +176,15 @@ function fuelGauge(g, at, L, v) {
   g.arc(px, py, R, Math.PI / 2 - (28 * Math.PI) / 180, Math.PI / 2 + (28 * Math.PI) / 180);
   g.stroke();
   void down;
-  for (const [table, values, out] of [[FUEL_FLIGHT_SCALE, [0, 5, 10, 20, 30, 37], 1], [FUEL_GROUND_SCALE, [0, 5, 10, 15, 25, 30, 37], -1]]) {
-    for (const value of values) {
-      g.beginPath();
-      g.moveTo(...onArc(table, value, 0));
-      g.lineTo(...onArc(table, value, out * at.len(8)));
-      g.stroke();
-      text(g, String(value), ...onArc(table, value, out * at.len(out > 0 ? 18 : 14)), at.len(out > 0 ? 9.5 : 7.5), C.mark);
-    }
+  for (let value = 0; value <= 100; value += 10) {
+    const major = value % 20 === 0;
+    g.beginPath();
+    g.moveTo(...onArc(FUEL_SCALE, value, 0));
+    g.lineTo(...onArc(FUEL_SCALE, value, at.len(major ? 8 : 5)));
+    g.stroke();
+    if (major) text(g, String(value), ...onArc(FUEL_SCALE, value, at.len(18)), at.len(9.5), C.mark);
   }
-  // Full (fuel use is not modelled): read on the normal-flight scale.
-  const a = tableAngle(FUEL_FLIGHT_SCALE, v.fuelGallons ?? 37);
+  const a = tableAngle(FUEL_SCALE, v.fuelGallons ?? 100);
   g.strokeStyle = C.white;
   g.lineWidth = Math.max(1.5, at.len(4));
   g.beginPath();
@@ -206,7 +201,7 @@ function fuelGauge(g, at, L, v) {
   g.lineTo(b.x + b.w * 0.06, b.y + b.h);
   g.closePath();
   g.fill();
-  ['FUEL', 'BOTTOM TANK ONLY', 'TOP TANK IS NOT GAUGED AND', 'CONTAINS 48 GALLS AT TAKE OFF', 'KEEP FUEL COCK NORMALLY OPEN']
+  ['FUEL', 'GAUGE READS ALL TANKS', 'IMPERIAL GALLONS', 'KEEP FUEL COCK NORMALLY OPEN']
     .forEach((t, i) => text(g, t, b.x + b.w / 2, b.y + b.h * (0.13 + i * 0.19), at.len(i ? 7.6 : 8.5), C.white, { bold: true }));
 }
 

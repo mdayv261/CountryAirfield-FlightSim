@@ -157,7 +157,7 @@
       {"kind": "compass", "at_m": [0, 0.046], "diameter_m": 0.072},
       {"kind": "asi", "at_m": [0.115, 0.024], "diameter_m": 0.12, "max": 160, "redline": 136},
       {"kind": "altimeter", "at_m": [0, -0.046], "diameter_m": 0.088},
-      {"kind": "fuel", "at_m": [0.18, -0.044], "diameter_m": 0.056, "max": 110}
+      {"kind": "fuel", "at_m": [0.18, -0.044], "diameter_m": 0.056, "max": 25, "label": "IMP GAL", "imperial": true}
     ]
   },
   "sound": {

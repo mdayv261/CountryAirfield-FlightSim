@@ -138,7 +138,7 @@
     four thresholds); wind (preset, direction, speed, gusts, turbulence); time of day (07:00–17:00, daylight only:
     the sun moves across the northern sky at 37.5° S, equinox, with light and shadows following, `src/world/sun.ts`);
     controls (keyboard flight, mouse stick, auto-rudder, joystick mapping); units for the HUD (altitude ft/m, vertical
-    speed fpm or m/s, temperature °C/°F, fuel L/US gal, MAP inHg/hPa; airspeed always knots, gauges keep their own
+    speed fpm or m/s, temperature °C/°F, MAP inHg/hPa; airspeed always knots, gauges keep their own
     markings); sound volume and mute. The flight pauses while the menu is open; keys go to the menu.
   - Settings (`src/core/settings.ts`) saved in localStorage ("cfs.settings.v1"), sanitised on load (an old or damaged
     save falls back to defaults). Keys that change settings (Tab, 7–0, K, J, U, wind keys) save too. Verified in Chrome:

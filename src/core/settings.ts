@@ -17,7 +17,6 @@ export interface UnitSettings {
   altitude: 'ft' | 'm';
   verticalSpeed: 'fpm' | 'm/s';
   temperature: 'C' | 'F';
-  fuel: 'L' | 'USgal';
   pressure: 'inHg' | 'hPa';
 }
 
@@ -49,7 +48,7 @@ export const DEFAULT_SETTINGS: Settings = {
   start: 'runway 35',
   wind: { preset: 1, fromDeg: 0, speedKt: 8, gustKt: 0, turbulence: 'light' },
   timeOfDay: 11,
-  units: { altitude: 'ft', verticalSpeed: 'fpm', temperature: 'C', fuel: 'L', pressure: 'inHg' },
+  units: { altitude: 'ft', verticalSpeed: 'fpm', temperature: 'C', pressure: 'inHg' },
   sound: { volume: 0.8, muted: false },
   graphics: 'auto',
   controls: { keyboardFlight: true, mouseStick: false, autoRudder: false },
@@ -95,7 +94,6 @@ export function sanitiseSettings(raw: unknown): Settings {
       altitude: oneOf(u.altitude, ['ft', 'm'] as const, d.units.altitude),
       verticalSpeed: oneOf(u.verticalSpeed, ['fpm', 'm/s'] as const, d.units.verticalSpeed),
       temperature: oneOf(u.temperature, ['C', 'F'] as const, d.units.temperature),
-      fuel: oneOf(u.fuel, ['L', 'USgal'] as const, d.units.fuel),
       pressure: oneOf(u.pressure, ['inHg', 'hPa'] as const, d.units.pressure),
     },
     sound: { volume: num(s.volume, SETTING_LIMITS.volume, d.sound.volume), muted: bool(s.muted, d.sound.muted) },

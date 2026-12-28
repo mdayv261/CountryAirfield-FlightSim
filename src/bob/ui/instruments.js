@@ -30,6 +30,8 @@ function pitchClock(beta, ac) {
  * Fuel and oil pressure gauge readings (kg/cm²) from the engine's gauge data: the running values while the engine
  * turns, rising from nothing as it starts (the pressures are not modelled physically).
  */
+const LITRES_PER_IMP_GALLON = 4.54609;
+
 /** How far a gauge pressure has come up as the engine turns: nothing below 200 rpm, all of it from 1,000. */
 const running = (rpm) => Math.min(1, Math.max(0, (rpm - 200) / 800));
 
@@ -41,10 +43,13 @@ function gaugePressures(p, rpm) {
   };
 }
 
-/** The fuel tanks' contents and capacities (litres), full: fuel use is not modelled yet. */
-function fuelTanks(ac) {
+/** The fuel tanks' capacities (litres) and contents: `litres` left aboard shared equally, full if not given. */
+function fuelTanks(ac, litres) {
   const tanks = ac.fuel?.wingTank ? [ac.fuel.wingTank, ac.fuel.wingTank] : ac.fuel?.tank ? [ac.fuel.tank] : null;
-  return tanks ? tanks.map((m3) => ({ litres: m3 * 1000, capacity: m3 * 1000 })) : null;
+  if (!tanks) return null;
+  const full = tanks.reduce((sum, m3) => sum + m3 * 1000, 0);
+  const left = litres === undefined ? 1 : litres / full;
+  return tanks.map((m3) => ({ litres: m3 * 1000 * left, capacity: m3 * 1000 }));
 }
 
 /** What the instruments show, in the aircraft's own units. Pure: used by the panel and the tests. */
@@ -93,11 +98,12 @@ export function instrumentReadings(sim) {
       // lever for this engine (D191).
       pitchFraction: raf ? null : bladeFraction(e.beta, ac),
     })),
-    // Fuel in each tank, litres (fuel use is not modelled yet: full tanks): each wing's on the Bf 110, the one tank on
-    // the Bf 109 (D89).
-    fuelTanks: fuelTanks(ac),
-    // The Bf 110's fuel gauge: the tank its selector chooses, at 1 the front left main tank, full (D106).
-    fuelSelected: ac.fuel?.main ? { litres: ac.fuel.main * 1000, capacity: ac.fuel.main * 1000 } : null,
+    // Fuel in each tank, litres: each wing's on the Bf 110, the one tank on the Bf 109 (D89).
+    fuelTanks: fuelTanks(ac, sim.fuelL),
+    // The Bf 110's one fuel gauge shows all the fuel aboard, both wings together, as the HUD does.
+    fuelSelected: ac.fuel?.wingTank ? { litres: sim.fuelL ?? ac.fuel.wingTank * 2000, capacity: ac.fuel.wingTank * 2000 } : null,
+    // The RAF gauge reads all the fuel aboard, imperial gallons (undefined: the gauge shows its usual full tank).
+    fuelGallons: sim.fuelL === undefined ? undefined : sim.fuelL / LITRES_PER_IMP_GALLON,
     radiatorOpen: sim.input ? !!sim.input.radiator : false, // the Bf 110's radiator flap switches (D106)
     // The Bf 110's pitch control switch: Automatik with the automatic pitch on, Hand without (D188).
     pitchAutomatik: sim.input ? !!sim.input.engineAssist : false,

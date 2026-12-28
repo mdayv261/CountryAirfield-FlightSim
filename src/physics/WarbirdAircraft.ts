@@ -104,6 +104,7 @@ export class WarbirdAircraft extends PoweredAircraft {
       plane: this.engineFailed ? (Object.create(this.plane, { engine: { value: { ...this.plane.engine, oilPressure: { normal: 0 } } } }) as BobPlane) : this.plane,
       input: { gear: this.gearSelected, flaps: this.flapSelected, radiator: 0.5, engineAssist: true },
       armament: [] as never[],
+      fuelL: this.fuelL, // for the panel's fuel gauge
     };
   }
 

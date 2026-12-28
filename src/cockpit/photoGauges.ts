@@ -358,6 +358,7 @@ function fuel(c: C, litres: number, rpm: number, cx: number, cy: number, R: numb
   text(c, 'LEFT', cx - R * 0.55, cy - R * 0.62, R * 0.1);
   text(c, 'RIGHT', cx + R * 0.55, cy - R * 0.62, R * 0.1);
   text(c, 'FUEL L', cx, cy - R * 0.08, R * 0.12);
+  text(c, `TOTAL ${litres.toFixed(0)}`, cx - R * 0.36, cy + R * 0.19, R * 0.14);
   line(c, [cx - R * 0.45, cy + R * 0.04], [cx + R * 0.45, cy + R * 0.04], R * 0.04);
   text(c, 'FUEL PRESSURE', cx - R * 0.34, cy + R * 0.4, R * 0.08);
   for (const [v, y] of [['8', 0.22], ['6', 0.38], ['4', 0.54], ['2', 0.7]] as const) text(c, v, cx + R * 0.12, cy + R * y, R * 0.12);

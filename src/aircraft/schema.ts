@@ -418,6 +418,8 @@ export interface GaugeData {
   style?: 'dial' | 'lcd' | 'photo';
   /** Words on the dial in place of the usual ones. */
   label?: string;
+  /** A fuel gauge scaled in imperial gallons, not litres (the British aircraft). */
+  imperial?: boolean;
 }
 
 /** A gauge mounted by itself in the cockpit instead of on the panel, facing the pilot. */

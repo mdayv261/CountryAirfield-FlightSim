@@ -121,7 +121,7 @@ export class Hud {
         lines.push(`MAP  ${map.value.toFixed(map.unit === 'hPa' ? 0 : 1).padStart(5)} ${map.unit}`);
         lines.push(`PROP ${pad(pp.out.governorRpm, 5)} rpm set`);
       }
-      const fuel = units.fuel(r.fuelL, this.units);
+      const fuel = units.fuel(r.fuelL, ac.data.id);
       lines.push(`THR  ${pad(r.throttle * 100, 4)} %`, `FUEL ${fuel.value.toFixed(1).padStart(5)} ${fuel.unit}`);
       lines.push(`TRIM ${trimText(r.trimDeg)}`);
       if (ac instanceof WarbirdAircraft) {
