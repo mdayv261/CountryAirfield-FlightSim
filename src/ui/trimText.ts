@@ -7,7 +7,7 @@ import { TRIM_AUTHORITY } from '../physics/PoweredAircraft';
  */
 export function trimDegrees(data: AircraftData, trim: number): number {
   const r = data.rotor;
-  const full = r ? (trim > 0 ? (r.headPitchBackRange_deg ?? r.headPitchRange_deg) : r.headPitchRange_deg) : data.aero!.elevatorMax_deg;
+  const full = r ? (trim > 0 ? (r.headPitchBackRange_deg ?? r.headPitchRange_deg) : r.headPitchRange_deg) : (data.aero?.elevatorMax_deg ?? 25); // the WW2 fighters fly by the Battle of Britain's aerodynamics
   return Math.max(-1, Math.min(1, trim)) * TRIM_AUTHORITY * full;
 }
 

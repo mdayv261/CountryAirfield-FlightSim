@@ -1,6 +1,6 @@
 import { START_FIELDS } from '../world/startPositions';
 import type { ActionId } from '../input/bindings';
-import { AIRCRAFT, MODERN_IDS, WW1_IDS, type AircraftId } from '../aircraft';
+import { AIRCRAFT, MODERN_IDS, WW1_IDS, WW2_IDS, type AircraftId } from '../aircraft';
 import { SETTING_LIMITS, START_POSITIONS, type Settings } from '../core/settings';
 import { WIND_PRESETS, type TurbulenceLevel } from '../physics/windPresets';
 
@@ -110,6 +110,8 @@ export class Menu {
             ${aircraftList(MODERN_IDS)}
             <div class="note">First World War</div>
             ${aircraftList(WW1_IDS)}
+            <div class="note">Second World War</div>
+            ${aircraftList(WW2_IDS)}
           </fieldset>
           <fieldset><legend>Start position</legend>
             <label>Airfield <select id="field">${START_FIELDS.map((f) => opt(f, f, s.field === f)).join('')}</select></label>

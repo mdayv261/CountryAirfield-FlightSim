@@ -142,7 +142,7 @@ describe('gauges agree with the HUD', () => {
     const flight = ['asi', 'altimeter', 'vsi', 'attitude', 'gmeter'];
     // The Decathlon follows the owner's photograph instead (below).
     // The First World War panels keep their own period layouts.
-    for (const ac of Object.values(AIRCRAFT).filter((a) => a.id !== 'decathlon8kcab' && a.era !== 'ww1')) {
+    for (const ac of Object.values(AIRCRAFT).filter((a) => a.id !== 'decathlon8kcab' && a.era !== 'ww1' && a.era !== 'ww2')) {
       const gs = ac.panel!.gauges;
       const at = (k: string) => gs.find((g) => g.kind === k)!.at_m;
       const top = at('asi')[1];
@@ -214,7 +214,8 @@ describe('gauges agree with the HUD', () => {
   });
 
   it('no two gauges on a panel overlap, and all sit on the panel face', () => {
-    for (const ac of Object.values(AIRCRAFT)) {
+    // The Second World War fighters draw the Battle of Britain's own panels.
+    for (const ac of Object.values(AIRCRAFT).filter((a) => a.era !== 'ww2')) {
       const p = ac.panel!;
       const gs = p.gauges;
       for (const g of gs) {

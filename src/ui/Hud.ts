@@ -1,4 +1,5 @@
 import { trimText } from './trimText';
+import { BOOST_LIMIT_S, WarbirdAircraft } from '../physics/WarbirdAircraft';
 import type { InstrumentReadings } from '../cockpit/instruments';
 import { stallAlphaDeg, stallWarning } from '../cockpit/stallWarning';
 import { DEFAULT_SETTINGS, type UnitSettings } from '../core/settings';
@@ -123,6 +124,22 @@ export class Hud {
       const fuel = units.fuel(r.fuelL, this.units);
       lines.push(`THR  ${pad(r.throttle * 100, 4)} %`, `FUEL ${fuel.value.toFixed(1).padStart(5)} ${fuel.unit}`);
       lines.push(`TRIM ${trimText(r.trimDeg)}`);
+      if (ac instanceof WarbirdAircraft) {
+        const gear = ac.plane.surfaces.gear;
+        const map = units.pressure(r.mapInHg, this.units);
+        lines.push(
+          `MAP  ${map.value.toFixed(map.unit === 'hPa' ? 0 : 1).padStart(5)} ${map.unit}`,
+          `GEAR ${gear > 0.99 ? 'down' : gear < 0.01 ? 'up' : 'moving'}`,
+          `FLAP ${pad((ac.plane.surfaces.flaps * ac.bob.controls.flapTravel * 180) / Math.PI, 3)}°`,
+        );
+        const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+        if (ac.boostCutOut || ac.boostTime_s > 0) {
+          const warn = ac.boostTime_s > BOOST_LIMIT_S - 60 ? '  WARNING' : '';
+          lines.push(`BOOST ${ac.boostCutOut ? '+12 lb' : 'off'}  ${clock(ac.boostTime_s)} of ${clock(BOOST_LIMIT_S)}${warn}`);
+        }
+        if (ac.engineFailed) lines.push('ENGINE FAILED');
+        if (ac.mixtureCutOff) lines.push('MIXTURE cut-off');
+      }
       if (r.chtC !== null) {
         const cht = units.temperature(r.chtC, this.units);
         const egt = units.temperature(r.egtC ?? 0, this.units);

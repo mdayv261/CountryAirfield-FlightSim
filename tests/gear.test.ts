@@ -85,7 +85,7 @@ describe('aircraft at rest on gear', () => {
       if (data.gear.layout === 'taildragger') {
         expect(pitchDeg(b)).toBeGreaterThan(8);
         // The First World War scouts' short skids sit them lower: up to 16.7 degrees, from the drawings their data cites.
-        expect(pitchDeg(b)).toBeLessThan(data.vintage ? 17.7 : 14);
+        expect(pitchDeg(b)).toBeLessThan(data.vintage || data.era === 'ww2' ? 17.7 : 14); // the Bf 109 sits at 16 degrees
       } else {
         expect(Math.abs(pitchDeg(b))).toBeLessThan(3);
       }

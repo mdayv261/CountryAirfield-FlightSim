@@ -16,6 +16,9 @@ wind and rotor sounds are synthesised live. No model, texture or audio files are
 **Play it online: <https://mdayv261.github.io/CountryAirfield-FlightSim/>** (desktop browser; keyboard, mouse or joystick).
 
 See [docs/PILOT_GUIDE.md](docs/PILOT_GUIDE.md) for the controls and how to fly each aircraft.
+- **Four Second World War fighters**, imported from the WW2 Battle of Britain sim: Hurricane Mk I, Spitfire Mk I,
+  Bf 109 E-4 and Bf 110 C-4, with their liveries, cockpit panels and gunsights, retracting undercarriage and flaps.
+  The guns are for show.
 
 ## Requirements
 

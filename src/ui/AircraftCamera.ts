@@ -18,6 +18,8 @@ export const CAMERA = {
     lookRadPerPx: 0.004,
     /** Mouse look limits, rad. */
     maxPitch: 1.2,
+    /** Look down at the controls (a key), degrees. */
+    glance_deg: 32,
     /** Head turn towards the hat direction, 1/s; release springs back at the same rate. */
     hatRate: 6,
     /** Spring back to straight ahead after a mouse look, 1/s. */
@@ -105,6 +107,8 @@ export class AircraftCamera {
   hat = { x: 0, y: 0 };
   /** Mouse drag looks around in the cockpit (off while the mouse is the stick). */
   mouseLook = true;
+  /** Head tipped down at the stick, pedals and levers. */
+  glanceDown = false;
   private heading = 0;
   private readonly pos = new THREE.Vector3();
   private readonly target = new THREE.Vector3();
@@ -140,11 +144,29 @@ export class AircraftCamera {
   }
 
   reset(): void {
+    this.glanceDown = false;
     this.initialised = false;
+  }
+
+  /** True in the cockpit with the head facing straight ahead. */
+  get lookingAhead(): boolean {
+    return this.view === 'cockpit' && Math.abs(this.lookYaw) < 0.03 && Math.abs(this.lookPitch) < 0.03;
+  }
+
+  /** Shift the picture so that the straight-ahead point sits `aim` of the way down (0.5: no shift). */
+  setAim(aim: number): void {
+    const c = this.camera;
+    if (aim === 0.5) {
+      if (c.view?.enabled) c.clearViewOffset();
+      return;
+    }
+    if (c.view?.enabled && c.view.offsetY === 0.5 - aim && c.view.fullWidth === c.aspect) return;
+    c.setViewOffset(c.aspect, 1, 0, 0.5 - aim, c.aspect, 1);
   }
 
   /** Place the camera for this frame, from the model's interpolated pose, eye point and chase distance. */
   update(model: AircraftModel, dt: number): void {
+    this.setAim(this.view === 'cockpit' ? (model.aim ?? 0.5) : 0.5);
     if (this.view === 'chase') this.chase(model, dt);
     else if (this.view === 'cockpit') this.cockpit(model, dt);
     else if (this.view === 'tower') this.tower(model);
@@ -204,11 +226,11 @@ export class AircraftCamera {
       // Spring the head back to looking ahead.
       const k = Math.min(1, c.returnRate * dt);
       this.lookYaw -= this.lookYaw * k;
-      this.lookPitch -= this.lookPitch * k;
+      this.lookPitch += ((this.glanceDown ? -c.glance_deg * Math.PI / 180 : 0) - this.lookPitch) * k * 2;
     }
 
     this.camera.position.copy(model.eye).applyQuaternion(pose.quaternion).add(pose.position);
-    const lookDown = ((aircraft.data.panel?.lookDown_deg ?? c.lookDown_deg) * Math.PI) / 180;
+    const lookDown = ((model.lookDown_deg ?? aircraft.data.panel?.lookDown_deg ?? c.lookDown_deg) * Math.PI) / 180;
     const look = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.lookPitch - lookDown, this.lookYaw, 0, 'YXZ'));
     this.camera.quaternion.copy(pose.quaternion).multiply(look);
     this.initialised = false;

@@ -301,7 +301,7 @@ export abstract class PoweredAircraft extends Airframe {
   }
 
   /** G-meter, structural limit warnings and over-stress / over-speed flags. */
-  private updateGMonitor(dt: number): void {
+  protected updateGMonitor(dt: number): void {
     const m = this.gMonitor;
     m.g += (this.state.loadFactor - m.g) * Math.min(1, dt / G_METER_LAG_S);
     m.max = Math.max(m.max, m.g);

@@ -88,6 +88,10 @@ export abstract class AircraftModel {
   abstract readonly eye: THREE.Vector3;
   /** Chase camera distance behind and height above, m. */
   abstract readonly chase: { back: number; up: number };
+  /** Where the guns' line sits down the screen in the cockpit view (0.5, the middle, when not given). */
+  readonly aim?: number;
+  /** Look-down in the cockpit view, degrees, overriding the panel data. */
+  readonly lookDown_deg?: number;
   protected elevator = new THREE.Group();
   protected rudder = new THREE.Group();
   protected aileronL = new THREE.Group();

@@ -18,7 +18,7 @@ import { GamepadInput } from './input/GamepadInput';
 import { MouseStick } from './input/MouseStick';
 import { Keyboard } from './input/keyboard';
 import { InputManager } from './input/InputManager';
-import { AIRCRAFT, AIRCRAFT_IDS, WW1_IDS, type AircraftId } from './aircraft';
+import { AIRCRAFT, AIRCRAFT_IDS, WW1_IDS, WW2_IDS, type AircraftId } from './aircraft';
 import { PhysicsWorld } from './physics/PhysicsWorld';
 import { surfaceAt } from './physics/surfaces';
 import { TestBlock } from './physics/testBlock';
@@ -36,6 +36,9 @@ import type { AircraftModel } from './aircraft/models/AircraftModel';
 import type { ControlState } from './input/controls';
 import { AircraftCamera, CAMERA, type AircraftView } from './ui/AircraftCamera';
 import { Instruments } from './cockpit/instruments';
+import { WarbirdCockpit } from './cockpit/WarbirdCockpit';
+import { WarbirdModel } from './aircraft/models/ww2/WarbirdModel';
+import { WarbirdAircraft } from './physics/WarbirdAircraft';
 import { Panel } from './cockpit/Panel';
 import { Hud } from './ui/Hud';
 import { APRON_SPAWN, RUNWAYS, WINDSOCK } from './world/layout';
@@ -47,6 +50,7 @@ import { CrashDetector, Obstacles, sampleHull, type CrashReason } from './physic
 import { Traffic } from './world/traffic';
 import { treeSolids } from './world/vegetation';
 import { Wreck } from './world/wreck';
+import { EngineSmoke } from './world/engineSmoke';
 import { AutoQuality, levelFor, QUALITY_LEVELS } from './ui/quality';
 
 const container = document.getElementById('app')!;
@@ -164,6 +168,10 @@ const FLEET: FleetMember[] = [
     const ac = new FixedWingAircraft(AIRCRAFT[id]);
     return { aircraft: ac, model: new Ww1Model(ac) };
   }),
+  ...WW2_IDS.map((id): FleetMember => {
+    const ac = new WarbirdAircraft(AIRCRAFT[id]);
+    return { aircraft: ac, model: new WarbirdModel(ac) };
+  }),
 ];
 // Each aircraft's instrument panel rides in its model, in body axes.
 for (const f of FLEET) {
@@ -205,6 +213,10 @@ const hulls = FLEET.map((f) => {
 });
 const detectors = hulls.map((h) => new CrashDetector(h, groundAt, obstacles));
 let wreck: Wreck | null = null;
+const engineSmoke = new EngineSmoke();
+scene.add(engineSmoke.object);
+const smokeFrom = new THREE.Vector3();
+const smokeWind = new THREE.Vector3();
 /** The other aircraft, when the crash was a collision. */
 let otherWreck: Wreck | null = null;
 let viewBeforeCrash: View | null = null;
@@ -257,6 +269,7 @@ const hud = new Hud(container, aircraft);
 const instruments = new Instruments();
 const windAtAircraft = new THREE.Vector3();
 const aircraftCam = new AircraftCamera(camera, renderer.domElement, groundAt);
+const warbirdCockpit = new WarbirdCockpit(renderer.domElement);
 /** Start positions: the apron, or lined up a few metres inside each threshold. */
 const SPAWN_INSET_M = 8;
 const half = RUNWAYS.length / 2 - SPAWN_INSET_M;
@@ -484,11 +497,23 @@ const loop = new GameLoop({
       aircraftModel.setExternal(view !== 'cockpit');
       aircraftModel.update(alpha, loop.paused ? 0 : dt);
     }
-    if (view === 'free') freeCam.update(dt);
-    else {
+    // Smoke from the exhausts of a failed engine, either side of the nose in turn.
+    const failed = aircraftModel instanceof WarbirdModel && aircraftModel.warbird.engineFailed && !wreck;
+    if (failed) aircraftModel.object.localToWorld(smokeFrom.set(Math.random() < 0.5 ? -0.4 : 0.4, aircraftModel.eye.y - 0.4, aircraftModel.eye.z - 1.8));
+    engineSmoke.update(loop.paused || menu.isOpen ? 0 : dt, failed ? smokeFrom : null, aircraft.body.velocity, physics.windAt(aircraft.body.position, smokeWind));
+    if (view === 'free') {
+      aircraftCam.setAim(0.5);
+      freeCam.update(dt);
+    } else {
       aircraftCam.hat = input.gamepads.hat();
       aircraftCam.update(aircraftModel, dt);
     }
+    // The Second World War fighters' own panel, frame and sight, while looking ahead from the seat.
+    if (aircraftModel instanceof WarbirdModel) {
+      aircraftModel.frontView = view === 'cockpit' && !wreck && !menu.isOpen && aircraftCam.lookingAhead;
+      if (aircraftModel.frontView) warbirdCockpit.update(aircraftModel.warbird, camera, aircraftModel.object);
+      else warbirdCockpit.hide();
+    } else warbirdCockpit.hide();
     // One set of instrument readings feeds both the panel gauges and the HUD.
     const readings = instruments.update(aircraft, physics.windAt(aircraft.body.position, windAtAircraft), loop.paused ? 0 : dt);
     FLEET[fleetIndex].panel?.update(readings, dt, view === 'cockpit');
@@ -594,6 +619,12 @@ const handlers: Partial<Record<ActionId, () => void>> = {
     saveNow();
   },
   autoRudder: toggleControl('autoRudder'),
+  flapsDown: () => (aircraft instanceof WarbirdAircraft && view !== 'free' && !wreck ? aircraft.stepFlaps(1) : undefined),
+  flapsUp: () => (aircraft instanceof WarbirdAircraft && view !== 'free' && !wreck ? aircraft.stepFlaps(-1) : undefined),
+  boostCutOut: () => (aircraft instanceof WarbirdAircraft && view !== 'free' && !wreck ? aircraft.toggleBoost() : undefined),
+  mixtureCutOff: () => (aircraft instanceof WarbirdAircraft && view !== 'free' && !wreck ? aircraft.toggleMixture() : undefined),
+  lookDown: () => (aircraftCam.glanceDown = !aircraftCam.glanceDown),
+  gearToggle: () => (aircraft instanceof WarbirdAircraft && view !== 'free' && !wreck ? aircraft.toggleGear() : undefined),
   keyboardFlight: toggleControl('keyboardFlight'),
   mouseStick: toggleControl('mouseStick'),
   cockpit: () => setView(view === 'cockpit' ? 'chase' : 'cockpit'),
@@ -650,6 +681,7 @@ function showKeys(): void {
   const pair = (a: ActionId, b: ActionId) => `${k(a)}/${k(b)}`;
   inspect.setHelp(
     `FLY: arrows stick · ${pair('trimUp', 'trimDown')} trim nose up/down · ${pair('yawLeft', 'yawRight')} rudder · ${pair('throttleUp', 'throttleDown')} throttle · ${pair('rpmUp', 'rpmDown')} prop rpm · ${k('brakes')} brakes · ${k('prerotator')} prerotator (gyro) · ${k('engineStart')} engine · ${k('autoRudder')} auto-rudder\n` +
+      `WW2 FIGHTERS: ${k('flapsDown')} / ${k('flapsUp')} flaps down/up · ${k('gearToggle')} undercarriage · ${k('boostCutOut')} +12 lb boost (RAF) · ${k('mixtureCutOff')} mixture cut-off (RAF) · ${k('lookDown')} look down at controls\n` +
       `VIEW: ${k('cockpit')} cockpit/outside · ${k('outside')} next · 1-5 views · ${k('instruments')} HUD · ${k('labels')} place names · hat/drag looks\n` +
       `GAME: ${k('nextAircraft')} aircraft · 7 8 9 0 spawn rwy35/grass26/rwy17/grass08 · ${k('restart')} restart · ${k('resetApron')} apron · ${k('resetThreshold')} threshold · ${k('physicsPause')} pause · Esc MENU\n` +
       `FREE CAM: drag look · WASD move · R/F up/down · Shift fast · wheel speed · 1-6 viewpoints · ${k('measure')} measure · ${k('testBlock')} test block\n` +

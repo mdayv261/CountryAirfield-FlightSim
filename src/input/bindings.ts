@@ -15,6 +15,12 @@ const LIST = [
   ['trimUp', 'Elevator trim nose up (hold)', 'Flight', ['KeyG']],
   ['trimDown', 'Elevator trim nose down (hold)', 'Flight', ['KeyT']],
   ['brakes', 'Brakes (hold)', 'Flight', ['KeyB']],
+  ['flapsDown', 'Flaps down a stage (WW2 fighters)', 'Flight', ['KeyF']],
+  ['flapsUp', 'Flaps up a stage (WW2 fighters)', 'Flight', ['Shift+KeyF']],
+  ['gearToggle', 'Undercarriage up / down (WW2 fighters)', 'Flight', ['KeyR']],
+  ['boostCutOut', 'Boost cut-out, +12 lb (Spitfire, Hurricane)', 'Engine', ['KeyA']],
+  ['mixtureCutOff', 'Mixture: idle cut-off / full rich (Spitfire, Hurricane)', 'Engine', ['Shift+KeyM']],
+  ['lookDown', 'Look down at the cockpit controls on / off', 'Views', ['Backquote']],
   ['autoRudder', 'Auto-coordinated rudder', 'Flight', ['KeyU']],
   ['keyboardFlight', 'Keyboard flight keys on / off', 'Flight', ['KeyK']],
   ['mouseStick', 'Mouse stick on / off', 'Flight', ['Shift+KeyJ']],
@@ -89,6 +95,8 @@ export class KeyBindings {
       if (saved) {
         for (const a of ACTIONS) if (Array.isArray(saved[a.id])) this.keys[a.id] = saved[a.id];
         if (!saved.trimUp) this.addTrimKeys();
+        // Keys saved before flaps and undercarriage: one the player uses for something else stays there.
+        for (const id of ['flapsDown', 'flapsUp', 'gearToggle', 'boostCutOut', 'lookDown', 'mixtureCutOff'] as const) if (!saved[id]) this.keys[id] = this.keys[id].filter((k) => !this.user(k, id));
       } else {
         this.importBattleOfBritain();
       }

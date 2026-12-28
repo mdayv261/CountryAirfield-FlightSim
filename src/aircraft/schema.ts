@@ -488,7 +488,7 @@ export interface AircraftData {
   name: string;
   type: AircraftType;
   /** Fleet the aircraft belongs to in the menu (absent = the modern country airfield types). */
-  era?: 'ww1';
+  era?: 'ww1' | 'ww2';
   propulsion: Propulsion;
   mass: MassData;
   geometry: Geometry;
@@ -564,7 +564,7 @@ export function validateAircraftData(raw: unknown): AircraftData {
   str(raw, '', 'id');
   str(raw, '', 'name');
   oneOf(raw, '', 'type', ['fixedWing', 'gyroplane']);
-  if (raw.era !== undefined) oneOf(raw, '', 'era', ['ww1']);
+  if (raw.era !== undefined) oneOf(raw, '', 'era', ['ww1', 'ww2']);
 
   const p = section('propulsion');
   oneOf(p, 'propulsion.', 'layout', ['tractor', 'pusher']);
@@ -575,10 +575,10 @@ export function validateAircraftData(raw: unknown): AircraftData {
   num(p, 'propulsion.', 'propDiameter_m', 0.5, 4, false);
 
   const m = section('mass');
-  num(m, 'mass.', 'emptyKg', 10, 5_000);
-  num(m, 'mass.', 'maxKg', 10, 5_000);
+  num(m, 'mass.', 'emptyKg', 10, 8_000);
+  num(m, 'mass.', 'maxKg', 10, 8_000);
   num(m, 'mass.', 'pilotKg', 30, 200);
-  num(m, 'mass.', 'fuelCapacityL', 0, 1_000);
+  num(m, 'mass.', 'fuelCapacityL', 0, 1_500);
   num(m, 'mass.', 'fuelDensityKgPerL', 0.6, 0.9);
   if (typeof m.emptyKg === 'number' && typeof m.maxKg === 'number' && m.maxKg <= m.emptyKg)
     problems.push('mass.maxKg must exceed mass.emptyKg');

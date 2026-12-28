@@ -3,6 +3,16 @@
 **Current stage:** 10 – Polish and packaging (complete 2026-10-20: 60+ fps, production build runs from npm run preview). Stage 8 flight notes deferred by the user (2026-10-20): to be added to docs/FLIGHT_NOTES.md later and resolved then.
 **Next stage:** none planned (Stage 8 flight notes deferred by the user)
 
+## Second World War aircraft (2026-12-28)
+- Hurricane Mk I, Spitfire Mk I, Bf 109 E-4 and Bf 110 C-4 imported from ../WW2-BattleOfBritain (v1.0.0). Its flight,
+  engine, model and cockpit code is copied unchanged into `src/bob` (JavaScript; `allowJs`). `src/physics/WarbirdAircraft.ts`
+  flies it on this sim's rigid body, ground and wind; `src/aircraft/warbirdData.ts` builds the data entries from its data.
+- Guns are for show. Not brought over: combat, damage, engine overheating, the He 111, its 3D sight (the drawn one is used).
+- All-out level speed near sea level within 2% of that sim's figures (`tests/ww2Flight.test.ts`). Climb, stall and
+  handling were not measured here. Fuel burn is approximate.
+- Checked on screen in a browser without a GPU: all four parked, engine running, outside and cockpit views. Flying was
+  checked by automated tests only; live frame rate not measured.
+
 ## First World War aircraft (2026-12-27)
 - Six scouts imported from ../WW1-DawnPatrol: Sopwith Camel F.1, SPAD S.XIII, Nieuport 11, Fokker Dr.I, Albatros D.V, Fokker E.IV.
   Data in `src/aircraft/<name>.json` (sources in each file's notes), models and 3D cockpits in `src/aircraft/models/ww1`.
@@ -540,3 +550,9 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Gyro drawn 15% larger in external views (yours and AI); life size in the cockpit; your own crash testing unchanged.
 - Melbourne CBD: 12 of the tallest towers at real positions and heights (Wikipedia), solid for crashes; footprints simplified.
 - Melbourne landmarks: MCG with light towers, Marvel Stadium, Rod Laver Arena and courts, Arts Centre spire, St Paul's Cathedral; solid for crashes; outer sizes estimated.
+- Spitfire and Hurricane have a 3D cockpit, seen when looking round or down (the flat panel stays the main view) (`src/cockpit/raf/RafCockpit3d.ts`) with moving controls, laid out from the
+  owner's photograph; sizes are estimates. The Battle of Britain panel is drawn onto it. Boost cut-out (+12 lb) on A;
+  no time limit or engine damage is modelled. Not yet hand-flown; frame rate not measured on real hardware.
+- Boost limit: 5 minutes of +12 lb in total per flight, then engine failure (seized, gauges, smoke in
+  `src/world/engineSmoke.ts`). One change to the copied code: a red band on the RAF oil temperature gauge
+  (`src/bob/ui/rafPanelDials.js`).

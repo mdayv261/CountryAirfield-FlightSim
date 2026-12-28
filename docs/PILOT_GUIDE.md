@@ -289,3 +289,39 @@ Stalling speeds are estimates (no measured figures are known).
   together, close the throttle and keep the stick right back until you stop.
 - **Instruments:** as the real aircraft, so sparse. The Nieuport has no airspeed indicator (use the HUD);
   the E.IV's is out on the left wing and its fuel gauge is between the guns.
+
+## Second World War fighters
+
+Four fighters imported from the WW2 Battle of Britain sim. Pick one in the menu, or step to it with **Tab**. They are far
+faster and heavier than anything else here: give yourself the whole of runway 17/35.
+
+| Aircraft | Top speed near the ground (true) |
+| --- | --- |
+| Hurricane Mk I | about 250 mph |
+| Spitfire Mk I | about 275 mph |
+| Bf 109 E-4 | about 280 mph |
+| Bf 110 C-4 | about 270 mph |
+
+Keys: **F** flaps down a stage, **Shift+F** up a stage, **R** undercarriage up or down (it will not come up on the
+ground). In the Spitfire and Hurricane, **A** is the boost cut-out (+12 lb instead of +6¼, for emergencies) and
+the **backquote** key (left of 1) looks down at the stick, pedals and levers. All can be changed on the Controls screen. The engine's boost and propeller pitch are looked after for you;
+the rpm lever sets the propeller's speed.
+
+- **Take-off:** flaps up, open the throttle smoothly, stick back until the rudder bites, then let the tail come up only
+  a little. Pushing the stick hard forward will put it on its nose. Raise the wheels once climbing.
+- **Landing:** slow down, lower the wheels (**R**), then flaps. Check the read-out says GEAR down: with the wheels up you
+  will land on the belly.
+- **Cockpit:** the instrument panel, frame and gunsight show while you look straight ahead.
+- **Spitfire and Hurricane controls:** look round (hat or mouse drag) or press the **backquote** key (left of 1) to
+  see the 3D cockpit; press it again for the panel. The spade grip, rudder pedals, trim wheel and levers move as you fly.
+  Throttle quadrant (left): black propeller lever (forward = fine pitch), centre throttle and boost lever with the black
+  grip (fully forward = +12 lb, with the boost cut-out on, **A**), mixture lever with the red knob next to the wall
+  (**Shift+M**: back to idle cut-off stops the engine;
+  press it again for full rich, then **L** to start). Undercarriage lever (right): back = wheels down, forward = up.
+- **Messerschmitts:** looking round shows the cockpit sides and the wings.
+
+**Boost limit (Spitfire and Hurricane):** +12 lb may be used for 5 minutes in one flight, added up over every use. The
+read-out shows the time used and warns in the last minute. Go past it and the engine is wrecked: oil temperature in the
+red, no oil pressure, black smoke and a stopped engine. Only restarting the flight mends it.
+
+The guns are for show. There is no combat, damage from enemies or overheating management as in the Battle of Britain sim.

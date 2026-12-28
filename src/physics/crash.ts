@@ -38,6 +38,8 @@ export function sampleHull(root: THREE.Object3D, spacing = CRASH.spacing_m): THR
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3();
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
+    // Undercarriage that stands well above the main wheels (a fighter's tailwheel) is for the gear to carry.
+    if (o.userData.undercarriage) return;
     const material = o.material as THREE.Material;
     if (material.transparent) return; // the propeller's blur disc is not solid
     const position = o.geometry.getAttribute('position');
