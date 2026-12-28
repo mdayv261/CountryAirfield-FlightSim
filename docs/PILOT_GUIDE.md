@@ -318,7 +318,10 @@ the rpm lever sets the propeller's speed.
   grip (fully forward = +12 lb, with the boost cut-out on, **A**), mixture lever with the red knob next to the wall
   (**Shift+M**: back to idle cut-off stops the engine;
   press it again for full rich, then **L** to start). Undercarriage lever (right): back = wheels down, forward = up.
-- **Messerschmitts:** looking round shows the cockpit sides and the wings.
+- **Bf 109 controls:** look round or down as above to see the 3D cockpit. The column, pedals, trim and flap wheels and
+  undercarriage lever move as you fly. Quadrant (left): yellow ball = propeller rpm, black grip = throttle, red knob =
+  mixture (**Shift+M**, idle cut-off). Forward is fine pitch, open and rich.
+- **Bf 110:** looking round shows the cockpit sides and the wings.
 
 **Boost limit (Spitfire and Hurricane):** +12 lb may be used for 5 minutes in one flight, added up over every use. The
 read-out shows the time used and warns in the last minute. Go past it and the engine is wrecked: oil temperature in the

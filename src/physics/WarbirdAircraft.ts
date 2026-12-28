@@ -46,7 +46,7 @@ export class WarbirdAircraft extends PoweredAircraft {
   flapSelected = 0;
   /** The Merlin's boost cut-out: +12 lb emergency boost instead of +6¼ (RAF only). */
   boostCutOut = false;
-  /** The mixture lever pulled back to idle cut-off (Spitfire, Hurricane): the engine stops and will not start. */
+  /** The mixture lever pulled back to idle cut-off (Spitfire, Hurricane, Bf 109): the engine stops and will not start. */
   mixtureCutOff = false;
   /** Time spent above the normal boost since the flight began, seconds. */
   boostTime_s = 0;
@@ -87,7 +87,7 @@ export class WarbirdAircraft extends PoweredAircraft {
   }
 
   toggleMixture(): void {
-    if (this.bob.side === 'RAF') this.mixtureCutOff = !this.mixtureCutOff;
+    if (this.bob.side === 'RAF' || this.bob.id === 'bf109e4') this.mixtureCutOff = !this.mixtureCutOff;
   }
 
   private failEngine(): void {

@@ -7,6 +7,7 @@ import { buildCockpitInterior } from '../../../bob/render/cockpitInterior.js';
 import { BF109_AIM } from '../../../bob/ui/bf109Panel.js';
 import { BF110_AIM } from '../../../bob/ui/bf110Panel.js';
 import { RAF_AIM } from '../../../bob/ui/rafFrame.js';
+import { Bf109Cockpit3d } from '../../../cockpit/bf109/Bf109Cockpit3d';
 import { RafCockpit3d } from '../../../cockpit/raf/RafCockpit3d';
 import type { WarbirdAircraft } from '../../../physics/WarbirdAircraft';
 import { AircraftModel } from '../AircraftModel';
@@ -27,15 +28,15 @@ export class WarbirdModel extends AircraftModel {
   private readonly frame = new THREE.Group();
   private readonly model: BobModel;
   private cockpit?: THREE.Group;
-  /** The Spitfire's and Hurricane's 3D cockpit, seen when looking round or down; straight ahead is the flat panel (cockpit/WarbirdCockpit.ts). */
-  private raf?: RafCockpit3d;
+  /** The 3D cockpit (Spitfire, Hurricane, Bf 109), seen when looking round or down; straight ahead is the flat panel (cockpit/WarbirdCockpit.ts). */
+  private detailed?: RafCockpit3d | Bf109Cockpit3d;
   readonly full3d: boolean;
   private outside = true;
 
   constructor(readonly warbird: WarbirdAircraft) {
     super(warbird);
     const ac = warbird.bob;
-    this.full3d = ac.side === 'RAF';
+    this.full3d = ac.side === 'RAF' || ac.id === 'bf109e4';
     this.object.name = ac.id;
     this.eye = new THREE.Vector3(0, ac.eye.y, -ac.eye.x);
     this.chase = { back: ac.geometry.length * 2.2, up: ac.geometry.length * 0.55 };
@@ -56,11 +57,12 @@ export class WarbirdModel extends AircraftModel {
 
   override setExternal(outside: boolean): void {
     this.outside = outside;
-    if (!outside && this.full3d && !this.raf) {
+    if (!outside && this.full3d && !this.detailed) {
       const ac = this.warbird.bob;
-      this.raf = new RafCockpit3d(ac.id, (ac as unknown as { sight: { ringMils: number } }).sight.ringMils);
-      this.raf.group.position.set(ac.eye.x, ac.eye.y, 0);
-      this.cockpit = this.raf.group;
+      const mils = (ac as unknown as { sight: { ringMils: number } }).sight.ringMils;
+      this.detailed = ac.side === 'RAF' ? new RafCockpit3d(ac.id, mils) : new Bf109Cockpit3d(mils);
+      this.detailed.group.position.set(ac.eye.x, ac.eye.y, 0);
+      this.cockpit = this.detailed.group;
       this.frame.add(this.cockpit);
     }
     if (!outside && !this.cockpit) {
@@ -90,13 +92,13 @@ export class WarbirdModel extends AircraftModel {
   protected override animate(frameDt: number): void {
     this.model.update(this.warbird.plane, frameDt, { inside: !this.outside });
     this.show();
-    if (this.raf && !this.outside && this.warbird.plane.last) {
+    if (this.detailed && !this.outside && this.warbird.plane.last) {
       const ac = this.warbird;
       const p = ac.pilot;
-      this.raf.update(
+      this.detailed.update(
         {
           elevator: p.elevator, aileron: p.aileron, rudder: ac.rudderApplied, throttle: p.throttle, propLever: p.propLever,
-          trim: p.trim, brake: Math.max(p.brakeLeft, p.brakeRight), gearDown: ac.gearSelected, boost: ac.boostCutOut, mixtureCutOff: ac.mixtureCutOff,
+          trim: p.trim, brake: Math.max(p.brakeLeft, p.brakeRight), gearDown: ac.gearSelected, boost: ac.boostCutOut, mixtureCutOff: ac.mixtureCutOff, flaps: ac.plane.surfaces.flaps,
         },
         ac.cockpitSim(),
         frameDt,

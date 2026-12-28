@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RafCockpit3d, type CockpitState } from '../src/cockpit/raf/RafCockpit3d';
 
-const still: CockpitState = { elevator: 0, aileron: 0, rudder: 0, throttle: 0, propLever: 1, trim: 0, brake: 0, gearDown: true, boost: false, mixtureCutOff: false };
+const still: CockpitState = { elevator: 0, aileron: 0, rudder: 0, throttle: 0, propLever: 1, trim: 0, brake: 0, gearDown: true, boost: false, mixtureCutOff: false, flaps: 0 };
 
 /** Where a named moving part's far end is, in the cockpit's axes (x forward, y up, z right). */
 function tip(state: Partial<CockpitState>, part: string, local: [number, number, number]) {

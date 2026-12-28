@@ -681,7 +681,7 @@ function showKeys(): void {
   const pair = (a: ActionId, b: ActionId) => `${k(a)}/${k(b)}`;
   inspect.setHelp(
     `FLY: arrows stick · ${pair('trimUp', 'trimDown')} trim nose up/down · ${pair('yawLeft', 'yawRight')} rudder · ${pair('throttleUp', 'throttleDown')} throttle · ${pair('rpmUp', 'rpmDown')} prop rpm · ${k('brakes')} brakes · ${k('prerotator')} prerotator (gyro) · ${k('engineStart')} engine · ${k('autoRudder')} auto-rudder\n` +
-      `WW2 FIGHTERS: ${k('flapsDown')} / ${k('flapsUp')} flaps down/up · ${k('gearToggle')} undercarriage · ${k('boostCutOut')} +12 lb boost (RAF) · ${k('mixtureCutOff')} mixture cut-off (RAF) · ${k('lookDown')} look down at controls\n` +
+      `WW2 FIGHTERS: ${k('flapsDown')} / ${k('flapsUp')} flaps down/up · ${k('gearToggle')} undercarriage · ${k('boostCutOut')} +12 lb boost (RAF) · ${k('mixtureCutOff')} mixture cut-off (RAF, Bf 109) · ${k('lookDown')} look down at controls\n` +
       `VIEW: ${k('cockpit')} cockpit/outside · ${k('outside')} next · 1-5 views · ${k('instruments')} HUD · ${k('labels')} place names · hat/drag looks\n` +
       `GAME: ${k('nextAircraft')} aircraft · 7 8 9 0 spawn rwy35/grass26/rwy17/grass08 · ${k('restart')} restart · ${k('resetApron')} apron · ${k('resetThreshold')} threshold · ${k('physicsPause')} pause · Esc MENU\n` +
       `FREE CAM: drag look · WASD move · R/F up/down · Shift fast · wheel speed · 1-6 viewpoints · ${k('measure')} measure · ${k('testBlock')} test block\n` +

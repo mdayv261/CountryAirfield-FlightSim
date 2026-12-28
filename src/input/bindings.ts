@@ -19,7 +19,7 @@ const LIST = [
   ['flapsUp', 'Flaps up a stage (WW2 fighters)', 'Flight', ['Shift+KeyF']],
   ['gearToggle', 'Undercarriage up / down (WW2 fighters)', 'Flight', ['KeyR']],
   ['boostCutOut', 'Boost cut-out, +12 lb (Spitfire, Hurricane)', 'Engine', ['KeyA']],
-  ['mixtureCutOff', 'Mixture: idle cut-off / full rich (Spitfire, Hurricane)', 'Engine', ['Shift+KeyM']],
+  ['mixtureCutOff', 'Mixture: idle cut-off / full rich (Spitfire, Hurricane, Bf 109)', 'Engine', ['Shift+KeyM']],
   ['lookDown', 'Look down at the cockpit controls on / off', 'Views', ['Backquote']],
   ['autoRudder', 'Auto-coordinated rudder', 'Flight', ['KeyU']],
   ['keyboardFlight', 'Keyboard flight keys on / off', 'Flight', ['KeyK']],

@@ -556,3 +556,5 @@ All stages built. Open items: your Stage 8 flight notes (docs/FLIGHT_NOTES.md) w
 - Boost limit: 5 minutes of +12 lb in total per flight, then engine failure (seized, gauges, smoke in
   `src/world/engineSmoke.ts`). One change to the copied code: a red band on the RAF oil temperature gauge
   (`src/bob/ui/rafPanelDials.js`).
+- Bf 109 3D cockpit (`src/cockpit/bf109/Bf109Cockpit3d.ts`), from the owner's photographs (a G-10 interior, a
+  three-lever desk quadrant) around the E-4 panel; secondary view only. Mixture cut-off now works on the Bf 109 too.

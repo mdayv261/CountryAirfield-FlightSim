@@ -20,6 +20,8 @@ export interface CockpitState {
   gearDown: boolean;
   boost: boolean;
   mixtureCutOff: boolean;
+  /** Flap position, 0..1 (the Bf 109's flap wheel). */
+  flaps: number;
 }
 
 const PANEL_X = 0.62;
